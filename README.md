@@ -25,7 +25,7 @@ Giọng đọc là giọng nữ tổng hợp (offline); nhạc nền do chương
 - Tra cứu nhanh hạn thí nghiệm lại theo loại dụng cụ và ngày thí nghiệm gần nhất.
 - Lập sổ dụng cụ (loại, mã số, cấp điện áp, đơn vị quản lý, ngày thí nghiệm, chu kỳ), tự tính ngày hết hạn.
 - Cảnh báo Quá hạn / Sắp hết hạn (mặc định trước 30 ngày), lọc, tìm kiếm, nút "Đã TN lại" để cập nhật ngày thí nghiệm mới.
-- Xuất Excel (CSV), sao lưu/nhập JSON, in danh sách.
+- Xuất Excel (.xlsx) theo mẫu "Bản ghi kết quả kiểm tra, thử nghiệm": mỗi dụng cụ một khối 3 dòng (Stt, tên, đơn vị, mã hiệu, nước SX, năm SX, ngày cấp phát, số BBTN, ngày TN, hạn TN, ô thông tin) kèm tem QR; thông tin đơn vị, số văn bản, thành viên sửa trong Cài đặt → Mẫu xuất Excel. Ngoài ra còn xuất CSV, sao lưu/nhập JSON, in danh sách.
 - Chu kỳ thí nghiệm mặc định chỉ để tham khảo — hãy sửa trong phần "Cài đặt chu kỳ" cho đúng quy định của đơn vị.
 - Dữ liệu lưu trên từng máy; có thể đồng bộ giữa các máy qua Google Sheets (xem bên dưới). Nên xuất file sao lưu định kỳ.
 

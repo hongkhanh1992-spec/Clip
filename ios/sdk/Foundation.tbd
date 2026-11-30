@@ -5,5 +5,5 @@ install-name: '/System/Library/Frameworks/Foundation.framework/Foundation'
 exports:
   - targets: [ arm64-ios ]
     symbols: [ _NSStringFromClass, _NSTemporaryDirectory ]
-    objc-classes: [ NSArray, NSBundle, NSURL, NSString, NSDictionary ]
+    objc-classes: [ NSArray, NSBundle, NSURL, NSString, NSDictionary, NSData ]
 ...
