@@ -155,7 +155,7 @@ details summary{cursor:pointer;font-weight:600}
         <button type="button" id="btnCsv">Xuất Excel (CSV)</button>
         <button type="button" id="btnJson">Xuất file sao lưu (JSON)</button>
         <label class="row" style="flex-direction:row"><span class="muted">Nhập file sao lưu:</span><input type="file" id="fileImport" accept=".json" style="width:auto"></label>
-        <button type="button" onclick="(window.Android && Android.print) ? Android.print() : window.print()">In danh sách</button>
+        <button type="button" onclick="printList()">In danh sách</button>
       </div>
     </details>
   </section>
@@ -331,8 +331,16 @@ $("btnAddType").onclick = () => {
   state.types[n] = c; save(); fillTypeSelects(); $("newType").value = ""; $("newCycle").value = "";
 };
 
+function printList(){
+  if(window.Android && Android.print) return Android.print();
+  if(window.webkit && webkit.messageHandlers && webkit.messageHandlers.iosApp) return webkit.messageHandlers.iosApp.postMessage({action:"print"});
+  window.print();
+}
 function download(name, text, mime){
   if(window.Android && Android.saveFile){ Android.saveFile(name, text, mime); return; }
+  if(window.webkit && webkit.messageHandlers && webkit.messageHandlers.iosApp){
+    webkit.messageHandlers.iosApp.postMessage({action:"save", name, text, mime}); return;
+  }
   // iPhone/iPad: mở bảng Chia sẻ để "Lưu vào Tệp", gửi Zalo, Mail…
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   if(isIOS && navigator.canShare){

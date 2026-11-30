@@ -4,3 +4,4 @@ __pycache__/
 android/build/
 android/*.keystore
 android/*.idsig
+ios/build/

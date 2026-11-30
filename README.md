@@ -44,3 +44,11 @@ Thư mục `dung-cu-an-toan/` là ứng dụng web cài được (PWA), chạy c
 3. Mở app từ biểu tượng trên màn hình chính (dữ liệu của app này tách riêng với dữ liệu trong Safari).
 - "Xuất Excel / sao lưu" mở bảng Chia sẻ của iOS → chọn **Lưu vào Tệp**, Zalo, Mail…
 - Khi sửa file, tăng `VERSION` trong `sw.js` để máy tải bản mới.
+
+## Bản iOS (file cài .ipa)
+
+- File: `ios/DungCuAnToan.ipa` (iPhone/iPad, iOS 14 trở lên). File **chưa ký**: iPhone chỉ cài được sau khi ký bằng Apple ID, ví dụ dùng **Sideloadly** (Windows/Mac) hoặc **AltStore**.
+  - Apple ID miễn phí: app chạy 7 ngày, sau đó cắm máy ký lại (dữ liệu vẫn giữ nếu không gỡ app).
+  - Tài khoản Apple Developer (99 USD/năm): 1 năm.
+- Lần đầu mở app: Cài đặt → Cài đặt chung → Quản lý VPN & thiết bị → tin cậy Apple ID của bạn. iOS 16 trở lên còn phải bật Cài đặt → Quyền riêng tư & Bảo mật → **Chế độ nhà phát triển**.
+- Dựng lại: `ios/build-ipa.sh` (chạy trên Linux, cần clang + lld; không cần Xcode).
