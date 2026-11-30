@@ -275,12 +275,6 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:1
       <p class="result" id="syncStatus" style="margin-top:8px">Chưa kết nối. Dữ liệu chỉ lưu trên máy này.</p>
       <h2 style="margin-top:16px">Mẫu xuất Excel (Bản ghi kết quả kiểm tra, thử nghiệm)</h2>
       <p class="muted" style="margin:0 0 8px">Nút "Xuất Excel" xuất các dụng cụ đang hiện trong danh sách (theo ô tìm kiếm / bộ lọc), mỗi dụng cụ một khối 3 dòng kèm tem QR.</p>
-      <div class="row">
-        <label style="flex:1 1 180px">Dòng 1 (đơn vị cấp trên)<input id="rpOrg1"></label>
-        <label style="flex:1 1 180px">Dòng 2<input id="rpOrg2"></label>
-        <label style="flex:1 1 220px">Dòng 3 (đơn vị, in đậm)<input id="rpUnit"></label>
-        <label style="flex:1 1 180px">Số văn bản<input id="rpDocNo"></label>
-      </div>
       <div class="row" style="margin-top:8px">
         <label style="flex:1 1 100%">Tên bảng (dòng 2, có thể để trống)<input id="rpTitle2" placeholder="VD: ĐỊNH KỲ GĂNG TAY CÁCH ĐIỆN TRUNG THẾ"></label>
         <label style="flex:1 1 100%">Địa điểm<input id="rpPlace"></label>
@@ -1026,7 +1020,7 @@ const PRESET_REPORT = null;
 const rpDefault = Object.assign({org1: "CÔNG TY", org2: "", unit: "", docNo: "", title2: "", place: "", members: "", dv: ""}, PRESET_REPORT || {});
 let rpCfg = (() => { try { return {...rpDefault, ...(JSON.parse(localStorage.getItem(RP_KEY)) || {})}; } catch(e){ return {...rpDefault}; } })();
 (function initReportForm(){
-  for(const [id, k] of [["rpOrg1","org1"],["rpOrg2","org2"],["rpUnit","unit"],["rpDocNo","docNo"],["rpTitle2","title2"],["rpPlace","place"],["rpMembers","members"],["rpDv","dv"]]){
+  for(const [id, k] of [["rpTitle2","title2"],["rpPlace","place"],["rpMembers","members"],["rpDv","dv"]]){
     $(id).value = rpCfg[k] || "";
     $(id).oninput = () => { rpCfg[k] = $(id).value; try { localStorage.setItem(RP_KEY, JSON.stringify(rpCfg)); } catch(e){} };
   }
@@ -1085,27 +1079,25 @@ function buildReportXlsx(items){
   const rows = new Map(), merges = [], images = [];
   const put = (r, c, v, st) => { if(!rows.has(r)) rows.set(r, {ht: 0, cells: []}); rows.get(r).cells.push([c, v, st]); };
   const ht = (r, h) => { if(!rows.has(r)) rows.set(r, {ht: 0, cells: []}); rows.get(r).ht = h; };
-  for(let r = 1; r <= 20; r++) ht(r, 16.5);
-  put(1, 1, rpCfg.org1, S.hdr); merges.push("B1:C1");
-  put(2, 1, rpCfg.org2, S.hdr); merges.push("B2:C2");
-  put(3, 1, rpCfg.unit, S.hdrB); merges.push("B3:C3");
-  if(rpCfg.docNo) { put(5, 1, rpCfg.docNo, S.hdr); merges.push("B5:C5"); }
-  put(7, 0, "BẢN GHI KẾT QUẢ KIỂM TRA, THỬ NGHIỆM", S.title); merges.push("A7:K7");
-  if(rpCfg.title2){ put(8, 0, rpCfg.title2, S.title); merges.push("A8:K8"); }
-  put(10, 1, `Hôm nay, ngày ${d2(t.getDate())} tháng ${d2(t.getMonth()+1)} năm ${t.getFullYear()}.`, S.txt);
-  if(rpCfg.place) put(11, 1, rpCfg.place, S.txt);
-  put(12, 1, "Chúng tôi gồm:", S.txt);
+  // Bố cục như mẫu: bắt đầu bằng tiêu đề, rồi ngày, địa điểm, thành viên, dòng bộ lọc, các khối dụng cụ
+  let r = 1;
+  put(r, 0, "BẢN GHI KẾT QUẢ KIỂM TRA, THỬ NGHIỆM", S.title); merges.push(`A${r}:K${r}`); ht(r, 18.75); r++;
+  if(rpCfg.title2){ put(r, 0, rpCfg.title2, S.title); merges.push(`A${r}:K${r}`); ht(r, 18.75); r++; }
+  ht(r, 16.5); r++;
+  put(r, 1, `Hôm nay, ngày ${d2(t.getDate())} tháng ${d2(t.getMonth()+1)} năm ${t.getFullYear()}.`, S.txt); ht(r, 16.5); r++;
+  if(rpCfg.place){ put(r, 1, rpCfg.place, S.txt); ht(r, 16.5); r++; }
+  put(r, 1, "Chúng tôi gồm:", S.txt); ht(r, 16.5); r++;
   const mem = String(rpCfg.members || "").split(/\n/).map(x => x.trim()).filter(Boolean);
   mem.forEach((m, i) => {
     const [name, pos] = m.split("|").map(x => (x || "").trim());
-    put(13 + i, 1, `${i + 1}. ${name.replace(/^\d+\.\s*/, "")}`, S.txt);
-    put(13 + i, 3, "Chức vụ:", S.txtR);
-    put(13 + i, 6, pos || "", S.txt);
+    put(r, 1, `${i + 1}. ${name.replace(/^\d+\.\s*/, "")}`, S.txt);
+    put(r, 3, "Chức vụ:", S.txtR);
+    put(r, 6, pos || "", S.txt); ht(r, 16.5); r++;
   });
-  let r = Math.max(18, 13 + mem.length + 2);
-  // Dòng tiêu đề cột (có bộ lọc như mẫu)
-  const H = ["Stt","Tên dụng cụ","Đơn vị","Mã hiệu","Nước SX","Năm SX","Ngày cấp phát","Số BBTN","Ngày TN","Hạn TN","Thông tin","Tem QR"];
-  H.forEach((h, c) => put(r, c, h, S.th)); ht(r, 30);
+  for(let k = 0; k < 3; k++){ ht(r, 16.5); r++; }
+  // Dòng bộ lọc (trống như mẫu)
+  for(let c = 0; c < 11; c++) put(r, c, "", S.plain);
+  ht(r, 16.5);
   const headRow = r; r++;
   items.forEach((it, i) => {
     const n = splitNote(it.note), due = fmt(info(it.date, it.cycle).due), dTN = fmt(parseDate(it.date));
@@ -1115,12 +1107,12 @@ function buildReportXlsx(items){
     const sty = [S.cell, S.cellWrap ?? S.cell, S.cell, S.cellRot, S.cellRot, S.cellRot, S.cellRot, S.cellRot, S.cellRot, S.cellRot, S.cellWrapL];
     vals.forEach((v, c) => { put(r, c, v, c === 1 || c === 2 ? 13 : sty[c]); for(const k of [1, 2]) put(r + k, c, "", c === 1 || c === 2 ? 13 : sty[c]); merges.push(`${colName(c)}${r}:${colName(c)}${r + 2}`); });
     put(r, 11, it.code || "", S.qrTop); put(r + 1, 11, "", S.qrMid); put(r + 2, 11, due, S.qrBot);
-    ht(r, 32); ht(r + 1, 110); ht(r + 2, 33);
+    ht(r, 31.5); ht(r + 1, 110); ht(r + 2, 33);
     images.push({row: r + 1, col: 11, bytes: qrGifBytes(qrText(it))});
     r += 3;
   });
   const lastRow = r - 1;
-  const widths = [6, 14, 20, 8.4, 8.7, 8.7, 11, 8.7, 10.3, 9.9, 36.9, 18.4];
+  const widths = [8.7, 9.5, 23.3, 8.4, 8.7, 8.7, 11, 8.7, 10.3, 9.9, 36.9, 18.4];
   const sheetRows = [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([n, {ht, cells}]) => `<row r="${n}"${ht ? ` ht="${ht}" customHeight="1"` : ""}>${cells.sort((a, b) => a[0] - b[0]).map(([c, v, st]) =>
     typeof v === "number" ? `<c r="${colName(c)}${n}" s="${st}"><v>${v}</v></c>`
     : v === "" ? `<c r="${colName(c)}${n}" s="${st}"/>`
@@ -1171,8 +1163,9 @@ function buildReportXlsx(items){
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
   // Ảnh QR: đặt giữa ô cột L của dòng giữa mỗi khối
-  const EMU = 9525, SZ = 130;
-  const colPx = Math.round(widths[11] * 7 + 5), rowPx = Math.round(110 * 96 / 72);
+  // Cột L ~ 134 px, dòng giữa 110 pt ~ 146 px: ảnh 116 px để nằm trọn trong ô, không đè lên mã hiệu / hạn TN
+  const EMU = 9525, SZ = 116;
+  const colPx = Math.floor(widths[11] * 7 + 5), rowPx = Math.floor(110 * 96 / 72);
   const drawing = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${images.map((im, k) => `
 <xdr:oneCellAnchor><xdr:from><xdr:col>${im.col}</xdr:col><xdr:colOff>${Math.max(0, (colPx - SZ) >> 1) * EMU}</xdr:colOff><xdr:row>${im.row - 1}</xdr:row><xdr:rowOff>${Math.max(0, (rowPx - SZ) >> 1) * EMU}</xdr:rowOff></xdr:from><xdr:ext cx="${SZ * EMU}" cy="${SZ * EMU}"/>
