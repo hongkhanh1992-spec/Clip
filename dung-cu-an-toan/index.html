@@ -1073,6 +1073,8 @@ function qrGifBytes(text){
   return Uint8Array.from(bin, c => c.charCodeAt(0));
 }
 
+// Ảnh QR 140 px, dòng giữa cao hơn ảnh 6 px, cột L rộng 152 px: QR vuông, chiếm gần hết ô, lề đều.
+const QR_PX = 140, QR_ROW_PT = 109.5;
 function buildReportXlsx(items){
   const t = today(), d2 = n => String(n).padStart(2, "0");
   const S = {plain:0, hdr:1, hdrB:2, title:3, txt:4, txtR:5, cell:6, cellWrapL:7, cellRot:8, qrTop:9, qrMid:10, qrBot:11, th:12};
@@ -1107,12 +1109,12 @@ function buildReportXlsx(items){
     const sty = [S.cell, S.cellWrap ?? S.cell, S.cell, S.cellRot, S.cellRot, S.cellRot, S.cellRot, S.cellRot, S.cellRot, S.cellRot, S.cellWrapL];
     vals.forEach((v, c) => { put(r, c, v, c === 1 || c === 2 ? 13 : sty[c]); for(const k of [1, 2]) put(r + k, c, "", c === 1 || c === 2 ? 13 : sty[c]); merges.push(`${colName(c)}${r}:${colName(c)}${r + 2}`); });
     put(r, 11, it.code || "", S.qrTop); put(r + 1, 11, "", S.qrMid); put(r + 2, 11, due, S.qrBot);
-    ht(r, 31.5); ht(r + 1, 110); ht(r + 2, 33);
+    ht(r, 30); ht(r + 1, QR_ROW_PT); ht(r + 2, 30);
     images.push({row: r + 1, col: 11, bytes: qrGifBytes(qrText(it))});
     r += 3;
   });
   const lastRow = r - 1;
-  const widths = [8.7, 9.5, 23.3, 8.4, 8.7, 8.7, 11, 8.7, 10.3, 9.9, 36.9, 18.4];
+  const widths = [8.7, 9.5, 23.3, 8.4, 8.7, 8.7, 11, 8.7, 10.3, 9.9, 36.9, 21];
   const sheetRows = [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([n, {ht, cells}]) => `<row r="${n}"${ht ? ` ht="${ht}" customHeight="1"` : ""}>${cells.sort((a, b) => a[0] - b[0]).map(([c, v, st]) =>
     typeof v === "number" ? `<c r="${colName(c)}${n}" s="${st}"><v>${v}</v></c>`
     : v === "" ? `<c r="${colName(c)}${n}" s="${st}"/>`
@@ -1131,27 +1133,28 @@ function buildReportXlsx(items){
 <drawing r:id="rId1"/>
 </worksheet>`;
   const F = (sz, b) => `<font>${b ? "<b/>" : ""}<sz val="${sz}"/><name val="Times New Roman"/><family val="1"/></font>`;
-  const fonts = [F(13), F(13, 1), F(14, 1), F(12, 1)];
+  // Phông 0 (kiểu Normal) là Calibri 11 để độ rộng cột tính ra điểm ảnh đúng chuẩn (7 px/ký tự), ảnh QR mới khớp ô.
+  const fonts = [`<font><sz val="11"/><name val="Calibri"/><family val="2"/></font>`, F(13), F(13, 1), F(14, 1), F(12, 1)];
   const BT = `<border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border>`;
   const side = (l, r, t, b) => `<border>${[["left",l],["right",r],["top",t],["bottom",b]].map(([k, v]) => v ? `<${k} style="${v}"><color auto="1"/></${k}>` : `<${k}/>`).join("")}<diagonal/></border>`;
   const borders = [`<border><left/><right/><top/><bottom/><diagonal/></border>`, BT,
-    side("double","double","double","thin"), side("double","double","thin","thin"), side("double","double","thin","double")];
+    side("double","double","double",""), side("double","double","",""), side("double","double","","double")];
   const X = (font, border, h, v, wrap, rot) => `<xf numFmtId="0" fontId="${font}" fillId="0" borderId="${border}" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${h}" vertical="${v}"${wrap ? ` wrapText="1"` : ""}${rot ? ` textRotation="${rot}"` : ""}/></xf>`;
   const xfs = [
-    X(0,0,"general","center"),        // 0 plain
-    X(0,0,"center","center"),         // 1 hdr
-    X(1,0,"center","center"),         // 2 hdrB
-    X(2,0,"center","center"),         // 3 title
-    X(0,0,"left","center"),           // 4 txt
-    X(0,0,"right","center"),          // 5 txtR
-    X(0,1,"center","center",1),       // 6 cell
-    X(0,1,"left","center",1),         // 7 cellWrapL
-    X(0,1,"center","center",0,90),    // 8 cellRot
-    X(1,2,"center","center"),         // 9 qrTop
-    X(1,3,"center","center"),         // 10 qrMid
-    X(1,4,"center","center"),         // 11 qrBot
-    X(3,1,"center","center",1),       // 12 th
-    X(0,1,"center","center",1),       // 13 cell wrap center
+    X(1,0,"general","center"),        // 0 plain
+    X(1,0,"center","center"),         // 1 hdr
+    X(2,0,"center","center"),         // 2 hdrB
+    X(3,0,"center","center"),         // 3 title
+    X(1,0,"left","center"),           // 4 txt
+    X(1,0,"right","center"),          // 5 txtR
+    X(1,1,"center","center",1),       // 6 cell
+    X(1,1,"left","center",1),         // 7 cellWrapL
+    X(1,1,"center","center",0,90),    // 8 cellRot
+    X(2,2,"center","center"),         // 9 qrTop
+    X(2,3,"center","center"),         // 10 qrMid
+    X(2,4,"center","center"),         // 11 qrBot
+    X(4,1,"center","center",1),       // 12 th
+    X(1,1,"center","center",1),       // 13 cell wrap center
   ];
   const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
@@ -1164,8 +1167,8 @@ function buildReportXlsx(items){
 </styleSheet>`;
   // Ảnh QR: đặt giữa ô cột L của dòng giữa mỗi khối
   // Cột L ~ 134 px, dòng giữa 110 pt ~ 146 px: ảnh 116 px để nằm trọn trong ô, không đè lên mã hiệu / hạn TN
-  const EMU = 9525, SZ = 116;
-  const colPx = Math.floor(widths[11] * 7 + 5), rowPx = Math.floor(110 * 96 / 72);
+  const EMU = 9525, SZ = QR_PX;
+  const colPx = Math.floor(widths[11] * 7 + 5), rowPx = Math.round(QR_ROW_PT * 96 / 72);
   const drawing = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${images.map((im, k) => `
 <xdr:oneCellAnchor><xdr:from><xdr:col>${im.col}</xdr:col><xdr:colOff>${Math.max(0, (colPx - SZ) >> 1) * EMU}</xdr:colOff><xdr:row>${im.row - 1}</xdr:row><xdr:rowOff>${Math.max(0, (rowPx - SZ) >> 1) * EMU}</xdr:rowOff></xdr:from><xdr:ext cx="${SZ * EMU}" cy="${SZ * EMU}"/>
