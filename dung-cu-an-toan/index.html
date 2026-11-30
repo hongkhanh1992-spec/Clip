@@ -2,8 +2,17 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sổ dụng cụ an toàn điện</title>
+<meta name="theme-color" content="#1f5fbf">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="DC an toàn">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
 <style>
 :root{
   --bg:#f5f6f8;--card:#fff;--text:#1d2430;--muted:#5d6878;--line:#dfe3ea;
@@ -17,10 +26,11 @@
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 16px}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 16px;padding-top:calc(14px + env(safe-area-inset-top));padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right))}
+html{-webkit-text-size-adjust:100%}
 header h1{margin:0;font-size:20px}
 header p{margin:2px 0 0;color:var(--muted);font-size:13px}
-main{max-width:1100px;margin:0 auto;padding:16px}
+main{max-width:1100px;margin:0 auto;padding:16px;padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right));padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
 .card h2{margin:0 0 10px;font-size:16px}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
@@ -30,8 +40,9 @@ main{max-width:1100px;margin:0 auto;padding:16px}
 .stat.active{outline:2px solid var(--accent)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
 label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:4px}
-input,select,textarea{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;width:100%}
-textarea{min-height:38px;resize:vertical}
+input,select,textarea{font:inherit;font-size:16px;min-height:40px;-webkit-appearance:none;appearance:none;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;width:100%}
+textarea{min-height:40px;resize:vertical}
+select{-webkit-appearance:auto;appearance:auto}
 button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:8px 12px;cursor:pointer}
 button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 button.danger{color:var(--bad)}
@@ -322,6 +333,17 @@ $("btnAddType").onclick = () => {
 
 function download(name, text, mime){
   if(window.Android && Android.saveFile){ Android.saveFile(name, text, mime); return; }
+  // iPhone/iPad: mở bảng Chia sẻ để "Lưu vào Tệp", gửi Zalo, Mail…
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if(isIOS && navigator.canShare){
+    try {
+      const file = new File([text], name, {type: mime});
+      if(navigator.canShare({files:[file]})){
+        navigator.share({files:[file], title:name}).catch(()=>{});
+        return;
+      }
+    } catch(e){}
+  }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], {type: mime}));
   a.download = name; document.body.appendChild(a); a.click(); a.remove();
@@ -349,6 +371,10 @@ $("fileImport").onchange = async e => {
 };
 
 fillTypeSelects(); resetForm(); render();
+
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
 </script>
 </body>
 </html>

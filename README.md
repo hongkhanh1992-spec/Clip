@@ -35,3 +35,12 @@ Giọng đọc là giọng nữ tổng hợp (offline); nhạc nền do chương
 - Trong app: "Xuất Excel/ sao lưu" sẽ hỏi nơi lưu file; "Nhập file sao lưu" mở trình chọn file; "In danh sách" dùng chức năng in/lưu PDF của Android.
 - Dựng lại APK sau khi sửa `dung-cu-an-toan/index.html`: chạy `android/build-apk.sh` (hướng dẫn cài công cụ ở đầu file).
 - Bản cập nhật phải được ký bằng cùng file khoá `android/app.keystore` (không đưa lên git) thì mới cài đè được mà không mất dữ liệu.
+
+## Bản iPhone / iPad (ứng dụng web cài lên màn hình chính)
+
+Thư mục `dung-cu-an-toan/` là ứng dụng web cài được (PWA), chạy cả khi không có mạng.
+1. Mở địa chỉ trang bằng **Safari** trên iPhone.
+2. Bấm nút **Chia sẻ** → **Thêm vào MH chính** → **Thêm**.
+3. Mở app từ biểu tượng trên màn hình chính (dữ liệu của app này tách riêng với dữ liệu trong Safari).
+- "Xuất Excel / sao lưu" mở bảng Chia sẻ của iOS → chọn **Lưu vào Tệp**, Zalo, Mail…
+- Khi sửa file, tăng `VERSION` trong `sw.js` để máy tải bản mới.
