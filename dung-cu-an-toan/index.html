@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sổ dụng cụ an toàn điện</title>
+<style>
+:root{
+  --bg:#f5f6f8;--card:#fff;--text:#1d2430;--muted:#5d6878;--line:#dfe3ea;
+  --accent:#1f5fbf;--accent-ink:#fff;
+  --ok:#1b7a3d;--ok-bg:#e3f4e8;--warn:#9a5b00;--warn-bg:#fff1d6;--bad:#b3261e;--bad-bg:#fde4e2;
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#12161c;--card:#1b2129;--text:#e6e9ee;--muted:#9aa5b4;--line:#2c3440;
+    --accent:#6ea3ff;--accent-ink:#0b1220;
+    --ok:#6fd394;--ok-bg:#16301f;--warn:#f0b65a;--warn-bg:#3a2a10;--bad:#ff8a80;--bad-bg:#3d1714;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 16px}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 0;color:var(--muted);font-size:13px}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:16px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;text-align:left;color:inherit;font:inherit}
+.stat b{display:block;font-size:24px}
+.stat span{color:var(--muted);font-size:13px}
+.stat.active{outline:2px solid var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:4px}
+input,select,textarea{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;width:100%}
+textarea{min-height:38px;resize:vertical}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:8px 12px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.danger{color:var(--bad)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end;margin-top:10px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.toolbar input{flex:1 1 220px;width:auto}
+.toolbar select{flex:0 1 200px;width:auto}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.b-ok{color:var(--ok);background:var(--ok-bg)}.b-warn{color:var(--warn);background:var(--warn-bg)}.b-bad{color:var(--bad);background:var(--bad-bg)}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:14px}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase}
+td.act{white-space:nowrap;text-align:right}
+td.act button{padding:4px 8px;font-size:13px}
+.muted{color:var(--muted)}
+.result{margin-top:10px;padding:10px;border-radius:8px;background:var(--bg)}
+.hide{display:none}
+details summary{cursor:pointer;font-weight:600}
+@media (max-width:700px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  thead{display:none}
+  table,tbody,tr,td{display:block;width:100%}
+  tr{border:1px solid var(--line);border-radius:8px;margin-bottom:10px;padding:6px 10px}
+  td{border:0;padding:3px 0}
+  td[data-l]::before{content:attr(data-l) ": ";color:var(--muted);font-size:12px}
+  td.act{text-align:left;padding-top:6px}
+}
+@media print{
+  header p,.no-print,.stats,td.act,th.act{display:none!important}
+  body{background:#fff;color:#000}.card{border:0;padding:0}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Sổ theo dõi dụng cụ an toàn điện</h1>
+  <p>Tra ngày thí nghiệm định kỳ, ngày hết hạn sử dụng và cảnh báo dụng cụ sắp/đã quá hạn.</p>
+</header>
+<main>
+
+  <div class="stats no-print" id="stats"></div>
+
+  <section class="card no-print">
+    <h2>Tra cứu nhanh</h2>
+    <div class="grid">
+      <label>Loại dụng cụ<select id="qType"></select></label>
+      <label>Ngày thí nghiệm gần nhất<input type="date" id="qDate"></label>
+    </div>
+    <div class="result" id="qResult">Chọn loại dụng cụ và ngày thí nghiệm để xem hạn sử dụng.</div>
+  </section>
+
+  <section class="card no-print">
+    <h2 id="formTitle">Thêm dụng cụ</h2>
+    <form id="form" autocomplete="off">
+      <input type="hidden" id="fId">
+      <div class="grid">
+        <label>Loại dụng cụ *<select id="fType" required></select></label>
+        <label>Tên / mô tả<input id="fName" placeholder="VD: Găng tay cách điện 22kV"></label>
+        <label>Mã số / số hiệu<input id="fCode" placeholder="VD: GT-001"></label>
+        <label>Cấp điện áp<input id="fVolt" placeholder="VD: 22kV"></label>
+        <label>Đơn vị / người quản lý<input id="fOwner" placeholder="VD: Tổ Đội 1"></label>
+        <label>Ngày thí nghiệm gần nhất *<input type="date" id="fDate" required></label>
+        <label>Chu kỳ thí nghiệm (tháng) *<input type="number" id="fCycle" min="1" max="120" required></label>
+        <label>Ghi chú<textarea id="fNote" rows="1"></textarea></label>
+      </div>
+      <p class="muted" id="fPreview" style="margin:10px 0 0"></p>
+      <div class="row end">
+        <button type="button" id="btnCancel" class="hide">Huỷ sửa</button>
+        <button type="submit" class="primary" id="btnSave">Thêm vào sổ</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Danh sách dụng cụ</h2>
+    <div class="toolbar no-print">
+      <input id="search" placeholder="Tìm theo tên, mã số, đơn vị…">
+      <select id="filterType"><option value="">Tất cả loại</option></select>
+      <select id="filterStatus">
+        <option value="">Tất cả trạng thái</option>
+        <option value="bad">Quá hạn</option>
+        <option value="warn">Sắp hết hạn</option>
+        <option value="ok">Còn hạn</option>
+      </select>
+    </div>
+    <table>
+      <thead><tr>
+        <th>Dụng cụ</th><th>Mã số</th><th>Đơn vị</th><th>Thí nghiệm</th><th>Hết hạn</th><th>Trạng thái</th><th class="act"></th>
+      </tr></thead>
+      <tbody id="list"></tbody>
+    </table>
+    <p class="muted hide" id="empty">Chưa có dụng cụ nào. Thêm dụng cụ ở phần phía trên.</p>
+  </section>
+
+  <section class="card no-print">
+    <details>
+      <summary>Cài đặt chu kỳ & sao lưu dữ liệu</summary>
+      <p class="muted">Chu kỳ dưới đây chỉ là giá trị mặc định tham khảo. Hãy đối chiếu và sửa theo quy trình an toàn điện / quy định của đơn vị bạn. Thay đổi chỉ áp dụng cho dụng cụ thêm mới.</p>
+      <label style="max-width:260px">Cảnh báo "sắp hết hạn" trước (ngày)<input type="number" id="warnDays" min="1" max="365"></label>
+      <table style="margin-top:10px"><thead><tr><th>Loại dụng cụ</th><th>Chu kỳ (tháng)</th></tr></thead><tbody id="cycleTable"></tbody></table>
+      <div class="row" style="margin-top:8px">
+        <input id="newType" placeholder="Thêm loại dụng cụ mới" style="flex:1 1 200px;width:auto">
+        <input id="newCycle" type="number" min="1" placeholder="Tháng" style="width:90px">
+        <button type="button" id="btnAddType">Thêm loại</button>
+      </div>
+      <h2 style="margin-top:16px">Sao lưu</h2>
+      <p class="muted">Dữ liệu chỉ lưu trên trình duyệt của máy này. Nên xuất file sao lưu thường xuyên.</p>
+      <div class="row">
+        <button type="button" id="btnCsv">Xuất Excel (CSV)</button>
+        <button type="button" id="btnJson">Xuất file sao lưu (JSON)</button>
+        <label class="row" style="flex-direction:row"><span class="muted">Nhập file sao lưu:</span><input type="file" id="fileImport" accept=".json" style="width:auto"></label>
+        <button type="button" onclick="window.print()">In danh sách</button>
+      </div>
+    </details>
+  </section>
+</main>
+
+<script>
+const DEFAULT_TYPES = [
+  ["Găng tay cách điện", 6],
+  ["Ủng cách điện", 6],
+  ["Thảm cách điện", 24],
+  ["Sào thao tác cách điện", 12],
+  ["Bút thử điện cao áp", 12],
+  ["Bút thử điện hạ áp", 12],
+  ["Kìm cách điện", 12],
+  ["Dụng cụ cầm tay cách điện", 12],
+  ["Tiếp địa di động", 12],
+  ["Thang cách điện", 6],
+  ["Dây đai an toàn", 6],
+  ["Mũ an toàn cách điện", 12],
+  ["Khác", 12]
+];
+const KEY = "dcat-v1";
+let state = load();
+
+function load(){
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(KEY)); } catch(e){}
+  if(!s || !Array.isArray(s.items)) s = {items:[], types:null, warnDays:30};
+  if(!s.types) s.types = Object.fromEntries(DEFAULT_TYPES);
+  if(!s.warnDays) s.warnDays = 30;
+  return s;
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function parseDate(str){ const [y,m,d] = str.split("-").map(Number); return new Date(y, m-1, d); }
+function fmt(d){ return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear(); }
+function addMonths(d, n){
+  const r = new Date(d.getFullYear(), d.getMonth()+n, 1);
+  const last = new Date(r.getFullYear(), r.getMonth()+1, 0).getDate();
+  r.setDate(Math.min(d.getDate(), last));
+  return r;
+}
+function today(){ const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()); }
+function info(dateStr, cycle){
+  const due = addMonths(parseDate(dateStr), Number(cycle));
+  const left = Math.round((due - today()) / 86400000);
+  const st = left < 0 ? "bad" : left <= state.warnDays ? "warn" : "ok";
+  return {due, left, st};
+}
+function badge(i){
+  if(i.st === "bad") return `<span class="badge b-bad">Quá hạn ${-i.left} ngày</span>`;
+  if(i.st === "warn") return `<span class="badge b-warn">Còn ${i.left} ngày</span>`;
+  return `<span class="badge b-ok">Còn hạn (${i.left} ngày)</span>`;
+}
+
+function fillTypeSelects(){
+  const names = Object.keys(state.types);
+  const opts = names.map(n => `<option>${esc(n)}</option>`).join("");
+  for(const id of ["qType","fType"]){ const v = $(id).value; $(id).innerHTML = opts; if(names.includes(v)) $(id).value = v; }
+  const fv = $("filterType").value;
+  $("filterType").innerHTML = `<option value="">Tất cả loại</option>` + opts;
+  $("filterType").value = fv;
+  $("cycleTable").innerHTML = names.map(n => `<tr><td>${esc(n)}</td><td><input type="number" min="1" max="120" value="${state.types[n]}" data-type="${esc(n)}" style="width:90px"></td></tr>`).join("");
+}
+
+let statFilter = "";
+function render(){
+  const all = state.items.map(it => ({...it, i: info(it.date, it.cycle)}));
+  const c = {bad:0, warn:0, ok:0};
+  all.forEach(x => c[x.i.st]++);
+  const cards = [["", "Tổng số", all.length], ["bad","Quá hạn",c.bad], ["warn","Sắp hết hạn",c.warn], ["ok","Còn hạn",c.ok]];
+  $("stats").innerHTML = cards.map(([k,l,n]) => `<button class="stat ${statFilter===k?"active":""}" data-k="${k}"><b>${n}</b><span>${l}</span></button>`).join("");
+
+  const q = $("search").value.trim().toLowerCase();
+  const ft = $("filterType").value, fs = $("filterStatus").value;
+  const rows = all.filter(x =>
+    (!q || [x.type,x.name,x.code,x.owner,x.volt,x.note].join(" ").toLowerCase().includes(q)) &&
+    (!ft || x.type === ft) && (!fs || x.i.st === fs)
+  ).sort((a,b) => a.i.due - b.i.due);
+
+  $("list").innerHTML = rows.map(x => `<tr>
+    <td data-l="Dụng cụ"><b>${esc(x.type)}</b>${x.name?`<br><span class="muted">${esc(x.name)}</span>`:""}${x.volt?` <span class="muted">· ${esc(x.volt)}</span>`:""}${x.note?`<br><small class="muted">${esc(x.note)}</small>`:""}</td>
+    <td data-l="Mã số">${esc(x.code)||"—"}</td>
+    <td data-l="Đơn vị">${esc(x.owner)||"—"}</td>
+    <td data-l="Thí nghiệm">${fmt(parseDate(x.date))}<br><small class="muted">chu kỳ ${x.cycle} tháng</small></td>
+    <td data-l="Hết hạn"><b>${fmt(x.i.due)}</b></td>
+    <td data-l="Trạng thái">${badge(x.i)}</td>
+    <td class="act">
+      <button data-act="renew" data-id="${x.id}" title="Ghi nhận vừa thí nghiệm lại">Đã TN lại</button>
+      <button data-act="edit" data-id="${x.id}">Sửa</button>
+      <button data-act="del" data-id="${x.id}" class="danger">Xoá</button>
+    </td></tr>`).join("");
+  $("empty").classList.toggle("hide", rows.length > 0);
+  if(!rows.length && all.length) $("empty").textContent = "Không có dụng cụ nào khớp bộ lọc.";
+  else $("empty").textContent = "Chưa có dụng cụ nào. Thêm dụng cụ ở phần phía trên.";
+}
+
+function quick(){
+  const t = $("qType").value, d = $("qDate").value;
+  if(!t || !d){ $("qResult").textContent = "Chọn loại dụng cụ và ngày thí nghiệm để xem hạn sử dụng."; return; }
+  const i = info(d, state.types[t]);
+  $("qResult").innerHTML = `<b>${esc(t)}</b> — chu kỳ ${state.types[t]} tháng.<br>Hạn thí nghiệm lại: <b>${fmt(i.due)}</b> ${badge(i)}`;
+}
+function preview(){
+  const d = $("fDate").value, c = $("fCycle").value;
+  $("fPreview").innerHTML = d && c > 0 ? (()=>{const i=info(d,c);return `Hạn thí nghiệm lại: <b>${fmt(i.due)}</b> ${badge(i)}`;})() : "";
+}
+
+function resetForm(){
+  $("form").reset(); $("fId").value = "";
+  $("fCycle").value = state.types[$("fType").value] || 12;
+  $("formTitle").textContent = "Thêm dụng cụ"; $("btnSave").textContent = "Thêm vào sổ";
+  $("btnCancel").classList.add("hide"); preview();
+}
+
+$("form").addEventListener("submit", e => {
+  e.preventDefault();
+  const item = {
+    id: $("fId").value || (Date.now().toString(36) + Math.random().toString(36).slice(2,6)),
+    type: $("fType").value, name: $("fName").value.trim(), code: $("fCode").value.trim(),
+    volt: $("fVolt").value.trim(), owner: $("fOwner").value.trim(),
+    date: $("fDate").value, cycle: Number($("fCycle").value), note: $("fNote").value.trim()
+  };
+  const idx = state.items.findIndex(x => x.id === item.id);
+  if(idx >= 0) state.items[idx] = item; else state.items.push(item);
+  save(); resetForm(); render();
+});
+$("btnCancel").onclick = resetForm;
+$("fType").onchange = () => { $("fCycle").value = state.types[$("fType").value]; preview(); };
+$("fDate").oninput = preview; $("fCycle").oninput = preview;
+$("qType").onchange = quick; $("qDate").oninput = quick;
+["search","filterType","filterStatus"].forEach(id => $(id).addEventListener("input", () => { if(id==="filterStatus"){statFilter=$("filterStatus").value;} render(); }));
+
+$("stats").onclick = e => {
+  const b = e.target.closest(".stat"); if(!b) return;
+  statFilter = b.dataset.k; $("filterStatus").value = statFilter; render();
+};
+
+$("list").onclick = e => {
+  const b = e.target.closest("button[data-act]"); if(!b) return;
+  const it = state.items.find(x => x.id === b.dataset.id); if(!it) return;
+  if(b.dataset.act === "del"){
+    if(confirm(`Xoá "${it.type}${it.code?" – "+it.code:""}" khỏi sổ?`)){ state.items = state.items.filter(x => x !== it); save(); render(); }
+  } else if(b.dataset.act === "renew"){
+    const t = today(); const def = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`;
+    const v = prompt("Ngày thí nghiệm mới (năm-tháng-ngày):", def);
+    if(v && /^\d{4}-\d{2}-\d{2}$/.test(v)){ it.date = v; save(); render(); }
+    else if(v) alert("Ngày không hợp lệ. Nhập theo dạng 2026-11-30.");
+  } else {
+    $("fId").value = it.id;
+    if(!(it.type in state.types)){ state.types[it.type] = it.cycle; fillTypeSelects(); }
+    $("fType").value = it.type; $("fName").value = it.name; $("fCode").value = it.code;
+    $("fVolt").value = it.volt; $("fOwner").value = it.owner; $("fDate").value = it.date;
+    $("fCycle").value = it.cycle; $("fNote").value = it.note;
+    $("formTitle").textContent = "Sửa dụng cụ"; $("btnSave").textContent = "Lưu thay đổi";
+    $("btnCancel").classList.remove("hide"); preview();
+    $("form").scrollIntoView({behavior:"smooth"});
+  }
+};
+
+$("cycleTable").oninput = e => {
+  const t = e.target.dataset.type, v = Number(e.target.value);
+  if(t && v > 0){ state.types[t] = v; save(); quick(); }
+};
+$("warnDays").value = state.warnDays;
+$("warnDays").oninput = () => { const v = Number($("warnDays").value); if(v > 0){ state.warnDays = v; save(); render(); quick(); preview(); } };
+$("btnAddType").onclick = () => {
+  const n = $("newType").value.trim(), c = Number($("newCycle").value);
+  if(!n || !(c > 0)){ alert("Nhập tên loại và số tháng."); return; }
+  state.types[n] = c; save(); fillTypeSelects(); $("newType").value = ""; $("newCycle").value = "";
+};
+
+function download(name, text, mime){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], {type: mime}));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+$("btnCsv").onclick = () => {
+  const head = ["Loại","Tên","Mã số","Cấp điện áp","Đơn vị","Ngày thí nghiệm","Chu kỳ (tháng)","Ngày hết hạn","Trạng thái","Ghi chú"];
+  const st = {bad:"Quá hạn", warn:"Sắp hết hạn", ok:"Còn hạn"};
+  const q = v => `"${String(v ?? "").replace(/"/g,'""')}"`;
+  const lines = state.items.map(x => { const i = info(x.date, x.cycle);
+    return [x.type,x.name,x.code,x.volt,x.owner,fmt(parseDate(x.date)),x.cycle,fmt(i.due),st[i.st],x.note].map(q).join(","); });
+  download("dung-cu-an-toan.csv", "﻿" + [head.map(q).join(","), ...lines].join("\r\n"), "text/csv");
+};
+$("btnJson").onclick = () => download("sao-luu-dung-cu-an-toan.json", JSON.stringify(state, null, 2), "application/json");
+$("fileImport").onchange = async e => {
+  const f = e.target.files[0]; if(!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if(!Array.isArray(d.items)) throw 0;
+    if(confirm(`Nhập ${d.items.length} dụng cụ? Dữ liệu hiện tại sẽ bị thay thế.`)){
+      state = {items: d.items, types: d.types || state.types, warnDays: d.warnDays || 30};
+      save(); fillTypeSelects(); $("warnDays").value = state.warnDays; render(); resetForm();
+    }
+  } catch(err){ alert("File không hợp lệ."); }
+  e.target.value = "";
+};
+
+fillTypeSelects(); resetForm(); render();
+</script>
+</body>
+</html>

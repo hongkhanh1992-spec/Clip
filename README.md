@@ -15,3 +15,16 @@ mv vits-piper-vi_VN-vais1000-medium voice
 python3 build.py
 ```
 Giọng đọc là giọng nữ tổng hợp (offline); nhạc nền do chương trình tự tạo (không dùng bài hát có bản quyền).
+
+---
+
+# Sổ theo dõi dụng cụ an toàn điện
+
+Ứng dụng web 1 file: `dung-cu-an-toan/index.html` — mở trực tiếp bằng trình duyệt (máy tính hoặc điện thoại), không cần cài đặt, không cần mạng.
+
+- Tra cứu nhanh hạn thí nghiệm lại theo loại dụng cụ và ngày thí nghiệm gần nhất.
+- Lập sổ dụng cụ (loại, mã số, cấp điện áp, đơn vị quản lý, ngày thí nghiệm, chu kỳ), tự tính ngày hết hạn.
+- Cảnh báo Quá hạn / Sắp hết hạn (mặc định trước 30 ngày), lọc, tìm kiếm, nút "Đã TN lại" để cập nhật ngày thí nghiệm mới.
+- Xuất Excel (CSV), sao lưu/nhập JSON, in danh sách.
+- Chu kỳ thí nghiệm mặc định chỉ để tham khảo — hãy sửa trong phần "Cài đặt chu kỳ" cho đúng quy định của đơn vị.
+- Dữ liệu lưu trong trình duyệt của từng máy; nên xuất file sao lưu định kỳ.
