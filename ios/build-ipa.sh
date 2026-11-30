@@ -36,7 +36,7 @@ info = {
   "CFBundleInfoDictionaryVersion": "6.0",
   "CFBundlePackageType": "APPL",
   "CFBundleShortVersionString": "1.7",
-  "CFBundleVersion": "11",
+  "CFBundleVersion": "12",
   "NSCameraUsageDescription": "Dùng camera để quét tem mã QR trên dụng cụ an toàn.",
   "NSPhotoLibraryUsageDescription": "Chọn ảnh chụp tem mã QR.",
   "CFBundleSupportedPlatforms": ["iPhoneOS"],

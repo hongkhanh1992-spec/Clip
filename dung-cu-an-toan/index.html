@@ -1134,7 +1134,7 @@ function buildReportXlsx(items){
 </worksheet>`;
   const F = (sz, b) => `<font>${b ? "<b/>" : ""}<sz val="${sz}"/><name val="Times New Roman"/><family val="1"/></font>`;
   // Phông 0 (kiểu Normal) là Calibri 11 để độ rộng cột tính ra điểm ảnh đúng chuẩn (7 px/ký tự), ảnh QR mới khớp ô.
-  const fonts = [`<font><sz val="11"/><name val="Calibri"/><family val="2"/></font>`, F(13), F(13, 1), F(14, 1), F(12, 1)];
+  const fonts = [`<font><sz val="11"/><name val="Calibri"/><family val="2"/></font>`, F(13), F(13, 1), F(14, 1), F(12, 1), F(15, 1)];
   const BT = `<border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border>`;
   const side = (l, r, t, b) => `<border>${[["left",l],["right",r],["top",t],["bottom",b]].map(([k, v]) => v ? `<${k} style="${v}"><color auto="1"/></${k}>` : `<${k}/>`).join("")}<diagonal/></border>`;
   const borders = [`<border><left/><right/><top/><bottom/><diagonal/></border>`, BT,
@@ -1150,9 +1150,9 @@ function buildReportXlsx(items){
     X(1,1,"center","center",1),       // 6 cell
     X(1,1,"left","center",1),         // 7 cellWrapL
     X(1,1,"center","center",0,90),    // 8 cellRot
-    X(2,2,"center","center"),         // 9 qrTop
-    X(2,3,"center","center"),         // 10 qrMid
-    X(2,4,"center","center"),         // 11 qrBot
+    X(5,2,"center","center"),         // 9 qrTop (chữ 15 đậm)
+    X(5,3,"center","center"),         // 10 qrMid
+    X(5,4,"center","center"),         // 11 qrBot
     X(4,1,"center","center",1),       // 12 th
     X(1,1,"center","center",1),       // 13 cell wrap center
   ];
