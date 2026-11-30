@@ -690,7 +690,7 @@ function qrSvg(text){
 // Đọc nội dung quét được -> {data} (dữ liệu trong tem) hoặc {code} (chỉ là mã số)
 function parseScanned(text){
   text = String(text || "").trim();
-  const sy = text.match(/^DCATSYNC:([A-Za-z0-9_-]+)$/);
+  const sy = text.match(/^DCATSYNC:([A-Za-z0-9_-]+)$/) || text.match(/[#?&]sync=([A-Za-z0-9_-]+)/);
   if(sy){ try { return {sync: JSON.parse(b64urlDecode(sy[1]))}; } catch(e){ return {error: true}; } }
   if(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(text)) return {sync: {u: text, k: ""}};
   const m = text.match(/[#?&]qr=([A-Za-z0-9_-]+)/) || text.match(/^DCATD:([A-Za-z0-9_-]+)$/);
@@ -1063,6 +1063,13 @@ $("qrBase").oninput = () => { state.qrBase = $("qrBase").value.trim(); save(); }
 
 // Mở từ tem (quét bằng camera thường -> địa chỉ ...#qr=...)
 function checkHash(){
+  // Link kết nối đồng bộ: …#sync=<mã>  (mở link là kết nối, không cần gõ địa chỉ)
+  if(/^#sync=/.test(location.hash)){
+    const p = parseScanned(location.hash);
+    try { history.replaceState(null, "", location.pathname + location.search); } catch(e){}
+    if(p.sync) setTimeout(() => syncFromQr(p.sync), 300);
+    return;
+  }
   const src = location.hash.startsWith("#qr=") ? location.hash : /[?&]qr=/.test(location.search) ? location.search : "";
   if(src){
     showCheck(parseScanned(src));
@@ -1391,7 +1398,7 @@ $("btnSyncOff").onclick = () => {
 $("btnSyncQr").onclick = () => {
   const box = $("syncQrBox");
   if(!box.classList.contains("hide")){ box.classList.add("hide"); return; }
-  box.innerHTML = qrSvg("DCATSYNC:" + b64urlEncode(JSON.stringify({u: syncCfg.url, k: syncCfg.key || ""}))) +
+  box.innerHTML = qrSvg(appBase().replace(/[?#].*$/, "") + "#sync=" + b64urlEncode(JSON.stringify({u: syncCfg.url, k: syncCfg.key || ""}))) +
     `<p class="muted" style="margin:6px 0 0">Trên máy kia: mở app → ô "Kiểm tra bằng mã QR" → Quét bằng camera, quét mã này.<br>Không đưa mã này cho người ngoài.</p>`;
   box.classList.remove("hide");
 };
