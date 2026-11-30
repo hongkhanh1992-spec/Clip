@@ -27,7 +27,24 @@ Giọng đọc là giọng nữ tổng hợp (offline); nhạc nền do chương
 - Cảnh báo Quá hạn / Sắp hết hạn (mặc định trước 30 ngày), lọc, tìm kiếm, nút "Đã TN lại" để cập nhật ngày thí nghiệm mới.
 - Xuất Excel (CSV), sao lưu/nhập JSON, in danh sách.
 - Chu kỳ thí nghiệm mặc định chỉ để tham khảo — hãy sửa trong phần "Cài đặt chu kỳ" cho đúng quy định của đơn vị.
-- Dữ liệu lưu trong trình duyệt của từng máy; nên xuất file sao lưu định kỳ.
+- Dữ liệu lưu trên từng máy; có thể đồng bộ giữa các máy qua Google Sheets (xem bên dưới). Nên xuất file sao lưu định kỳ.
+
+## Đồng bộ giữa các máy (Google Sheets)
+
+Mọi bản app (Windows, iPhone, Android, web) dùng chung một dữ liệu: sửa ở máy nào thì máy khác tự cập nhật khi có mạng (khi mở app, mỗi phút, khi quay lại app). Mất mạng vẫn dùng bình thường, thay đổi được gửi khi có mạng lại.
+
+Cài đặt một lần (miễn phí, cần tài khoản Google):
+1. Tạo một Google Sheet mới (sheets.google.com), đặt tên tuỳ ý.
+2. **Tiện ích mở rộng → Apps Script**, xoá nội dung có sẵn, dán toàn bộ file `dung-cu-an-toan/dong-bo-google-sheets.gs`, bấm **Lưu**.
+3. **Triển khai → Tùy chọn triển khai mới** → biểu tượng bánh răng → **Ứng dụng web**. "Thực thi dưới dạng": **Tôi**; "Người có quyền truy cập": **Bất kỳ ai** → **Triển khai** → cấp quyền cho tài khoản của bạn (nếu hiện "Google chưa xác minh ứng dụng này": Nâng cao → Đi tới …).
+4. Chép **URL ứng dụng web** (kết thúc bằng `/exec`).
+5. Trên máy có dữ liệu đầy đủ nhất (thường là máy Windows): app → Cài đặt → **Đồng bộ giữa các máy** → dán địa chỉ → **Kết nối**.
+6. Máy khác: trên máy đã kết nối bấm **Mã QR để kết nối máy khác**, rồi trên máy mới dùng ô **Kiểm tra bằng mã QR** để quét (hoặc dán địa chỉ vào ô gõ mã số / ô địa chỉ trong Cài đặt).
+
+- Dữ liệu trên máy mới được gộp vào dữ liệu chung, không bị mất. Sửa cùng một dụng cụ ở hai máy thì bản sửa sau cùng được giữ; xoá cũng được đồng bộ.
+- Trang **Danh sách dụng cụ** trong Google Sheet tự cập nhật để xem / in; sửa trên trang đó không được đưa ngược vào app.
+- Giữ kín địa chỉ `/exec`: ai có địa chỉ này đều đọc/sửa được dữ liệu. Muốn chặt hơn, đặt `MA_BAO_VE` trong Apps Script và nhập cùng mã ở mọi máy.
+- Khi sửa file `.gs`, phải **Triển khai → Quản lý triển khai → Sửa → Phiên bản mới** thì mới có hiệu lực (địa chỉ giữ nguyên).
 
 ## Kiểm tra bằng mã QR
 

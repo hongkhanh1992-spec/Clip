@@ -59,6 +59,9 @@ th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase}
 td.act{white-space:nowrap;text-align:right}
 td.act button{padding:4px 8px;font-size:13px}
 .muted{color:var(--muted)}
+.sync-chip{margin-top:6px;padding:3px 10px;border-radius:999px;font-size:12px;color:var(--muted);background:var(--bg)}
+.sync-chip.ok{color:var(--ok);background:var(--ok-bg);border-color:transparent}
+.sync-chip.err{color:var(--warn);background:var(--warn-bg);border-color:transparent}
 .result{margin-top:10px;padding:10px;border-radius:8px;background:var(--bg)}
 .hide{display:none}
 [hidden]{display:none!important}
@@ -155,6 +158,7 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:1
 <header>
   <h1>Sổ theo dõi dụng cụ an toàn điện</h1>
   <p>Tra ngày thí nghiệm định kỳ, ngày hết hạn sử dụng và cảnh báo dụng cụ sắp/đã quá hạn.</p>
+  <button type="button" class="sync-chip hide no-print" id="syncChip" title="Đồng bộ ngay"></button>
 </header>
 <main>
 
@@ -247,8 +251,30 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:1
       <label>Địa chỉ web của ứng dụng (để quét tem bằng camera thường của điện thoại)
         <input id="qrBase" type="url" placeholder="https://…/dung-cu-an-toan/"></label>
       <p class="muted" style="margin:6px 0 0">Khi có địa chỉ này, quét tem bằng camera thường sẽ mở thẳng trang kết quả. Để trống thì chỉ quét được trong ứng dụng. Tem đã in vẫn đọc được trong ứng dụng dù đổi địa chỉ.</p>
+      <h2 style="margin-top:16px" id="syncHead">Đồng bộ giữa các máy</h2>
+      <p class="muted" style="margin:0 0 8px">Kết nối mọi máy (Windows, điện thoại…) với cùng một dữ liệu chung trên Google Sheets: thêm, sửa, xoá ở máy nào thì các máy khác tự cập nhật khi có mạng. Không có mạng app vẫn dùng bình thường và sẽ tự gửi khi có mạng lại.</p>
+      <div id="syncOff">
+        <label>Địa chỉ dữ liệu chung (URL ứng dụng web Google Apps Script, kết thúc bằng /exec)
+          <input id="syncUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+        <label style="margin-top:8px;max-width:260px">Mã bảo vệ (nếu có đặt trong Apps Script)
+          <input id="syncKey" autocomplete="off"></label>
+        <div class="row" style="margin-top:8px">
+          <button type="button" class="primary" id="btnSyncOn">Kết nối</button>
+        </div>
+        <p class="muted" style="margin:8px 0 0">Máy thứ hai trở đi: không cần gõ địa chỉ, chỉ cần dùng ô <b>Kiểm tra bằng mã QR</b> ở đầu trang quét mã QR kết nối hiện trên máy đã kết nối.</p>
+      </div>
+      <div id="syncOn" class="hide">
+        <p style="margin:0 0 8px">Đang kết nối: <span class="muted" id="syncWhere"></span></p>
+        <div class="row">
+          <button type="button" class="primary" id="btnSyncNow">Đồng bộ ngay</button>
+          <button type="button" id="btnSyncQr">Mã QR để kết nối máy khác</button>
+          <button type="button" class="danger" id="btnSyncOff">Ngắt kết nối</button>
+        </div>
+        <div id="syncQrBox" class="hide" style="max-width:260px;margin-top:10px;text-align:center"></div>
+      </div>
+      <p class="result" id="syncStatus" style="margin-top:8px">Chưa kết nối. Dữ liệu chỉ lưu trên máy này.</p>
       <h2 style="margin-top:16px">Sao lưu</h2>
-      <p class="muted">Dữ liệu chỉ lưu trên trình duyệt của máy này. Nên xuất file sao lưu thường xuyên.</p>
+      <p class="muted">Nên xuất file sao lưu thường xuyên.</p>
       <div class="row">
         <button type="button" id="btnCsv">Xuất Excel (CSV)</button>
         <button type="button" id="btnJson">Xuất file sao lưu (JSON)</button>
@@ -375,6 +401,7 @@ const DEFAULT_TYPES = [
 ];
 const KEY = "dcat-v1";
 let state = load();
+let snap = snapOf(state);
 
 function load(){
   let s = null;
@@ -383,9 +410,32 @@ function load(){
   if(!s.types) s.types = Object.fromEntries(DEFAULT_TYPES);
   if(!s.warnDays) s.warnDays = 30;
   if(s.qrBase === undefined) s.qrBase = "https://hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan/";
+  if(!s.deleted || typeof s.deleted !== "object") s.deleted = {};
   return s;
 }
-function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
+// Ảnh chụp dữ liệu lần lưu trước, để biết dụng cụ nào vừa sửa / xoá (phục vụ đồng bộ).
+function itemSig(it){ const {u, ...rest} = it; return JSON.stringify(rest); }
+function settingsSig(s){ return JSON.stringify([s.types, s.warnDays, s.qrBase]); }
+function snapOf(s){ return {items: new Map(s.items.map(it => [it.id, [itemSig(it), it.u]])), settings: settingsSig(s)}; }
+function stamp(){
+  const now = Date.now(), ids = new Set(); let changed = false;
+  if(!state.deleted) state.deleted = {};
+  for(const it of state.items){
+    ids.add(it.id);
+    const prev = snap.items.get(it.id);
+    if(!prev || prev[0] !== itemSig(it)){ it.u = now; changed = true; }
+    else if(it.u == null && prev[1] != null) it.u = prev[1];
+  }
+  for(const id of snap.items.keys()) if(!ids.has(id)){ state.deleted[id] = now; changed = true; }
+  if(settingsSig(state) !== snap.settings){ state.su = now; changed = true; }
+  snap = snapOf(state);
+  return changed;
+}
+function store(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
+function save(){
+  const changed = stamp(); store();
+  if(changed && typeof syncChanged === "function") syncChanged();
+}
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -571,8 +621,8 @@ $("fileImport").onchange = async e => {
   try {
     const d = JSON.parse(await f.text());
     if(!Array.isArray(d.items)) throw 0;
-    if(confirm(`Nhập ${d.items.length} dụng cụ? Dữ liệu hiện tại sẽ bị thay thế.`)){
-      state = {items: d.items, types: d.types || state.types, warnDays: d.warnDays || 30, qrBase: d.qrBase ?? state.qrBase, labelCfg: d.labelCfg || state.labelCfg};
+    if(confirm(`Nhập ${d.items.length} dụng cụ? Dữ liệu hiện tại sẽ bị thay thế${syncCfg.url ? " (cả trên các máy đang đồng bộ)" : ""}.`)){
+      state = {items: d.items, deleted: state.deleted || {}, su: state.su, types: d.types || state.types, warnDays: d.warnDays || 30, qrBase: d.qrBase ?? state.qrBase, labelCfg: d.labelCfg || state.labelCfg};
       save(); fillTypeSelects(); $("warnDays").value = state.warnDays; render(); resetForm();
     }
   } catch(err){ alert("File không hợp lệ."); }
@@ -611,6 +661,9 @@ function qrSvg(text){
 // Đọc nội dung quét được -> {data} (dữ liệu trong tem) hoặc {code} (chỉ là mã số)
 function parseScanned(text){
   text = String(text || "").trim();
+  const sy = text.match(/^DCATSYNC:([A-Za-z0-9_-]+)$/);
+  if(sy){ try { return {sync: JSON.parse(b64urlDecode(sy[1]))}; } catch(e){ return {error: true}; } }
+  if(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(text)) return {sync: {u: text, k: ""}};
   const m = text.match(/#qr=([A-Za-z0-9_-]+)/) || text.match(/^DCATD:([A-Za-z0-9_-]+)$/);
   if(m){ try { return {data: JSON.parse(b64urlDecode(m[1]))}; } catch(e){ return {error: true}; } }
   return {code: text};
@@ -624,6 +677,7 @@ function showCheck(parsed){
   const out = $("scanResult");
   lastCheck = parsed;
   if(parsed.error){ out.innerHTML = `<div class="check st-bad"><p class="verdict">Không đọc được tem</p>Mã QR này không phải tem của sổ dụng cụ hoặc bị hỏng.</div>`; return; }
+  if(parsed.sync){ out.innerHTML = ""; syncFromQr(parsed.sync); return; }
   let it = null, fromTag = null, note = "";
   if(parsed.data){
     fromTag = fromPayload(parsed.data);
@@ -944,6 +998,153 @@ function checkHash(){
   }
 }
 window.addEventListener("hashchange", checkHash);
+
+// ================= Đồng bộ qua dữ liệu chung (Google Sheets + Apps Script) =================
+// Gộp hai bản dữ liệu: bản sửa sau thắng (theo u), xoá thắng nếu xoá sau lần sửa cuối.
+// Hàm này giống hệt gopDuLieu() trong file dong-bo-google-sheets.gs.
+function mergeData(a, b){
+  a = a || {}; b = b || {};
+  const del = {};
+  for(const d of [a.deleted || {}, b.deleted || {}]) for(const id of Object.keys(d)) if(!(del[id] >= d[id])) del[id] = d[id];
+  const map = new Map();
+  for(const it of [...(a.items || []), ...(b.items || [])]){
+    if(!it || !it.id) continue;
+    const cur = map.get(it.id);
+    if(!cur || (it.u || 0) > (cur.u || 0)) map.set(it.id, it);
+  }
+  const items = [...map.values()].filter(it => !(del[it.id] >= (it.u || 0)));
+  const st = (b.su || 0) > (a.su || 0) ? b : a;
+  return {items, deleted: del, types: st.types || a.types || b.types || null, warnDays: st.warnDays || 30, qrBase: st.qrBase || "", su: st.su || 0};
+}
+function canon(d){
+  d = d || {};
+  const items = (d.items || []).slice().sort((x, y) => x.id < y.id ? -1 : x.id > y.id ? 1 : 0);
+  const del = Object.keys(d.deleted || {}).sort().map(k => [k, d.deleted[k]]);
+  return JSON.stringify([items, del, d.types || null, d.warnDays || 30, d.qrBase || "", d.su || 0]);
+}
+const SYNC_KEY = "dcat-sync";
+let syncCfg = (() => { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch(e){ return {}; } })();
+function saveSyncCfg(){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg)); } catch(e){} }
+let syncBusy = false, syncAgain = false, syncTimer = 0, syncErr = "";
+const shared = () => ({items: state.items, deleted: state.deleted || {}, types: state.types, warnDays: state.warnDays, qrBase: state.qrBase, su: state.su || 0});
+const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0") + (d.toDateString() === new Date().toDateString() ? "" : " " + fmt(d)); };
+
+function syncUi(){
+  const on = !!syncCfg.url;
+  $("syncOff").classList.toggle("hide", on); $("syncOn").classList.toggle("hide", !on);
+  if(!on){ $("syncQrBox").classList.add("hide"); }
+  $("syncWhere").textContent = on ? syncCfg.url.replace(/^https:\/\//, "").slice(0, 48) + "…" : "";
+  let msg, cls = "";
+  if(!on) msg = "Chưa kết nối. Dữ liệu chỉ lưu trên máy này.";
+  else if(syncBusy) msg = "Đang đồng bộ…";
+  else if(syncErr){ msg = "Chưa đồng bộ được: " + syncErr + (syncCfg.dirty ? " Thay đổi trên máy này đã lưu và sẽ tự gửi khi kết nối được." : ""); cls = "err"; }
+  else if(syncCfg.last){ msg = "Đã đồng bộ lúc " + hhmm(syncCfg.last) + "."; cls = "ok"; }
+  else msg = "Đang chờ đồng bộ…";
+  $("syncStatus").textContent = msg;
+  const chip = $("syncChip");
+  chip.classList.toggle("hide", !on);
+  chip.className = "sync-chip no-print" + (on ? "" : " hide") + (cls ? " " + cls : "");
+  chip.textContent = !on ? "" : syncBusy ? "⟳ Đang đồng bộ…" : syncErr ? "⚠ Chưa đồng bộ được" + (syncCfg.dirty ? " – có thay đổi chờ gửi" : "")
+    : syncCfg.last ? "✓ Đã đồng bộ " + hhmm(syncCfg.last) : "⟳ Chờ đồng bộ";
+}
+
+async function callServer(withData){
+  let url = syncCfg.url, opt;
+  if(withData){
+    opt = {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({key: syncCfg.key || "", data: shared()})};
+  } else {
+    url += (url.includes("?") ? "&" : "?") + "rev=" + encodeURIComponent(syncCfg.rev || "") + "&key=" + encodeURIComponent(syncCfg.key || "") + "&t=" + Date.now();
+    opt = {method: "GET"};
+  }
+  let r;
+  try { r = await fetch(url, {...opt, redirect: "follow", cache: "no-store"}); }
+  catch(e){ throw new Error(navigator.onLine === false ? "máy đang không có mạng." : "không kết nối được tới Google (kiểm tra mạng)."); }
+  const text = await r.text();
+  let j; try { j = JSON.parse(text); } catch(e){ throw new Error("địa chỉ không đúng, hoặc Apps Script chưa triển khai với quyền truy cập \"Bất kỳ ai\"."); }
+  if(!j.ok) throw new Error((j.error || "máy chủ báo lỗi") + ".");
+  return j;
+}
+function applyRemote(remote){
+  const before = canon(shared());
+  const merged = mergeData(remote, shared());
+  const keepLabel = state.labelCfg;
+  state = {...merged, labelCfg: keepLabel};
+  if(!state.types) state.types = Object.fromEntries(DEFAULT_TYPES);
+  snap = snapOf(state); store();
+  if(canon(merged) !== canon(remote)) syncCfg.dirty = true;
+  if(canon(merged) !== before){
+    fillTypeSelects(); $("warnDays").value = state.warnDays; $("qrBase").value = state.qrBase || "";
+    render(); quick();
+    if(document.body.classList.contains("labels")){ renderPick(); renderLabels(); }
+    if(lastCheck && !lastCheck.sync) try { showCheck(lastCheck); } catch(e){}
+  }
+}
+async function syncNow(){
+  if(!syncCfg.url) return;
+  if(syncBusy){ syncAgain = true; return; }
+  clearTimeout(syncTimer);
+  syncBusy = true; syncUi();
+  try {
+    for(let n = 0; n < 3; n++){
+      const push = !!syncCfg.dirty;
+      syncCfg.dirty = false;
+      let j;
+      try { j = await callServer(push); } catch(e){ if(push) syncCfg.dirty = true; throw e; }
+      syncCfg.rev = j.rev;
+      if(!j.same) applyRemote(j.data);
+      if(!syncCfg.dirty) break;
+    }
+    syncErr = ""; syncCfg.last = Date.now();
+  } catch(e){ syncErr = e.message || String(e); }
+  syncBusy = false; saveSyncCfg(); syncUi();
+  if(syncAgain){ syncAgain = false; syncTimer = setTimeout(syncNow, 300); }
+}
+// Gọi mỗi khi dữ liệu trên máy này vừa thay đổi
+function syncChanged(){
+  if(!syncCfg.url) return;
+  syncCfg.dirty = true; saveSyncCfg(); syncUi();
+  clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 1500);
+}
+async function syncConnect(url, key){
+  url = String(url || "").trim(); key = String(key || "").trim();
+  if(!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(url)){ alert("Địa chỉ phải là URL ứng dụng web của Google Apps Script, dạng https://script.google.com/macros/s/…/exec"); return false; }
+  syncCfg = {url, key, dirty: true}; syncErr = "";
+  saveSyncCfg(); syncUi();
+  await syncNow();
+  if(syncErr){
+    alert("Chưa kết nối được: " + syncErr);
+    syncCfg = {}; syncErr = ""; saveSyncCfg(); syncUi(); return false;
+  }
+  alert(`Đã kết nối. Sổ hiện có ${state.items.length} dụng cụ, dùng chung với các máy khác.`);
+  return true;
+}
+function syncFromQr(cfg){
+  if(!cfg || !cfg.u){ alert("Mã QR kết nối không hợp lệ."); return; }
+  if(syncCfg.url === cfg.u && (syncCfg.key || "") === (cfg.k || "")){ alert("Máy này đã kết nối với dữ liệu chung này rồi."); syncNow(); return; }
+  if(confirm("Kết nối máy này với dữ liệu chung?\nDụng cụ đang có trên máy này sẽ được gộp vào, không bị mất.")) syncConnect(cfg.u, cfg.k);
+}
+$("btnSyncOn").onclick = () => syncConnect($("syncUrl").value, $("syncKey").value);
+$("btnSyncNow").onclick = () => syncNow();
+$("syncChip").onclick = () => syncNow();
+$("btnSyncOff").onclick = () => {
+  if(!confirm("Ngắt kết nối? Máy này sẽ giữ dữ liệu hiện có nhưng không cập nhật với các máy khác nữa.")) return;
+  syncCfg = {}; syncErr = ""; saveSyncCfg(); syncUi();
+};
+$("btnSyncQr").onclick = () => {
+  const box = $("syncQrBox");
+  if(!box.classList.contains("hide")){ box.classList.add("hide"); return; }
+  box.innerHTML = qrSvg("DCATSYNC:" + b64urlEncode(JSON.stringify({u: syncCfg.url, k: syncCfg.key || ""}))) +
+    `<p class="muted" style="margin:6px 0 0">Trên máy kia: mở app → ô "Kiểm tra bằng mã QR" → Quét bằng camera, quét mã này.<br>Không đưa mã này cho người ngoài.</p>`;
+  box.classList.remove("hide");
+};
+// Tự đồng bộ: khi mở app, mỗi phút khi đang mở, khi quay lại app, khi có mạng lại.
+setInterval(() => { if(syncCfg.url && document.visibilityState !== "hidden") syncNow(); }, 60000);
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") syncNow(); });
+window.addEventListener("focus", () => { if(syncCfg.url && Date.now() - (syncCfg.last || 0) > 15000) syncNow(); });
+window.addEventListener("online", () => syncNow());
+window.addEventListener("storage", e => { if(e.key === KEY){ state = load(); snap = snapOf(state); render(); } });
+syncUi();
+if(syncCfg.url) setTimeout(syncNow, 500);
 
 fillTypeSelects(); resetForm(); render(); checkHash();
 
