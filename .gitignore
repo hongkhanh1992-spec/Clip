@@ -3,3 +3,4 @@ voice
 __pycache__/
 android/build/
 android/*.keystore
+android/*.idsig
