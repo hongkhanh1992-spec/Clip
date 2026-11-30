@@ -57,6 +57,11 @@ table{width:100%;border-collapse:collapse}
 th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:14px}
 th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase}
 td.act{white-space:nowrap;text-align:right}
+th.sel,td.sel{width:34px;text-align:center}
+.sel input,.selbar input{width:20px;height:20px;margin:0;cursor:pointer;accent-color:var(--accent,#1f5fbf)}
+.selbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0 4px}
+.selbar label{display:flex;flex-direction:row;align-items:center;gap:6px;font-weight:600;cursor:pointer;margin:0;font-size:14px;color:inherit}
+tr.picked td{background:rgba(31,95,191,.08)}
 td.act button{padding:4px 8px;font-size:13px}
 .muted{color:var(--muted)}
 .sync-chip{margin-top:6px;padding:3px 10px;border-radius:999px;font-size:12px;color:var(--muted);background:var(--bg)}
@@ -140,9 +145,10 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:1
   td{border:0;padding:3px 0}
   td[data-l]::before{content:attr(data-l) ": ";color:var(--muted);font-size:12px}
   td.act{text-align:left;padding-top:6px}
+  td.sel{width:auto;text-align:left;padding-bottom:4px}
 }
 @media print{
-  header p,.no-print,.stats,td.act,th.act,.overlay{display:none!important}
+  header p,.no-print,.stats,td.act,th.act,td.sel,th.sel,.overlay{display:none!important}
   body{background:#fff;color:#000}.card{border:0;padding:0}
   body.labels .lt-head,body.labels .lt-side{display:none!important}
   body.labels .lt-body{display:block;padding:0;max-width:none}
@@ -205,9 +211,15 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:1
       </select>
       <button type="button" id="btnLabels">Công cụ in tem QR</button>
     </div>
+    <div class="selbar no-print">
+      <label><input type="checkbox" id="selAll"> Chọn tất cả</label>
+      <span class="muted" id="selCount">Tích chọn dụng cụ để ghi "Đã TN lại" một lần cho nhiều cái.</span>
+      <button type="button" class="primary hide" id="btnRenewSel">Đã TN lại các dụng cụ đã chọn</button>
+      <button type="button" class="hide" id="btnSelClear">Bỏ chọn</button>
+    </div>
     <table>
       <thead><tr>
-        <th>Dụng cụ</th><th>Mã số</th><th>Đơn vị</th><th>Thí nghiệm</th><th>Hết hạn</th><th>Trạng thái</th><th class="act"></th>
+        <th class="sel"></th><th>Dụng cụ</th><th>Mã số</th><th>Đơn vị</th><th>Thí nghiệm</th><th>Hết hạn</th><th>Trạng thái</th><th class="act"></th>
       </tr></thead>
       <tbody id="list"></tbody>
     </table>
@@ -494,6 +506,15 @@ function fillTypeSelects(){
 }
 
 let statFilter = "", lastRows = [];
+const picked = new Set();
+function selUi(){
+  for(const id of [...picked]) if(!state.items.some(x => x.id === id)) picked.delete(id);
+  const n = picked.size, vis = lastRows.length, visPicked = lastRows.filter(r => picked.has(r.id)).length;
+  $("selCount").textContent = n ? `Đã chọn ${n} dụng cụ` : 'Tích chọn dụng cụ để ghi "Đã TN lại" một lần cho nhiều cái.';
+  $("btnRenewSel").classList.toggle("hide", !n); $("btnSelClear").classList.toggle("hide", !n);
+  $("selAll").checked = vis > 0 && visPicked === vis;
+  $("selAll").indeterminate = visPicked > 0 && visPicked < vis;
+}
 const visibleItems = () => lastRows.map(r => state.items.find(x => x.id === r.id)).filter(Boolean);
 function render(){
   const all = state.items.map(it => ({...it, i: info(it.date, it.cycle)}));
@@ -510,7 +531,8 @@ function render(){
   ).sort((a,b) => a.i.due - b.i.due);
   lastRows = rows;
 
-  $("list").innerHTML = rows.map(x => `<tr>
+  $("list").innerHTML = rows.map(x => `<tr class="${picked.has(x.id)?"picked":""}">
+    <td class="sel"><input type="checkbox" data-pick="${x.id}" ${picked.has(x.id)?"checked":""} aria-label="Chọn"></td>
     <td data-l="Dụng cụ"><b>${esc(x.type)}</b>${x.name?`<br><span class="muted">${esc(x.name)}</span>`:""}${x.volt?` <span class="muted">· ${esc(x.volt)}</span>`:""}${x.note?`<br><small class="muted">${esc(x.note)}</small>`:""}</td>
     <td data-l="Mã số">${esc(x.code)||"—"}</td>
     <td data-l="Đơn vị">${esc(x.owner)||"—"}</td>
@@ -524,6 +546,7 @@ function render(){
       <button data-act="del" data-id="${x.id}" class="danger">Xoá</button>
     </td></tr>`).join("");
   $("empty").classList.toggle("hide", rows.length > 0);
+  selUi();
   if(!rows.length && all.length) $("empty").textContent = "Không có dụng cụ nào khớp bộ lọc.";
   else $("empty").textContent = "Chưa có dụng cụ nào. Thêm dụng cụ ở phần phía trên.";
 }
@@ -569,6 +592,22 @@ $("stats").onclick = e => {
   statFilter = b.dataset.k; $("filterStatus").value = statFilter; render();
 };
 
+$("list").addEventListener("change", e => {
+  const c = e.target.closest("input[data-pick]"); if(!c) return;
+  if(c.checked) picked.add(c.dataset.pick); else picked.delete(c.dataset.pick);
+  c.closest("tr").classList.toggle("picked", c.checked);
+  selUi();
+});
+$("selAll").onchange = () => {
+  const on = $("selAll").checked;
+  lastRows.forEach(r => on ? picked.add(r.id) : picked.delete(r.id));
+  render();
+};
+$("btnSelClear").onclick = () => { picked.clear(); render(); };
+$("btnRenewSel").onclick = () => {
+  const its = state.items.filter(x => picked.has(x.id));
+  if(its.length) openRenew(its);
+};
 $("list").onclick = e => {
   const b = e.target.closest("button[data-act]"); if(!b) return;
   const it = state.items.find(x => x.id === b.dataset.id); if(!it) return;
@@ -760,18 +799,27 @@ function setNoteField(note, label, val){
   else if(v) parts.push(label + ": " + v);
   return parts.join("; ");
 }
-let renewItem = null;
+let renewItems = [];
 function pad2(n){ return String(n).padStart(2, "0"); }
 function renewPreview(){
   const d = $("rnDate").value;
-  $("rnPreview").innerHTML = renewItem && /^\d{4}-\d{2}-\d{2}$/.test(d) ? (()=>{ const i = info(d, renewItem.cycle); return `Hạn thí nghiệm lại: <b>${fmt(i.due)}</b> ${badge(i)}`; })() : "";
+  if(!renewItems.length || !/^\d{4}-\d{2}-\d{2}$/.test(d)){ $("rnPreview").innerHTML = ""; return; }
+  const cycles = [...new Set(renewItems.map(x => Number(x.cycle) || 12))].sort((a,b) => a - b);
+  $("rnPreview").innerHTML = cycles.map(c => { const i = info(d, c);
+    return `Hạn thí nghiệm lại${cycles.length > 1 ? ` (chu kỳ ${c} tháng)` : ""}: <b>${fmt(i.due)}</b> ${badge(i)}`; }).join("<br>");
 }
-function openRenew(it){
-  renewItem = it;
+// Mở hộp "Đã TN lại" cho 1 dụng cụ hoặc nhiều dụng cụ đã tích chọn
+function openRenew(arg){
+  renewItems = Array.isArray(arg) ? arg : [arg];
+  const it = renewItems[0], many = renewItems.length > 1;
   const t = new Date();
-  $("renewSub").textContent = it.type + (it.code ? " – " + it.code : "") + (it.owner ? " · " + it.owner : "");
+  $("renewTitle").textContent = many ? `Đã thí nghiệm lại ${renewItems.length} dụng cụ` : "Đã thí nghiệm lại";
+  $("renewSub").textContent = many
+    ? renewItems.slice(0, 4).map(x => x.code || x.type).join(", ") + (renewItems.length > 4 ? ` và ${renewItems.length - 4} cái khác` : "")
+    : it.type + (it.code ? " – " + it.code : "") + (it.owner ? " · " + it.owner : "");
   $("rnDate").value = `${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.getDate())}`;
-  $("rnBb").value = splitNote(it.note).bbtn || "";
+  const bbs = [...new Set(renewItems.map(x => splitNote(x.note).bbtn || ""))];
+  $("rnBb").value = bbs.length === 1 ? bbs[0] : "";
   renewPreview();
   $("renewDialog").hidden = false;
   setTimeout(() => { try { $("rnBb").focus(); $("rnBb").select(); } catch(e){} }, 50);
@@ -783,10 +831,14 @@ $("renewForm").addEventListener("submit", e => {
   e.preventDefault();
   const d = $("rnDate").value;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){ $("rnPreview").textContent = "Chọn ngày thí nghiệm."; return; }
-  const it = renewItem && state.items.find(x => x.id === renewItem.id); if(!it) return;
-  it.date = d;
-  delete it.time;
-  it.note = setNoteField(it.note, "Số BBTN", $("rnBb").value);
+  const bb = $("rnBb").value, many = renewItems.length > 1;
+  for(const r of renewItems){
+    const it = state.items.find(x => x.id === r.id); if(!it) continue;
+    it.date = d;
+    delete it.time;
+    it.note = setNoteField(it.note, "Số BBTN", bb);
+  }
+  if(many) picked.clear();
   save(); render(); refreshCheck();
   $("renewDialog").hidden = true;
 });
