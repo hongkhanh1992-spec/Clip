@@ -19,6 +19,7 @@ enum { FlexibleWidthHeight = (1 << 1) | (1 << 4) };
     [root setBackgroundColor:[UIColor systemBackgroundColor]];
 
     WKWebViewConfiguration *cfg = [WKWebViewConfiguration new];
+    [cfg setAllowsInlineMediaPlayback:YES];
     [[cfg userContentController] addScriptMessageHandler:self name:@"iosApp"];
     _web = [[WKWebView alloc] initWithFrame:[root bounds] configuration:cfg];
     [_web setAutoresizingMask:FlexibleWidthHeight];
@@ -55,6 +56,12 @@ enum { FlexibleWidthHeight = (1 << 1) | (1 << 4) };
         [pc setPrintFormatter:[_web viewPrintFormatter]];
         [pc presentAnimated:YES completionHandler:nil];
     }
+}
+
+// iOS 15+: trang xin dùng camera (quét QR). type 0 = camera; quyết định 1 = cho phép, 2 = từ chối.
+- (void)webView:(WKWebView *)w requestMediaCapturePermissionForOrigin:(id)origin
+    initiatedByFrame:(id)f type:(NSInteger)type decisionHandler:(void (^)(NSInteger))decide {
+    decide(type == 0 ? 1 : 2);
 }
 
 // ---- Hộp thoại alert / confirm / prompt của JavaScript ----

@@ -29,6 +29,14 @@ Giọng đọc là giọng nữ tổng hợp (offline); nhạc nền do chương
 - Chu kỳ thí nghiệm mặc định chỉ để tham khảo — hãy sửa trong phần "Cài đặt chu kỳ" cho đúng quy định của đơn vị.
 - Dữ liệu lưu trong trình duyệt của từng máy; nên xuất file sao lưu định kỳ.
 
+## Kiểm tra bằng mã QR
+
+- **Tạo tem:** bấm **QR** ở từng dụng cụ (xem/in 1 tem) hoặc **In tem QR** trên danh sách (in tất cả dụng cụ đang lọc). Tem 70 × 36 mm, in khổ A4 tỉ lệ 100%, dán lên dụng cụ.
+- **Kiểm tra:** ô **Kiểm tra bằng mã QR** ở đầu trang → **Quét bằng camera**, **Chọn ảnh tem QR**, hoặc gõ mã số. Kết quả hiện rõ: CÒN HẠN / SẮP HẾT HẠN / QUÁ HẠN – KHÔNG ĐƯỢC SỬ DỤNG.
+- Tem chứa sẵn thông tin dụng cụ nên máy chưa có sổ vẫn kiểm tra được (và có nút thêm vào sổ). Nếu sổ có ngày thí nghiệm mới hơn tem, app dùng ngày trong sổ và nhắc in lại tem.
+- Tem chứa địa chỉ web của app (đặt trong Cài đặt → Tem mã QR): khi đã đưa app lên web, quét bằng camera thường của điện thoại sẽ mở thẳng kết quả.
+- Thư viện nhúng sẵn: qrcode-generator 1.4.4 (MIT), jsQR 1.4.0 (Apache-2.0).
+
 ## Bản Android (APK)
 
 - File cài đặt: `android/DungCuAnToanDien.apk` (Android 5.0 trở lên). Chép vào điện thoại, mở file và cho phép "Cài ứng dụng không rõ nguồn gốc".

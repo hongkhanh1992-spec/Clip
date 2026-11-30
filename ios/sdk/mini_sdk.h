@@ -113,6 +113,7 @@ int UIApplicationMain(int argc, char **argv, NSString *principal, NSString *dele
 @end
 @interface WKWebViewConfiguration : NSObject
 - (WKUserContentController *)userContentController;
+- (void)setAllowsInlineMediaPlayback:(BOOL)b;
 @end
 @interface WKScriptMessage : NSObject
 - (id)body;

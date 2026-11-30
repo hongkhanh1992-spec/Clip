@@ -11,6 +11,7 @@ final class WebViewController: UIViewController, WKUIDelegate, WKScriptMessageHa
         view.backgroundColor = .systemBackground
 
         let config = WKWebViewConfiguration()
+        config.allowsInlineMediaPlayback = true  // xem camera ngay trong trang khi quét QR
         // Dùng proxy yếu để tránh giữ vòng tham chiếu với WKUserContentController.
         config.userContentController.add(WeakMessageHandler(self), name: "iosApp")
 
@@ -72,6 +73,15 @@ final class WebViewController: UIViewController, WKUIDelegate, WKScriptMessageHa
         let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "OK", style: .default))
         present(alert, animated: true)
+    }
+
+    // MARK: - Quyền camera cho trang (quét mã QR)
+
+    @available(iOS 15.0, *)
+    func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+                 initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
+                 decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+        decisionHandler(type == .camera ? .grant : .deny)
     }
 
     // MARK: - Hộp thoại JavaScript
