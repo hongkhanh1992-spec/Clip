@@ -311,7 +311,6 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:1
     <h2 id="renewTitle" style="margin:0 0 4px;font-size:17px">Đã thí nghiệm lại</h2>
     <p class="muted" id="renewSub" style="margin:0 0 10px"></p>
     <label style="display:block;margin-bottom:8px">Ngày thí nghiệm<br><input type="date" id="rnDate" required style="width:100%"></label>
-    <label style="display:block;margin-bottom:8px">Giờ thí nghiệm<br><input type="time" id="rnTime" style="width:100%"></label>
     <label style="display:block;margin-bottom:8px">Số BBTN<br><input type="text" id="rnBb" placeholder="Số biên bản thí nghiệm" autocomplete="off" style="width:100%"></label>
     <p id="rnPreview" style="margin:4px 0 0"></p>
     <div class="row" style="justify-content:center;margin-top:12px">
@@ -515,7 +514,7 @@ function render(){
     <td data-l="Dụng cụ"><b>${esc(x.type)}</b>${x.name?`<br><span class="muted">${esc(x.name)}</span>`:""}${x.volt?` <span class="muted">· ${esc(x.volt)}</span>`:""}${x.note?`<br><small class="muted">${esc(x.note)}</small>`:""}</td>
     <td data-l="Mã số">${esc(x.code)||"—"}</td>
     <td data-l="Đơn vị">${esc(x.owner)||"—"}</td>
-    <td data-l="Thí nghiệm">${x.time?esc(x.time)+" ":""}${fmt(parseDate(x.date))}<br><small class="muted">chu kỳ ${x.cycle} tháng</small></td>
+    <td data-l="Thí nghiệm">${fmt(parseDate(x.date))}<br><small class="muted">chu kỳ ${x.cycle} tháng</small></td>
     <td data-l="Hết hạn"><b>${fmt(x.i.due)}</b></td>
     <td data-l="Trạng thái">${badge(x.i)}</td>
     <td class="act">
@@ -556,7 +555,6 @@ $("form").addEventListener("submit", e => {
     date: $("fDate").value, cycle: Number($("fCycle").value), note: $("fNote").value.trim()
   };
   const idx = state.items.findIndex(x => x.id === item.id);
-  if(idx >= 0 && state.items[idx].time && state.items[idx].date === item.date) item.time = state.items[idx].time;
   if(idx >= 0) state.items[idx] = item; else state.items.push(item);
   save(); resetForm(); render();
 });
@@ -732,7 +730,7 @@ function showCheck(parsed){
       ${x.code?`<dt>Mã số</dt><dd>${esc(x.code)}</dd>`:""}
       ${x.volt?`<dt>Cấp điện áp</dt><dd>${esc(x.volt)}</dd>`:""}
       ${x.owner?`<dt>Đơn vị</dt><dd>${esc(x.owner)}</dd>`:""}
-      <dt>Thí nghiệm</dt><dd>${x.time?esc(x.time)+" ":""}${fmt(parseDate(x.date))} (chu kỳ ${x.cycle} tháng)</dd>
+      <dt>Thí nghiệm</dt><dd>${fmt(parseDate(x.date))} (chu kỳ ${x.cycle} tháng)</dd>
       <dt>Hạn thí nghiệm lại</dt><dd>${fmt(i.due)}</dd>
     </dl>
     ${note?`<p class="muted" style="margin:10px 0 0">${esc(note)}</p>`:""}
@@ -773,7 +771,6 @@ function openRenew(it){
   const t = new Date();
   $("renewSub").textContent = it.type + (it.code ? " – " + it.code : "") + (it.owner ? " · " + it.owner : "");
   $("rnDate").value = `${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.getDate())}`;
-  $("rnTime").value = `${pad2(t.getHours())}:${pad2(t.getMinutes())}`;
   $("rnBb").value = splitNote(it.note).bbtn || "";
   renewPreview();
   $("renewDialog").hidden = false;
@@ -784,11 +781,11 @@ $("btnCloseRenew").onclick = () => $("renewDialog").hidden = true;
 $("renewDialog").onclick = e => { if(e.target === $("renewDialog")) $("renewDialog").hidden = true; };
 $("renewForm").addEventListener("submit", e => {
   e.preventDefault();
-  const d = $("rnDate").value, tm = $("rnTime").value;
+  const d = $("rnDate").value;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){ $("rnPreview").textContent = "Chọn ngày thí nghiệm."; return; }
   const it = renewItem && state.items.find(x => x.id === renewItem.id); if(!it) return;
   it.date = d;
-  if(/^\d{2}:\d{2}/.test(tm)) it.time = tm.slice(0, 5); else delete it.time;
+  delete it.time;
   it.note = setNoteField(it.note, "Số BBTN", $("rnBb").value);
   save(); render(); refreshCheck();
   $("renewDialog").hidden = true;
@@ -1165,7 +1162,7 @@ function buildReportXlsx(items){
   items.forEach((it, i) => {
     const n = splitNote(it.note), due = fmt(info(it.date, it.cycle).due), dTN = fmt(parseDate(it.date));
     const dv = it.owner || rpCfg.dv || "", name = it.name || it.type;
-    const infoTxt = `${name}\nĐơn vị: ${dv}\nMH: ${it.code || ""}\nNước sx: ${n.nuoc}\nSố BBTN: ${n.bbtn}\nThời gian TN: ${it.time ? it.time + " " : ""}${dTN}\nHạn TN: ${due}`;
+    const infoTxt = `${name}\nĐơn vị: ${dv}\nMH: ${it.code || ""}\nNước sx: ${n.nuoc}\nSố BBTN: ${n.bbtn}\nThời gian TN: ${dTN}\nHạn TN: ${due}`;
     const vals = [i + 1, name, dv, it.code || "", n.nuoc, n.nam, n.capphat, n.bbtn, dTN, due, infoTxt];
     const sty = [S.cell, S.cellWrap ?? S.cell, S.cell, S.cellRot, S.cellRot, S.cellRot, S.cellRot, S.cellRot, S.cellRot, S.cellRot, S.cellWrapL];
     vals.forEach((v, c) => { put(r, c, v, c === 1 || c === 2 ? 13 : sty[c]); for(const k of [1, 2]) put(r + k, c, "", c === 1 || c === 2 ? 13 : sty[c]); merges.push(`${colName(c)}${r}:${colName(c)}${r + 2}`); });
