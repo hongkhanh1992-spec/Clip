@@ -1407,7 +1407,11 @@ if(syncCfg.url) setTimeout(syncNow, 500);
 fillTypeSelects(); resetForm(); render(); checkHash();
 
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){
-  navigator.serviceWorker.register("sw.js").catch(()=>{});
+  // Luôn kiểm tra bản mới; có bản mới thì tự tải lại trang một lần.
+  const hadSw = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js", {updateViaCache: "none"}).then(r => { try { r.update(); } catch(e){} }).catch(()=>{});
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if(hadSw && !reloaded){ reloaded = true; location.reload(); } });
 }
 </script>
 </body>
