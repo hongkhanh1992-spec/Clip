@@ -63,6 +63,7 @@ Cài đặt một lần (miễn phí, cần tài khoản Google):
 - Trong app: "Xuất Excel/ sao lưu" sẽ hỏi nơi lưu file; "Nhập file sao lưu" mở trình chọn file; "In danh sách" dùng chức năng in/lưu PDF của Android.
 - Dựng lại APK sau khi sửa `dung-cu-an-toan/index.html`: chạy `android/build-apk.sh` (hướng dẫn cài công cụ ở đầu file).
 - Bản cập nhật phải được ký bằng cùng file khoá `android/app.keystore` (không đưa lên git) thì mới cài đè được mà không mất dữ liệu.
+- Bản 1.6 ký bằng khoá mới (khoá cũ đã mất): phải gỡ bản cũ trước khi cài. Nếu đã bật đồng bộ thì dữ liệu tự tải lại từ Google Sheets sau khi cài.
 
 ## Bản iPhone / iPad (ứng dụng web cài lên màn hình chính)
 
