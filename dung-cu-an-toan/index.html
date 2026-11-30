@@ -1024,6 +1024,9 @@ function canon(d){
 }
 const SYNC_KEY = "dcat-sync";
 let syncCfg = (() => { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch(e){ return {}; } })();
+// Bản dựng riêng có thể điền sẵn địa chỉ dữ liệu chung (để trống trong mã nguồn công khai).
+const PRESET_SYNC_URL = "";
+if(PRESET_SYNC_URL && !syncCfg.url && !syncCfg.off){ syncCfg = {url: PRESET_SYNC_URL, key: "", dirty: true}; }
 function saveSyncCfg(){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg)); } catch(e){} }
 let syncBusy = false, syncAgain = false, syncTimer = 0, syncErr = "";
 const shared = () => ({items: state.items, deleted: state.deleted || {}, types: state.types, warnDays: state.warnDays, qrBase: state.qrBase, su: state.su || 0});
@@ -1128,7 +1131,7 @@ $("btnSyncNow").onclick = () => syncNow();
 $("syncChip").onclick = () => syncNow();
 $("btnSyncOff").onclick = () => {
   if(!confirm("Ngắt kết nối? Máy này sẽ giữ dữ liệu hiện có nhưng không cập nhật với các máy khác nữa.")) return;
-  syncCfg = {}; syncErr = ""; saveSyncCfg(); syncUi();
+  syncCfg = {off: true}; syncErr = ""; saveSyncCfg(); syncUi();
 };
 $("btnSyncQr").onclick = () => {
   const box = $("syncQrBox");
