@@ -192,28 +192,6 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:1
     <div class="result" id="qResult">Chọn loại dụng cụ và ngày thí nghiệm để xem hạn sử dụng.</div>
   </section>
 
-  <section class="card no-print">
-    <h2 id="formTitle">Thêm dụng cụ</h2>
-    <form id="form" autocomplete="off">
-      <input type="hidden" id="fId">
-      <div class="grid">
-        <label>Loại dụng cụ *<select id="fType" required></select></label>
-        <label>Tên / mô tả<input id="fName" placeholder="VD: Găng tay cách điện 22kV"></label>
-        <label>Mã số / số hiệu<input id="fCode" placeholder="VD: GT-001"></label>
-        <label>Cấp điện áp<input id="fVolt" placeholder="VD: 22kV"></label>
-        <label>Đơn vị / người quản lý<input id="fOwner" placeholder="VD: Tổ Đội 1"></label>
-        <label>Ngày thí nghiệm gần nhất *<input type="date" id="fDate" required></label>
-        <label>Chu kỳ thí nghiệm (tháng) *<input type="number" id="fCycle" min="1" max="120" required></label>
-        <label>Ghi chú<textarea id="fNote" rows="1"></textarea></label>
-      </div>
-      <p class="muted" id="fPreview" style="margin:10px 0 0"></p>
-      <div class="row end">
-        <button type="button" id="btnCancel" class="hide">Huỷ sửa</button>
-        <button type="submit" class="primary" id="btnSave">Thêm vào sổ</button>
-      </div>
-    </form>
-  </section>
-
   <section class="card">
     <h2>Danh sách dụng cụ</h2>
     <div class="toolbar no-print">
@@ -291,6 +269,28 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:1
         <button type="button" onclick="printList()">In danh sách</button>
       </div>
     </details>
+  </section>
+
+  <section class="card no-print">
+    <h2 id="formTitle">Thêm dụng cụ</h2>
+    <form id="form" autocomplete="off">
+      <input type="hidden" id="fId">
+      <div class="grid">
+        <label>Loại dụng cụ *<select id="fType" required></select></label>
+        <label>Tên / mô tả<input id="fName" placeholder="VD: Găng tay cách điện 22kV"></label>
+        <label>Mã số / số hiệu<input id="fCode" placeholder="VD: GT-001"></label>
+        <label>Cấp điện áp<input id="fVolt" placeholder="VD: 22kV"></label>
+        <label>Đơn vị / người quản lý<input id="fOwner" placeholder="VD: Tổ Đội 1"></label>
+        <label>Ngày thí nghiệm gần nhất *<input type="date" id="fDate" required></label>
+        <label>Chu kỳ thí nghiệm (tháng) *<input type="number" id="fCycle" min="1" max="120" required></label>
+        <label>Ghi chú<textarea id="fNote" rows="1"></textarea></label>
+      </div>
+      <p class="muted" id="fPreview" style="margin:10px 0 0"></p>
+      <div class="row end">
+        <button type="button" id="btnCancel" class="hide">Huỷ sửa</button>
+        <button type="submit" class="primary" id="btnSave">Thêm vào sổ</button>
+      </div>
+    </form>
   </section>
 </main>
 
