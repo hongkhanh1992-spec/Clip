@@ -656,17 +656,21 @@ function b64urlDecode(s){
   const bin = atob(s); return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
 }
 function qrPayload(it){
-  const o = {v:1, i:it.id, t:it.type, n:it.name, c:it.code, u:it.volt, o:it.owner, d:it.date, k:it.cycle};
+  // Gọn để mã QR thưa, dễ quét bằng Zalo / camera: bỏ id khi suy ra được từ mã hiệu, bỏ tên nếu trùng loại
+  const o = {i: it.id === "x-" + it.code ? "" : it.id, t:it.type, n: it.name === it.type ? "" : it.name, c:it.code, u:it.volt, o:it.owner, d:it.date, k:it.cycle};
   Object.keys(o).forEach(k => (o[k] === "" || o[k] == null) && delete o[k]);
   return b64urlEncode(JSON.stringify(o));
 }
+// Địa chỉ web công khai của app: tem QR luôn là đường link, nên quét bằng Zalo / camera thường cũng mở ra thông tin.
+const PUBLIC_BASE = "https://hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan/";
 function appBase(){
-  if(location.protocol.startsWith("http")) return location.origin + location.pathname.replace(/index\.html$/,"");
-  return (state.qrBase || "").trim();
+  const b = (state.qrBase || "").trim();
+  if(b) return b;
+  if(location.protocol === "https:" && !/^(localhost|127\.)/.test(location.hostname)) return location.origin + location.pathname.replace(/index\.html$/,"");
+  return PUBLIC_BASE;
 }
 function qrText(it){
-  const base = appBase();
-  return base ? base + "#qr=" + qrPayload(it) : "DCATD:" + qrPayload(it);
+  return appBase() + "?qr=" + qrPayload(it);
 }
 function qrSvg(text){
   const q = qrcode(0, "M"); q.addData(text); q.make();
@@ -678,12 +682,12 @@ function parseScanned(text){
   const sy = text.match(/^DCATSYNC:([A-Za-z0-9_-]+)$/);
   if(sy){ try { return {sync: JSON.parse(b64urlDecode(sy[1]))}; } catch(e){ return {error: true}; } }
   if(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(text)) return {sync: {u: text, k: ""}};
-  const m = text.match(/#qr=([A-Za-z0-9_-]+)/) || text.match(/^DCATD:([A-Za-z0-9_-]+)$/);
+  const m = text.match(/[#?&]qr=([A-Za-z0-9_-]+)/) || text.match(/^DCATD:([A-Za-z0-9_-]+)$/);
   if(m){ try { return {data: JSON.parse(b64urlDecode(m[1]))}; } catch(e){ return {error: true}; } }
   return {code: text};
 }
 function fromPayload(d){
-  return {id:d.i, type:d.t||"", name:d.n||"", code:d.c||"", volt:d.u||"", owner:d.o||"", date:d.d, cycle:Number(d.k)||12, note:""};
+  return {id:d.i || ("x-" + (d.c || "")), type:d.t||"", name:d.n||d.t||"", code:d.c||"", volt:d.u||"", owner:d.o||"", date:d.d, cycle:Number(d.k)||12, note:""};
 }
 
 let lastCheck = null;
@@ -1006,8 +1010,9 @@ $("qrBase").oninput = () => { state.qrBase = $("qrBase").value.trim(); save(); }
 
 // Mở từ tem (quét bằng camera thường -> địa chỉ ...#qr=...)
 function checkHash(){
-  if(location.hash.startsWith("#qr=")){
-    showCheck(parseScanned(location.hash));
+  const src = location.hash.startsWith("#qr=") ? location.hash : /[?&]qr=/.test(location.search) ? location.search : "";
+  if(src){
+    showCheck(parseScanned(src));
     $("scanCard").scrollIntoView();
   }
 }
