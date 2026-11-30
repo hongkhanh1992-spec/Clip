@@ -81,19 +81,47 @@ details summary{cursor:pointer;font-weight:600}
 .dialog{background:var(--card);color:var(--text);border-radius:12px;padding:16px;width:min(360px,100%);max-height:100%;overflow:auto;text-align:center}
 .dialog .qr{background:#fff;padding:8px;border-radius:8px;max-width:260px;margin:0 auto}
 .qr svg{display:block;width:100%;height:auto}
-/* Tem QR để in */
+/* ===== Công cụ in tem QR ===== */
 #labelView{display:none}
 body.labels > header, body.labels > main{display:none}
-body.labels #labelView{display:block;padding:16px}
-.labelbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
-.sheet{display:flex;flex-wrap:wrap;gap:3mm}
-.tem{width:70mm;height:36mm;border:1px dashed #888;border-radius:2mm;padding:2mm;display:flex;gap:2mm;background:#fff;color:#000;break-inside:avoid;page-break-inside:avoid;overflow:hidden}
-.tem .qr{width:30mm;height:30mm;flex:0 0 30mm;align-self:center}
-.tem .tx{font-size:7.5pt;line-height:1.22;min-width:0;flex:1;display:flex;flex-direction:column;justify-content:center;gap:.3mm}
-.tem .tx span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tem .tx .h{font-size:6pt;letter-spacing:.04em;text-transform:uppercase;color:#333}
-.tem .tx .ty{font-size:8.5pt;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.tem .tx .due{margin-top:.6mm;font-size:8pt;font-weight:800;border-top:1px solid #000;padding-top:.8mm}
+body.labels #labelView{display:block}
+.lt-head{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+  padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top));padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right))}
+.lt-head h1{font-size:18px;margin:0 auto 0 0}
+.lt-body{display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:14px;padding:14px 16px;
+  padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right));padding-bottom:calc(16px + env(safe-area-inset-bottom));max-width:1400px;margin:0 auto}
+.lt-body > *{min-width:0}
+.lt-body .card h2{font-size:15px}
+.fields{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.fields.four{grid-template-columns:repeat(4,1fr)}
+.checks{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 12px;font-size:14px}
+.checks label,.chk{flex-direction:row;align-items:center;gap:8px;color:var(--text);font-size:14px}
+input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:18px;min-height:0;padding:0;margin:0;accent-color:var(--accent);flex:0 0 auto}
+.pick{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.pick label{display:flex;flex-direction:row;align-items:center;gap:10px;padding:7px 10px;border-bottom:1px solid var(--line);color:var(--text);font-size:14px;cursor:pointer}
+.pick label:last-child{border-bottom:0}
+.pick .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick .nm small{color:var(--muted)}
+.summary{font-size:14px;font-weight:600;margin:8px 0 0}
+.preview{background:#c9ced6;border-radius:10px;padding:14px;overflow:auto}
+.pages{display:flex;flex-direction:column;align-items:center;gap:14px;zoom:var(--z,1)}
+.page{position:relative;background:#fff;color:#000;box-shadow:0 2px 10px rgba(0,0,0,.25);overflow:hidden;flex:0 0 auto}
+.page .slot{position:absolute;border:1px dashed #d6d9de;box-sizing:border-box}
+.lbl{position:absolute;box-sizing:border-box;overflow:hidden;display:flex;background:#fff;color:#000;font-family:Arial,"Segoe UI",Roboto,sans-serif}
+.lbl.cut{outline:.2mm dashed #888;outline-offset:-.2mm}
+.lbl .q{flex:0 0 auto}
+.lbl .q svg{display:block;width:100%;height:100%}
+.lbl .t{min-width:0;flex:1;display:flex;flex-direction:column;justify-content:center;line-height:1.2;overflow:hidden}
+.lbl .t > *{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lbl .h{text-transform:uppercase;letter-spacing:.03em;font-size:.78em;color:#222}
+.lbl .ty{font-weight:700;font-size:1.12em;white-space:normal!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.lbl .due{font-weight:800;font-size:1.05em;border-top:.25mm solid #000;margin-top:.5mm;padding-top:.5mm}
+.lbl.vert{flex-direction:column;align-items:center;text-align:center}
+.lbl.vert .t{flex:0 0 auto;width:100%;align-items:center}
+.lbl.vert .due{border-top:0;margin-top:0;padding-top:0}
+@media (max-width:860px){
+  .lt-body{grid-template-columns:1fr}
+}
 @media (max-width:700px){
   .stats{grid-template-columns:repeat(2,1fr)}
   thead{display:none}
@@ -106,8 +134,13 @@ body.labels #labelView{display:block;padding:16px}
 @media print{
   header p,.no-print,.stats,td.act,th.act,.overlay{display:none!important}
   body{background:#fff;color:#000}.card{border:0;padding:0}
-  body.labels #labelView{padding:0}
-  @page{margin:8mm}
+  body.labels .lt-head,body.labels .lt-side{display:none!important}
+  body.labels .lt-body{display:block;padding:0;max-width:none}
+  body.labels .preview{background:none;padding:0;border-radius:0;overflow:visible}
+  body.labels .pages{zoom:1!important;gap:0;display:block}
+  body.labels .page{box-shadow:none;break-after:page;page-break-after:always}
+  body.labels .page:last-child{break-after:auto;page-break-after:auto}
+  body.labels .page .slot{display:none}
 }
 </style>
 </head>
@@ -181,7 +214,7 @@ body.labels #labelView{display:block;padding:16px}
         <option value="warn">Sắp hết hạn</option>
         <option value="ok">Còn hạn</option>
       </select>
-      <button type="button" id="btnLabels">In tem QR</button>
+      <button type="button" id="btnLabels">Công cụ in tem QR</button>
     </div>
     <table>
       <thead><tr>
@@ -232,13 +265,73 @@ body.labels #labelView{display:block;padding:16px}
 </div>
 
 <div id="labelView">
-  <div class="labelbar no-print">
+  <div class="lt-head no-print">
+    <h1>In tem QR</h1>
     <button type="button" class="primary" id="btnPrintLabels">In tem</button>
-    <button type="button" id="btnBackLabels">Quay lại</button>
-    <span class="muted" id="labelCount"></span>
+    <button type="button" id="btnBackLabels">Quay lại sổ</button>
   </div>
-  <p class="muted no-print" style="margin:0 0 12px">Mỗi tem 70 × 36 mm. Khi in chọn khổ A4, tỉ lệ 100%. Cắt theo đường nét đứt và dán lên dụng cụ (nên phủ băng keo trong để chống nước).</p>
-  <div class="sheet" id="sheet"></div>
+  <div class="lt-body">
+    <div class="lt-side no-print">
+      <section class="card">
+        <h2>1. Khổ tem</h2>
+        <label>Loại giấy / máy in<select id="ltPreset"></select></label>
+        <div id="ltCustom" hidden style="margin-top:8px">
+          <label class="chk" style="margin-bottom:6px"><input type="checkbox" id="ltRoll"> Máy in tem cuộn (mỗi tem 1 trang)</label>
+          <div class="fields four">
+            <label>Rộng (mm)<input type="number" id="ltW" min="10" max="200" step="0.1"></label>
+            <label>Cao (mm)<input type="number" id="ltH" min="10" max="200" step="0.1"></label>
+            <label class="sheetOnly">Số cột<input type="number" id="ltCols" min="1" max="10"></label>
+            <label class="sheetOnly">Số hàng<input type="number" id="ltRows" min="1" max="30"></label>
+            <label class="sheetOnly">Lề trái<input type="number" id="ltLeft" min="0" max="100" step="0.1"></label>
+            <label class="sheetOnly">Lề trên<input type="number" id="ltTop" min="0" max="100" step="0.1"></label>
+            <label class="sheetOnly">Cách ngang<input type="number" id="ltGx" min="0" max="50" step="0.1"></label>
+            <label class="sheetOnly">Cách dọc<input type="number" id="ltGy" min="0" max="50" step="0.1"></label>
+          </div>
+        </div>
+        <div class="fields" style="margin-top:8px">
+          <label>Số tem mỗi dụng cụ<input type="number" id="ltCopies" min="1" max="20"></label>
+          <label class="sheetOnly">Bắt đầu từ ô số<input type="number" id="ltStart" min="1"></label>
+          <label>Chỉnh lệch ngang (mm)<input type="number" id="ltDx" min="-20" max="20" step="0.5"></label>
+          <label>Chỉnh lệch dọc (mm)<input type="number" id="ltDy" min="-20" max="20" step="0.5"></label>
+        </div>
+        <p class="muted" style="margin:8px 0 0;font-size:13px">"Bắt đầu từ ô số" dùng khi tờ decal đã bóc bớt tem: ô 1 là góc trên bên trái, đếm theo hàng. In thử lên giấy thường, đặt lên tờ decal soi đèn; nếu lệch thì chỉnh lệch ngang/dọc.</p>
+      </section>
+      <section class="card">
+        <h2>2. Nội dung trên tem</h2>
+        <label>Dòng tiêu đề<input id="ltHeader" maxlength="60" placeholder="VD: Đội QLVH lưới điện – DCAT"></label>
+        <div class="checks" style="margin-top:8px" id="ltShow">
+          <label><input type="checkbox" data-k="header"> Tiêu đề</label>
+          <label><input type="checkbox" data-k="type"> Loại dụng cụ</label>
+          <label><input type="checkbox" data-k="code"> Mã số</label>
+          <label><input type="checkbox" data-k="volt"> Cấp điện áp</label>
+          <label><input type="checkbox" data-k="owner"> Đơn vị</label>
+          <label><input type="checkbox" data-k="date"> Ngày thí nghiệm</label>
+          <label><input type="checkbox" data-k="due"> Hạn thí nghiệm</label>
+          <label><input type="checkbox" data-k="cut"> Đường cắt</label>
+        </div>
+      </section>
+      <section class="card">
+        <h2>3. Chọn dụng cụ</h2>
+        <div class="toolbar" style="margin-bottom:8px">
+          <input id="ltSearch" placeholder="Tìm tên, mã, đơn vị…">
+          <select id="ltStatus">
+            <option value="">Tất cả</option>
+            <option value="bad">Quá hạn</option>
+            <option value="warn">Sắp hết hạn</option>
+            <option value="ok">Còn hạn</option>
+          </select>
+        </div>
+        <div class="row" style="margin-bottom:8px">
+          <button type="button" id="ltAll">Chọn tất cả đang hiện</button>
+          <button type="button" id="ltNone">Bỏ chọn</button>
+        </div>
+        <div class="pick" id="ltPick"></div>
+        <p class="summary" id="ltSummary"></p>
+        <p class="muted" id="ltSmall" hidden style="margin:6px 0 0;font-size:13px">Tem khổ nhỏ: mã QR dưới 2 cm, khi quét cần đưa điện thoại lại gần. Dụng cụ dùng ngoài trời nên chọn tem 70×37 mm trở lên.</p>
+      </section>
+    </div>
+    <div class="preview" id="ltPreview"><div class="pages" id="ltPages"></div></div>
+  </div>
 </div>
 
 <!-- Thư viện: qrcode-generator 1.4.4 (MIT, Kazuhiko Arase) — tạo mã QR -->
@@ -467,7 +560,7 @@ $("fileImport").onchange = async e => {
     const d = JSON.parse(await f.text());
     if(!Array.isArray(d.items)) throw 0;
     if(confirm(`Nhập ${d.items.length} dụng cụ? Dữ liệu hiện tại sẽ bị thay thế.`)){
-      state = {items: d.items, types: d.types || state.types, warnDays: d.warnDays || 30, qrBase: d.qrBase ?? state.qrBase};
+      state = {items: d.items, types: d.types || state.types, warnDays: d.warnDays || 30, qrBase: d.qrBase ?? state.qrBase, labelCfg: d.labelCfg || state.labelCfg};
       save(); fillTypeSelects(); $("warnDays").value = state.warnDays; render(); resetForm();
     }
   } catch(err){ alert("File không hợp lệ."); }
@@ -649,27 +742,170 @@ function openQr(it){
 }
 $("btnCloseQr").onclick = () => $("qrDialog").hidden = true;
 $("qrDialog").onclick = e => { if(e.target === $("qrDialog")) $("qrDialog").hidden = true; };
-$("btnPrintOne").onclick = () => { $("qrDialog").hidden = true; showLabels([qrItem]); };
-function labelHtml(it){
-  const i = info(it.date, it.cycle);
-  return `<div class="tem"><div class="qr">${qrSvg(qrText(it))}</div><div class="tx">
-    <span class="h">Dụng cụ an toàn điện</span>
-    <div class="ty">${esc(it.type)}</div>
-    ${it.code?`<span>Mã: <b>${esc(it.code)}</b></span>`:""}
-    ${(it.volt||it.owner)?`<span>${[it.volt,it.owner].filter(Boolean).map(esc).join(" · ")}</span>`:""}
-    <span>TN: ${fmt(parseDate(it.date))}</span>
-    <span class="due">Hạn TN: ${fmt(i.due)}</span>
-  </div></div>`;
+/* ===== Công cụ in tem QR ===== */
+// Khổ tem có sẵn. sheet: giấy A4 nhiều ô (mm); roll: máy in tem cuộn, mỗi tem một trang.
+const LABEL_PRESETS = {
+  a4_70x37:   {name:"Decal A4 – 24 tem 70×37 mm (3 cột × 8 hàng)", w:70, h:37, cols:3, rows:8, left:0, top:0.5, gx:0, gy:0},
+  a4_105x37:  {name:"Decal A4 – 16 tem 105×37 mm (2 × 8)", w:105, h:37, cols:2, rows:8, left:0, top:0.5, gx:0, gy:0},
+  a4_635x381: {name:"Decal A4 – 21 tem 63,5×38,1 mm (3 × 7)", w:63.5, h:38.1, cols:3, rows:7, left:7.2, top:15.15, gx:2.5, gy:0},
+  a4_105x42:  {name:"Decal A4 – 14 tem 105×42,3 mm (2 × 7)", w:105, h:42.3, cols:2, rows:7, left:0, top:0, gx:0, gy:0},
+  a4_485x254: {name:"Decal A4 – 40 tem 48,5×25,4 mm (4 × 10)", w:48.5, h:25.4, cols:4, rows:10, left:8, top:21.5, gx:0, gy:0},
+  a4_381x212: {name:"Decal A4 – 65 tem 38,1×21,2 mm (5 × 13)", w:38.1, h:21.2, cols:5, rows:13, left:4.75, top:10.7, gx:2.5, gy:0},
+  roll_50x30: {name:"Máy in tem nhiệt – 50×30 mm", roll:true, w:50, h:30},
+  roll_40x30: {name:"Máy in tem nhiệt – 40×30 mm", roll:true, w:40, h:30},
+  roll_60x40: {name:"Máy in tem nhiệt – 60×40 mm", roll:true, w:60, h:40},
+  roll_70x50: {name:"Máy in tem nhiệt – 70×50 mm", roll:true, w:70, h:50},
+  custom:     {name:"Tuỳ chỉnh kích thước…"}
+};
+const LABEL_DEFAULT = {preset:"a4_70x37", copies:1, start:1, dx:0, dy:0, header:"Dụng cụ an toàn điện",
+  show:{header:true,type:true,code:true,volt:true,owner:true,date:true,due:true,cut:true},
+  custom:{roll:false, w:60, h:35, cols:3, rows:8, left:0, top:0, gx:0, gy:0}};
+function labelCfg(){
+  const c = state.labelCfg || {};
+  state.labelCfg = {...LABEL_DEFAULT, ...c, show:{...LABEL_DEFAULT.show, ...(c.show||{})}, custom:{...LABEL_DEFAULT.custom, ...(c.custom||{})}};
+  return state.labelCfg;
 }
-function showLabels(items){
-  if(!items.length){ alert("Không có dụng cụ nào để in tem."); return; }
-  $("sheet").innerHTML = items.map(labelHtml).join("");
-  $("labelCount").textContent = items.length + " tem";
+function geometry(){
+  const c = labelCfg();
+  const g = c.preset === "custom" ? {...c.custom} : {...LABEL_PRESETS[c.preset]};
+  if(!g.w) Object.assign(g, LABEL_PRESETS.a4_70x37);
+  return g;
+}
+const num = (v, d) => { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : d; };
+const fmt1 = n => String(Math.round(n * 100) / 100).replace(".", ",");
+
+let ltSelected = new Set();
+function openLabelTool(ids){
+  ltSelected = new Set(ids);
+  const c = labelCfg();
+  $("ltPreset").innerHTML = Object.entries(LABEL_PRESETS).map(([k,v]) => `<option value="${k}">${esc(v.name)}</option>`).join("");
+  $("ltPreset").value = c.preset;
+  $("ltRoll").checked = !!c.custom.roll;
+  for(const [id,k] of [["ltW","w"],["ltH","h"],["ltCols","cols"],["ltRows","rows"],["ltLeft","left"],["ltTop","top"],["ltGx","gx"],["ltGy","gy"]]) $(id).value = c.custom[k];
+  $("ltCopies").value = c.copies; $("ltStart").value = c.start; $("ltDx").value = c.dx; $("ltDy").value = c.dy;
+  $("ltHeader").value = c.header;
+  $("ltShow").querySelectorAll("input").forEach(i => i.checked = !!c.show[i.dataset.k]);
+  $("ltSearch").value = ""; $("ltStatus").value = "";
   document.body.classList.add("labels"); window.scrollTo(0, 0);
+  renderPick(); renderLabels();
 }
-$("btnLabels").onclick = () => showLabels(visibleItems());
+function readLabelForm(){
+  const c = labelCfg();
+  c.preset = $("ltPreset").value;
+  c.custom = {roll:$("ltRoll").checked, w:num($("ltW").value,60), h:num($("ltH").value,35), cols:Math.max(1,Math.round(num($("ltCols").value,1))),
+    rows:Math.max(1,Math.round(num($("ltRows").value,1))), left:num($("ltLeft").value,0), top:num($("ltTop").value,0), gx:num($("ltGx").value,0), gy:num($("ltGy").value,0)};
+  c.copies = Math.min(20, Math.max(1, Math.round(num($("ltCopies").value,1))));
+  c.start = Math.max(1, Math.round(num($("ltStart").value,1)));
+  c.dx = num($("ltDx").value,0); c.dy = num($("ltDy").value,0);
+  c.header = $("ltHeader").value;
+  $("ltShow").querySelectorAll("input").forEach(i => c.show[i.dataset.k] = i.checked);
+  save();
+}
+function pickRows(){
+  const q = $("ltSearch").value.trim().toLowerCase(), fs = $("ltStatus").value;
+  return state.items.map(it => ({it, i: info(it.date, it.cycle)}))
+    .filter(r => (!q || [r.it.type,r.it.name,r.it.code,r.it.owner,r.it.volt].join(" ").toLowerCase().includes(q)) && (!fs || r.i.st === fs))
+    .sort((a,b) => (a.it.owner||"").localeCompare(b.it.owner||"","vi") || a.it.type.localeCompare(b.it.type,"vi") || (a.it.code||"").localeCompare(b.it.code||"","vi",{numeric:true}));
+}
+function renderPick(){
+  const rows = pickRows();
+  $("ltPick").innerHTML = rows.length ? rows.map(({it,i}) => `<label><input type="checkbox" data-id="${it.id}" ${ltSelected.has(it.id)?"checked":""}>
+    <span class="nm">${esc(it.type)}${it.code?` · <b>${esc(it.code)}</b>`:""}<br><small>${esc(it.owner||"—")} · hạn ${fmt(i.due)}</small></span>${badge(i)}</label>`).join("")
+    : `<p class="muted" style="padding:10px;margin:0">Không có dụng cụ nào.</p>`;
+}
+// Dựng nội dung một tem theo kích thước (mm)
+function labelInner(it, w, h){
+  const c = labelCfg(), sh = c.show, i = info(it.date, it.cycle);
+  const pad = Math.min(2.5, Math.max(1, h * 0.06));
+  const vert = w < h * 1.45;
+  const fontPt = Math.min(9.5, Math.max(5, h * 0.2));
+  const lines = [];
+  if(vert){
+    if(sh.code && it.code) lines.push(`<b>${esc(it.code)}</b>`);
+    else if(sh.type) lines.push(`<b>${esc(it.type)}</b>`);
+    if(sh.due) lines.push(`<span class="due">Hạn TN ${fmt(i.due)}</span>`);
+  } else {
+    if(sh.header && c.header.trim()) lines.push(`<span class="h">${esc(c.header.trim())}</span>`);
+    if(sh.type) lines.push(`<span class="ty">${esc(it.type)}${it.name && w >= 80 ? ` – ${esc(it.name)}` : ""}</span>`);
+    if(sh.code && it.code) lines.push(`<span>Mã: <b>${esc(it.code)}</b></span>`);
+    const vo = [sh.volt && it.volt, sh.owner && it.owner].filter(Boolean).map(esc).join(" · ");
+    if(vo) lines.push(`<span>${vo}</span>`);
+    if(sh.date) lines.push(`<span>TN: ${fmt(parseDate(it.date))}</span>`);
+    if(sh.due) lines.push(`<span class="due">Hạn TN: ${fmt(i.due)}</span>`);
+  }
+  const textH = vert ? lines.length * fontPt * 0.3528 * 1.25 + 0.5 : 0;
+  const q = vert ? Math.max(8, Math.min(w - 2 * pad, h - 2 * pad - textH)) : Math.min(h - 2 * pad, w * (lines.length ? 0.5 : 1) - 2 * pad);
+  const gap = Math.min(2, pad);
+  return {vert, html:`<div class="q" style="width:${q}mm;height:${q}mm">${qrSvg(qrText(it))}</div>${lines.length?`<div class="t">${lines.join("")}</div>`:""}`,
+    style:`padding:${pad}mm;gap:${vert?0.3:gap}mm;font-size:${fontPt}pt;${vert?"justify-content:center;":"align-items:center;"}`};
+}
+function renderLabels(){
+  const c = labelCfg(), g = geometry();
+  const chosen = state.items.filter(it => ltSelected.has(it.id));
+  const list = []; chosen.forEach(it => { for(let k = 0; k < c.copies; k++) list.push(it); });
+  // Khổ giấy khi in
+  let ps = $("pageSizeStyle");
+  if(!ps){ ps = document.createElement("style"); ps.id = "pageSizeStyle"; document.head.appendChild(ps); }
+  ps.textContent = g.roll ? `@media print{@page{size:${g.w}mm ${g.h}mm;margin:0}}` : `@media print{@page{size:A4 portrait;margin:0}}`;
+  document.querySelectorAll(".sheetOnly").forEach(el => el.hidden = !!g.roll);
+  $("ltCustom").hidden = c.preset !== "custom";
+  const out = [];
+  const mk = (it, x, y) => { const L = labelInner(it, g.w, g.h);
+    return `<div class="lbl${c.show.cut?" cut":""}${L.vert?" vert":""}" style="left:${x}mm;top:${y}mm;width:${g.w}mm;height:${g.h}mm;${L.style}">${L.html}</div>`; };
+  let pages = 0;
+  if(g.roll){
+    list.forEach(it => out.push(`<div class="page" style="width:${g.w}mm;height:${g.h}mm">${mk(it, c.dx, c.dy)}</div>`));
+    pages = list.length;
+  } else {
+    const per = g.cols * g.rows, first = Math.min(c.start, per) - 1;
+    let idx = 0, slot = first;
+    while(idx < list.length){
+      let cells = "";
+      for(let s = 0; s < per; s++){
+        const col = s % g.cols, row = Math.floor(s / g.cols);
+        const x = g.left + col * (g.w + g.gx), y = g.top + row * (g.h + g.gy);
+        cells += `<div class="slot" style="left:${x}mm;top:${y}mm;width:${g.w}mm;height:${g.h}mm"></div>`;
+        if(s >= slot && idx < list.length) cells += mk(list[idx++], x + c.dx, y + c.dy);
+      }
+      out.push(`<div class="page" style="width:210mm;height:297mm">${cells}</div>`);
+      slot = 0;
+    }
+    pages = out.length;
+  }
+  $("ltPages").innerHTML = out.join("") || `<p class="muted" style="background:var(--card);padding:16px;border-radius:8px;margin:0">Chọn dụng cụ ở mục 3 để xem trước tem.</p>`;
+  const size = `${fmt1(g.w)}×${fmt1(g.h)} mm`;
+  $("ltSummary").textContent = `Đã chọn ${chosen.length} dụng cụ · ${list.length} tem ${size} · ${pages} ${g.roll ? "tem in ra" : "tờ A4"}`;
+  $("btnPrintLabels").disabled = !list.length;
+  $("ltSmall").hidden = Math.min(g.w, g.h) >= 28;
+  fitPreview();
+}
+function fitPreview(){
+  const box = $("ltPreview"), pg = $("ltPages").querySelector(".page");
+  if(!box || !pg) return;
+  const avail = box.clientWidth - 28, wpx = pg.offsetWidth;
+  const z = Math.min(2.5, Math.max(0.2, avail / wpx));
+  const g = geometry();
+  $("ltPages").style.setProperty("--z", g.roll ? Math.min(z, 2.5) : Math.min(z, 1));
+}
+window.addEventListener("resize", () => { if(document.body.classList.contains("labels")) fitPreview(); });
+
+const ltChanged = () => { readLabelForm(); renderLabels(); };
+["ltPreset","ltRoll","ltW","ltH","ltCols","ltRows","ltLeft","ltTop","ltGx","ltGy","ltCopies","ltStart","ltDx","ltDy","ltHeader"].forEach(id => $(id).addEventListener("input", ltChanged));
+$("ltPreset").addEventListener("change", ltChanged);
+$("ltShow").addEventListener("change", ltChanged);
+$("ltSearch").addEventListener("input", renderPick);
+$("ltStatus").addEventListener("input", renderPick);
+$("ltPick").addEventListener("change", e => {
+  const id = e.target.dataset.id; if(!id) return;
+  if(e.target.checked) ltSelected.add(id); else ltSelected.delete(id);
+  renderLabels();
+});
+$("ltAll").onclick = () => { pickRows().forEach(r => ltSelected.add(r.it.id)); renderPick(); renderLabels(); };
+$("ltNone").onclick = () => { ltSelected.clear(); renderPick(); renderLabels(); };
+$("btnLabels").onclick = () => openLabelTool(visibleItems().map(x => x.id));
+$("btnPrintOne").onclick = () => { $("qrDialog").hidden = true; openLabelTool([qrItem.id]); };
 $("btnPrintLabels").onclick = () => printList();
-$("btnBackLabels").onclick = () => document.body.classList.remove("labels");
+$("btnBackLabels").onclick = () => { document.body.classList.remove("labels"); render(); };
 
 $("qrBase").value = state.qrBase || "";
 $("qrBase").oninput = () => { state.qrBase = $("qrBase").value.trim(); save(); };

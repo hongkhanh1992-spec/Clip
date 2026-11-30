@@ -31,7 +31,10 @@ Giọng đọc là giọng nữ tổng hợp (offline); nhạc nền do chương
 
 ## Kiểm tra bằng mã QR
 
-- **Tạo tem:** bấm **QR** ở từng dụng cụ (xem/in 1 tem) hoặc **In tem QR** trên danh sách (in tất cả dụng cụ đang lọc). Tem 70 × 36 mm, in khổ A4 tỉ lệ 100%, dán lên dụng cụ.
+- **Công cụ in tem QR** (nút trên danh sách, hoặc "In tem này" trong cửa sổ QR):
+  - Khổ có sẵn: decal A4 24 tem 70×37, 16 tem 105×37, 21 tem 63,5×38,1, 14 tem 105×42,3, 40 tem 48,5×25,4, 65 tem 38,1×21,2 mm; máy in tem nhiệt 40×30, 50×30, 60×40, 70×50 mm; hoặc tự nhập kích thước, số cột/hàng, lề.
+  - Chọn dụng cụ (tìm, lọc theo trạng thái), số tem mỗi dụng cụ, in tiếp từ ô số N trên tờ decal dùng dở, chỉnh lệch ngang/dọc theo máy in.
+  - Chọn nội dung tem: dòng tiêu đề (tên đơn vị), loại, mã số, cấp điện áp, đơn vị, ngày thí nghiệm, hạn, đường cắt. Xem trước đúng tỉ lệ; khi in đặt tỉ lệ 100%, không co giãn.
 - **Kiểm tra:** ô **Kiểm tra bằng mã QR** ở đầu trang → **Quét bằng camera**, **Chọn ảnh tem QR**, hoặc gõ mã số. Kết quả hiện rõ: CÒN HẠN / SẮP HẾT HẠN / QUÁ HẠN – KHÔNG ĐƯỢC SỬ DỤNG.
 - Tem chứa sẵn thông tin dụng cụ nên máy chưa có sổ vẫn kiểm tra được (và có nút thêm vào sổ). Nếu sổ có ngày thí nghiệm mới hơn tem, app dùng ngày trong sổ và nhắc in lại tem.
 - Tem chứa địa chỉ web của app (đặt trong Cài đặt → Tem mã QR): khi đã đưa app lên web, quét bằng camera thường của điện thoại sẽ mở thẳng kết quả.
