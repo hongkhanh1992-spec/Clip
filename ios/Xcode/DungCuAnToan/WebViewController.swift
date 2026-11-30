@@ -33,8 +33,12 @@ final class WebViewController: UIViewController, WKUIDelegate, WKScriptMessageHa
         guard let body = message.body as? [String: Any], let action = body["action"] as? String else { return }
         switch action {
         case "save":
-            guard let name = body["name"] as? String, let text = body["text"] as? String else { return }
-            saveAndShare(fileName: (name as NSString).lastPathComponent, text: text)
+            guard let name = body["name"] as? String else { return }
+            if let b64 = body["b64"] as? String, let data = Data(base64Encoded: b64) {
+                saveAndShare(fileName: (name as NSString).lastPathComponent, data: data)
+            } else if let text = body["text"] as? String {
+                saveAndShare(fileName: (name as NSString).lastPathComponent, data: Data(text.utf8))
+            }
         case "print":
             printPage()
         default:
@@ -42,10 +46,10 @@ final class WebViewController: UIViewController, WKUIDelegate, WKScriptMessageHa
         }
     }
 
-    private func saveAndShare(fileName: String, text: String) {
+    private func saveAndShare(fileName: String, data: Data) {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
         do {
-            try text.write(to: url, atomically: true, encoding: .utf8)
+            try data.write(to: url, options: .atomic)
         } catch {
             showAlert("Không lưu được file: \(error.localizedDescription)")
             return

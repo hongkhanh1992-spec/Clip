@@ -31,6 +31,10 @@ __attribute__((objc_root_class))
 - (BOOL)writeToFile:(NSString *)path atomically:(BOOL)a encoding:(NSUInteger)enc error:(id *)err;
 - (NSString *)lastPathComponent;
 @end
+@interface NSData : NSObject
+- (instancetype)initWithBase64EncodedString:(NSString *)s options:(NSUInteger)o;
+- (BOOL)writeToFile:(NSString *)path atomically:(BOOL)a;
+@end
 @interface NSArray : NSObject
 + (instancetype)arrayWithObject:(id)o;
 - (id)firstObject;

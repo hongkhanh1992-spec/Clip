@@ -37,8 +37,12 @@ enum { FlexibleWidthHeight = (1 << 1) | (1 << 4) };
     if ([action isEqualToString:@"save"]) {
         NSString *name = [[body objectForKey:@"name"] lastPathComponent];
         NSString *text = [body objectForKey:@"text"];
+        NSString *b64 = [body objectForKey:@"b64"];
         NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:name];
-        if (![text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:0]) return;
+        if (b64) {  // file nhị phân (ví dụ .xlsx) gửi dạng base64
+            NSData *d = [[NSData alloc] initWithBase64EncodedString:b64 options:0];
+            if (!d || ![d writeToFile:path atomically:YES]) return;
+        } else if (![text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:0]) return;
         UIActivityViewController *share = [[UIActivityViewController alloc]
             initWithActivityItems:[NSArray arrayWithObject:[NSURL fileURLWithPath:path]] applicationActivities:nil];
         UIPopoverPresentationController *pop = [share popoverPresentationController];

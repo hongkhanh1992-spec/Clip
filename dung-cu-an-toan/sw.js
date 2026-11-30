@@ -1,5 +1,5 @@
 // Lưu sẵn ứng dụng để chạy khi không có mạng. Đổi VERSION mỗi khi sửa file.
-const VERSION = "dcat-v6";
+const VERSION = "dcat-v22";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./apple-touch-icon.png", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -11,7 +11,8 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   e.respondWith(
-    fetch(e.request).then(r => {
+    // no-cache: luôn hỏi máy chủ có bản mới không, không dùng bản cũ trong bộ nhớ đệm trình duyệt.
+    (new URL(e.request.url).origin === location.origin ? fetch(e.request.url, {cache: "no-cache", credentials: "same-origin"}) : fetch(e.request)).then(r => {
       const copy = r.clone();
       caches.open(VERSION).then(c => c.put(e.request, copy));
       return r;

@@ -25,9 +25,26 @@ Giọng đọc là giọng nữ tổng hợp (offline); nhạc nền do chương
 - Tra cứu nhanh hạn thí nghiệm lại theo loại dụng cụ và ngày thí nghiệm gần nhất.
 - Lập sổ dụng cụ (loại, mã số, cấp điện áp, đơn vị quản lý, ngày thí nghiệm, chu kỳ), tự tính ngày hết hạn.
 - Cảnh báo Quá hạn / Sắp hết hạn (mặc định trước 30 ngày), lọc, tìm kiếm, nút "Đã TN lại" để cập nhật ngày thí nghiệm mới.
-- Xuất Excel (CSV), sao lưu/nhập JSON, in danh sách.
+- Xuất Excel (.xlsx) theo mẫu "Bản ghi kết quả kiểm tra, thử nghiệm": mỗi dụng cụ một khối 3 dòng (Stt, tên, đơn vị, mã hiệu, nước SX, năm SX, ngày cấp phát, số BBTN, ngày TN, hạn TN, ô thông tin) kèm tem QR; thông tin đơn vị, số văn bản, thành viên sửa trong Cài đặt → Mẫu xuất Excel. Ngoài ra còn xuất CSV, sao lưu/nhập JSON, in danh sách.
 - Chu kỳ thí nghiệm mặc định chỉ để tham khảo — hãy sửa trong phần "Cài đặt chu kỳ" cho đúng quy định của đơn vị.
-- Dữ liệu lưu trong trình duyệt của từng máy; nên xuất file sao lưu định kỳ.
+- Dữ liệu lưu trên từng máy; có thể đồng bộ giữa các máy qua Google Sheets (xem bên dưới). Nên xuất file sao lưu định kỳ.
+
+## Đồng bộ giữa các máy (Google Sheets)
+
+Mọi bản app (Windows, iPhone, Android, web) dùng chung một dữ liệu: sửa ở máy nào thì máy khác tự cập nhật khi có mạng (khi mở app, mỗi phút, khi quay lại app). Mất mạng vẫn dùng bình thường, thay đổi được gửi khi có mạng lại.
+
+Cài đặt một lần (miễn phí, cần tài khoản Google):
+1. Tạo một Google Sheet mới (sheets.google.com), đặt tên tuỳ ý.
+2. **Tiện ích mở rộng → Apps Script**, xoá nội dung có sẵn, dán toàn bộ file `dung-cu-an-toan/dong-bo-google-sheets.gs`, bấm **Lưu**.
+3. **Triển khai → Tùy chọn triển khai mới** → biểu tượng bánh răng → **Ứng dụng web**. "Thực thi dưới dạng": **Tôi**; "Người có quyền truy cập": **Bất kỳ ai** → **Triển khai** → cấp quyền cho tài khoản của bạn (nếu hiện "Google chưa xác minh ứng dụng này": Nâng cao → Đi tới …).
+4. Chép **URL ứng dụng web** (kết thúc bằng `/exec`).
+5. Trên máy có dữ liệu đầy đủ nhất (thường là máy Windows): app → Cài đặt → **Đồng bộ giữa các máy** → dán địa chỉ → **Kết nối**.
+6. Máy khác: trên máy đã kết nối bấm **Mã QR để kết nối máy khác**, rồi trên máy mới dùng ô **Kiểm tra bằng mã QR** để quét (hoặc dán địa chỉ vào ô gõ mã số / ô địa chỉ trong Cài đặt).
+
+- Dữ liệu trên máy mới được gộp vào dữ liệu chung, không bị mất. Sửa cùng một dụng cụ ở hai máy thì bản sửa sau cùng được giữ; xoá cũng được đồng bộ.
+- Trang **Danh sách dụng cụ** trong Google Sheet tự cập nhật để xem / in; sửa trên trang đó không được đưa ngược vào app.
+- Giữ kín địa chỉ `/exec`: ai có địa chỉ này đều đọc/sửa được dữ liệu. Muốn chặt hơn, đặt `MA_BAO_VE` trong Apps Script và nhập cùng mã ở mọi máy.
+- Khi sửa file `.gs`, phải **Triển khai → Quản lý triển khai → Sửa → Phiên bản mới** thì mới có hiệu lực (địa chỉ giữ nguyên).
 
 ## Kiểm tra bằng mã QR
 
@@ -46,6 +63,7 @@ Giọng đọc là giọng nữ tổng hợp (offline); nhạc nền do chương
 - Trong app: "Xuất Excel/ sao lưu" sẽ hỏi nơi lưu file; "Nhập file sao lưu" mở trình chọn file; "In danh sách" dùng chức năng in/lưu PDF của Android.
 - Dựng lại APK sau khi sửa `dung-cu-an-toan/index.html`: chạy `android/build-apk.sh` (hướng dẫn cài công cụ ở đầu file).
 - Bản cập nhật phải được ký bằng cùng file khoá `android/app.keystore` (không đưa lên git) thì mới cài đè được mà không mất dữ liệu.
+- Bản 1.6 ký bằng khoá mới (khoá cũ đã mất): phải gỡ bản cũ trước khi cài. Nếu đã bật đồng bộ thì dữ liệu tự tải lại từ Google Sheets sau khi cài.
 
 ## Bản iPhone / iPad (ứng dụng web cài lên màn hình chính)
 

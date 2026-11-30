@@ -150,14 +150,23 @@ public class MainActivity extends Activity {
 
     private class Bridge {
         @JavascriptInterface
+        public void saveFileB64(final String name, final String b64, final String mime) {
+            byte[] d;
+            try { d = android.util.Base64.decode(b64, android.util.Base64.DEFAULT); } catch (Exception e) { return; }
+            saveBytes(name, d, mime);
+        }
+
+        @JavascriptInterface
         public void saveFile(final String name, final String text, final String mime) {
+            byte[] d;
+            try { d = text.getBytes("UTF-8"); } catch (Exception e) { return; }
+            saveBytes(name, d, mime);
+        }
+
+        private void saveBytes(final String name, final byte[] bytes, final String mime) {
             runOnUiThread(new Runnable() {
                 public void run() {
-                    try {
-                        pendingData = text.getBytes("UTF-8");
-                    } catch (Exception e) {
-                        return;
-                    }
+                    pendingData = bytes;
                     Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                     i.addCategory(Intent.CATEGORY_OPENABLE);
                     i.setType(mime);
