@@ -1,8 +1,8 @@
 #include <winver.h>
 1 ICON "build/app.ico"
 1 VERSIONINFO
-FILEVERSION 1,6,0,0
-PRODUCTVERSION 1,6,0,0
+FILEVERSION 1,6,1,0
+PRODUCTVERSION 1,6,1,0
 FILEOS VOS_NT_WINDOWS32
 FILETYPE VFT_APP
 BEGIN
@@ -12,8 +12,8 @@ BEGIN
     BEGIN
       VALUE "FileDescription", "So dung cu an toan dien"
       VALUE "ProductName", "So dung cu an toan dien"
-      VALUE "FileVersion", "1.6"
-      VALUE "ProductVersion", "1.6"
+      VALUE "FileVersion", "1.6.1"
+      VALUE "ProductVersion", "1.6.1"
       VALUE "OriginalFilename", "DungCuAnToanDien.exe"
     END
   END
