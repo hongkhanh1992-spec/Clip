@@ -215,6 +215,7 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:1
       <label><input type="checkbox" id="selAll"> Chọn tất cả</label>
       <span class="muted" id="selCount">Tích chọn dụng cụ để ghi "Đã TN lại" một lần cho nhiều cái.</span>
       <button type="button" class="primary hide" id="btnRenewSel">Đã TN lại các dụng cụ đã chọn</button>
+      <button type="button" class="hide" id="btnXlsxSel">Xuất Excel các dụng cụ đã chọn</button>
       <button type="button" class="hide" id="btnSelClear">Bỏ chọn</button>
     </div>
     <table>
@@ -274,7 +275,7 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:1
       <h2 style="margin-top:16px">Sao lưu</h2>
       <p class="muted">Nên xuất file sao lưu thường xuyên.</p>
       <div class="row">
-        <button type="button" class="primary" id="btnXlsx">Xuất Excel (bản ghi kết quả + tem QR)</button>
+        <button type="button" class="primary" id="btnXlsx">Xuất Excel các dụng cụ đã chọn (bản ghi kết quả + tem QR)</button>
         <button type="button" id="btnCsv">Xuất CSV</button>
         <button type="button" id="btnJson">Xuất file sao lưu (JSON)</button>
         <label class="row" style="flex-direction:row"><span class="muted">Nhập file sao lưu:</span><input type="file" id="fileImport" accept=".json" style="width:auto"></label>
@@ -511,7 +512,7 @@ function selUi(){
   for(const id of [...picked]) if(!state.items.some(x => x.id === id)) picked.delete(id);
   const n = picked.size, vis = lastRows.length, visPicked = lastRows.filter(r => picked.has(r.id)).length;
   $("selCount").textContent = n ? `Đã chọn ${n} dụng cụ` : 'Tích chọn dụng cụ để ghi "Đã TN lại" một lần cho nhiều cái.';
-  $("btnRenewSel").classList.toggle("hide", !n); $("btnSelClear").classList.toggle("hide", !n);
+  $("btnRenewSel").classList.toggle("hide", !n); $("btnXlsxSel").classList.toggle("hide", !n); $("btnSelClear").classList.toggle("hide", !n);
   $("selAll").checked = vis > 0 && visPicked === vis;
   $("selAll").indeterminate = visPicked > 0 && visPicked < vis;
 }
@@ -1306,12 +1307,19 @@ function buildReportXlsx(items){
     ...images.map((im, k) => [`xl/media/qr${k + 1}.gif`, im.bytes]),
   ]);
 }
-$("btnXlsx").onclick = () => {
-  const items = visibleItems().slice().sort((a, b) => a.type.localeCompare(b.type, "vi") || (a.code || "").localeCompare(b.code || "", "vi", {numeric: true}));
-  if(!items.length){ alert("Danh sách đang trống. Bỏ bớt bộ lọc rồi thử lại."); return; }
+// Chỉ xuất các dụng cụ đã tích chọn trong danh sách
+function exportXlsxSelected(){
+  const items = state.items.filter(x => picked.has(x.id)).sort((a, b) => a.type.localeCompare(b.type, "vi") || (a.code || "").localeCompare(b.code || "", "vi", {numeric: true}));
+  if(!items.length){
+    alert('Chưa chọn dụng cụ nào.\nTrong "Danh sách dụng cụ", tích vào ô vuông ở đầu các dụng cụ cần xuất (hoặc "Chọn tất cả"), rồi bấm Xuất Excel.');
+    $("selAll").scrollIntoView({behavior: "smooth", block: "center"});
+    return;
+  }
   const t = today(), stamp = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`;
   download(`Ban-ghi-ket-qua-kiem-tra-${stamp}.xlsx`, buildReportXlsx(items), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-};
+}
+$("btnXlsx").onclick = exportXlsxSelected;
+$("btnXlsxSel").onclick = exportXlsxSelected;
 
 // ================= Đồng bộ qua dữ liệu chung (Google Sheets + Apps Script) =================
 // Gộp hai bản dữ liệu: bản sửa sau thắng (theo u), xoá thắng nếu xoá sau lần sửa cuối.
