@@ -144,7 +144,7 @@ details summary{cursor:pointer;font-weight:600}
         <button type="button" id="btnCsv">Xuất Excel (CSV)</button>
         <button type="button" id="btnJson">Xuất file sao lưu (JSON)</button>
         <label class="row" style="flex-direction:row"><span class="muted">Nhập file sao lưu:</span><input type="file" id="fileImport" accept=".json" style="width:auto"></label>
-        <button type="button" onclick="window.print()">In danh sách</button>
+        <button type="button" onclick="(window.Android && Android.print) ? Android.print() : window.print()">In danh sách</button>
       </div>
     </details>
   </section>
@@ -321,6 +321,7 @@ $("btnAddType").onclick = () => {
 };
 
 function download(name, text, mime){
+  if(window.Android && Android.saveFile){ Android.saveFile(name, text, mime); return; }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], {type: mime}));
   a.download = name; document.body.appendChild(a); a.click(); a.remove();

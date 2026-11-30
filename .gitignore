@@ -1,3 +1,5 @@
 build/
 voice
 __pycache__/
+android/build/
+android/*.keystore

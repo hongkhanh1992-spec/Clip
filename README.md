@@ -28,3 +28,10 @@ Giọng đọc là giọng nữ tổng hợp (offline); nhạc nền do chương
 - Xuất Excel (CSV), sao lưu/nhập JSON, in danh sách.
 - Chu kỳ thí nghiệm mặc định chỉ để tham khảo — hãy sửa trong phần "Cài đặt chu kỳ" cho đúng quy định của đơn vị.
 - Dữ liệu lưu trong trình duyệt của từng máy; nên xuất file sao lưu định kỳ.
+
+## Bản Android (APK)
+
+- File cài đặt: `android/DungCuAnToanDien.apk` (Android 5.0 trở lên). Chép vào điện thoại, mở file và cho phép "Cài ứng dụng không rõ nguồn gốc".
+- Trong app: "Xuất Excel/ sao lưu" sẽ hỏi nơi lưu file; "Nhập file sao lưu" mở trình chọn file; "In danh sách" dùng chức năng in/lưu PDF của Android.
+- Dựng lại APK sau khi sửa `dung-cu-an-toan/index.html`: chạy `android/build-apk.sh` (hướng dẫn cài công cụ ở đầu file).
+- Bản cập nhật phải được ký bằng cùng file khoá `android/app.keystore` (không đưa lên git) thì mới cài đè được mà không mất dữ liệu.
