@@ -62,6 +62,13 @@ th.sel,td.sel{width:34px;text-align:center}
 .selbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0 4px}
 .selbar label{display:flex;flex-direction:row;align-items:center;gap:6px;font-weight:600;cursor:pointer;margin:0;font-size:14px;color:inherit}
 tr.picked td{background:rgba(31,95,191,.08)}
+tr.grp td{background:var(--bg);border-top:2px solid var(--line);padding:8px 10px}
+tr.grp .tog{border:0;background:none;padding:0;font-weight:700;font-size:15px;color:inherit;cursor:pointer;text-align:left}
+tr.grp .cnt{margin-left:8px;font-size:13px}
+tr.grp .cnt b{font-weight:600}
+body.locked .edit-only{display:none!important}
+.lock-chip{margin:6px 0 0 6px;padding:3px 10px;border-radius:999px;font-size:12px}
+.lock-chip.on{color:var(--ok);background:var(--ok-bg);border-color:transparent}
 td.act button{padding:4px 8px;font-size:13px}
 .muted{color:var(--muted)}
 .sync-chip{margin-top:6px;padding:3px 10px;border-radius:999px;font-size:12px;color:var(--muted);background:var(--bg)}
@@ -146,6 +153,8 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:1
   td[data-l]::before{content:attr(data-l) ": ";color:var(--muted);font-size:12px}
   td.act{text-align:left;padding-top:6px}
   td.sel{width:auto;text-align:left;padding-bottom:4px}
+  tr.grp{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg)}
+  tr.grp td{display:inline;width:auto;border:0;padding:0;background:none}
 }
 @media print{
   header p,.no-print,.stats,td.act,th.act,td.sel,th.sel,.overlay{display:none!important}
@@ -165,6 +174,7 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:1
   <h1>Sổ theo dõi dụng cụ an toàn điện</h1>
   <p>Tra ngày thí nghiệm định kỳ, ngày hết hạn sử dụng và cảnh báo dụng cụ sắp/đã quá hạn.</p>
   <button type="button" class="sync-chip hide no-print" id="syncChip" title="Đồng bộ ngay"></button>
+  <button type="button" class="lock-chip hide no-print" id="lockChip"></button>
 </header>
 <main>
 
@@ -214,7 +224,7 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:1
     <div class="selbar no-print">
       <label><input type="checkbox" id="selAll"> Chọn tất cả</label>
       <span class="muted" id="selCount">Tích chọn dụng cụ để ghi "Đã TN lại" một lần cho nhiều cái.</span>
-      <button type="button" class="primary hide" id="btnRenewSel">Đã TN lại các dụng cụ đã chọn</button>
+      <button type="button" class="primary hide edit-only" id="btnRenewSel">Đã TN lại các dụng cụ đã chọn</button>
       <button type="button" class="hide" id="btnXlsxSel">Xuất Excel các dụng cụ đã chọn</button>
       <button type="button" class="hide" id="btnSelClear">Bỏ chọn</button>
     </div>
@@ -230,6 +240,7 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:1
   <section class="card no-print">
     <details>
       <summary>Cài đặt chu kỳ & sao lưu dữ liệu</summary>
+      <div class="edit-only">
       <p class="muted">Chu kỳ dưới đây chỉ là giá trị mặc định tham khảo. Hãy đối chiếu và sửa theo quy trình an toàn điện / quy định của đơn vị bạn. Thay đổi chỉ áp dụng cho dụng cụ thêm mới.</p>
       <label style="max-width:260px">Cảnh báo "sắp hết hạn" trước (ngày)<input type="number" id="warnDays" min="1" max="365"></label>
       <table style="margin-top:10px"><thead><tr><th>Loại dụng cụ</th><th>Chu kỳ (tháng)</th></tr></thead><tbody id="cycleTable"></tbody></table>
@@ -242,6 +253,15 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:1
       <label>Địa chỉ web của ứng dụng (để quét tem bằng camera thường của điện thoại)
         <input id="qrBase" type="url" placeholder="https://…/dung-cu-an-toan/"></label>
       <p class="muted" style="margin:6px 0 0">Khi có địa chỉ này, quét tem bằng camera thường sẽ mở thẳng trang kết quả. Để trống thì chỉ quét được trong ứng dụng. Tem đã in vẫn đọc được trong ứng dụng dù đổi địa chỉ.</p>
+      </div>
+      <h2 style="margin-top:16px">Mật khẩu chỉnh sửa</h2>
+      <p class="muted" style="margin:0 0 8px" id="pwInfo"></p>
+      <div id="pwSet" class="row">
+        <input type="password" id="pwNew" placeholder="Mật khẩu mới" autocomplete="new-password" style="flex:1 1 160px;width:auto">
+        <input type="password" id="pwNew2" placeholder="Nhập lại mật khẩu" autocomplete="new-password" style="flex:1 1 160px;width:auto">
+        <button type="button" class="primary" id="btnPwSet">Đặt mật khẩu</button>
+        <button type="button" class="danger hide" id="btnPwOff">Bỏ mật khẩu</button>
+      </div>
       <h2 style="margin-top:16px" id="syncHead">Đồng bộ giữa các máy</h2>
       <p class="muted" style="margin:0 0 8px">Kết nối mọi máy (Windows, điện thoại…) với cùng một dữ liệu chung trên Google Sheets: thêm, sửa, xoá ở máy nào thì các máy khác tự cập nhật khi có mạng. Không có mạng app vẫn dùng bình thường và sẽ tự gửi khi có mạng lại.</p>
       <div id="syncOff">
@@ -278,13 +298,13 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:1
         <button type="button" class="primary" id="btnXlsx">Xuất Excel các dụng cụ đã chọn (bản ghi kết quả + tem QR)</button>
         <button type="button" id="btnCsv">Xuất CSV</button>
         <button type="button" id="btnJson">Xuất file sao lưu (JSON)</button>
-        <label class="row" style="flex-direction:row"><span class="muted">Nhập file sao lưu:</span><input type="file" id="fileImport" accept=".json" style="width:auto"></label>
+        <label class="row edit-only" style="flex-direction:row"><span class="muted">Nhập file sao lưu:</span><input type="file" id="fileImport" accept=".json" style="width:auto"></label>
         <button type="button" onclick="printList()">In danh sách</button>
       </div>
     </details>
   </section>
 
-  <section class="card no-print">
+  <section class="card no-print edit-only">
     <h2 id="formTitle">Thêm dụng cụ</h2>
     <form id="form" autocomplete="off">
       <input type="hidden" id="fId">
@@ -317,6 +337,19 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:1
       <button type="button" id="btnCloseQr">Đóng</button>
     </div>
   </div>
+</div>
+
+<div class="overlay" id="pwDialog" hidden>
+  <form class="dialog" id="pwForm" role="dialog" aria-modal="true" style="text-align:left">
+    <h2 style="margin:0 0 4px;font-size:17px">Mở khoá chỉnh sửa</h2>
+    <p class="muted" style="margin:0 0 10px">Nhập mật khẩu để thêm, sửa, xoá, ghi "Đã TN lại".</p>
+    <input type="password" id="pwIn" autocomplete="current-password" style="width:100%">
+    <p id="pwMsg" style="margin:6px 0 0;color:var(--bad,#c62828)"></p>
+    <div class="row" style="justify-content:center;margin-top:12px">
+      <button type="submit" class="primary">Mở khoá</button>
+      <button type="button" id="btnPwCancel">Huỷ</button>
+    </div>
+  </form>
 </div>
 
 <div class="overlay" id="renewDialog" hidden>
@@ -450,7 +483,7 @@ function load(){
 }
 // Ảnh chụp dữ liệu lần lưu trước, để biết dụng cụ nào vừa sửa / xoá (phục vụ đồng bộ).
 function itemSig(it){ const {u, ...rest} = it; return JSON.stringify(rest); }
-function settingsSig(s){ return JSON.stringify([s.types, s.warnDays, s.qrBase]); }
+function settingsSig(s){ return JSON.stringify([s.types, s.warnDays, s.qrBase, s.pw || null]); }
 function snapOf(s){ return {items: new Map(s.items.map(it => [it.id, [itemSig(it), it.u]])), settings: settingsSig(s)}; }
 function stamp(){
   const now = Date.now(), ids = new Set(); let changed = false;
@@ -508,6 +541,9 @@ function fillTypeSelects(){
 
 let statFilter = "", lastRows = [];
 const picked = new Set();
+const COLLAPSE_KEY = "dcat-collapsed";
+const collapsed = new Set((() => { try { return JSON.parse(localStorage.getItem(COLLAPSE_KEY)) || []; } catch(e){ return []; } })());
+function saveCollapsed(){ try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify([...collapsed])); } catch(e){} }
 function selUi(){
   for(const id of [...picked]) if(!state.items.some(x => x.id === id)) picked.delete(id);
   const n = picked.size, vis = lastRows.length, visPicked = lastRows.filter(r => picked.has(r.id)).length;
@@ -532,7 +568,15 @@ function render(){
   ).sort((a,b) => a.i.due - b.i.due);
   lastRows = rows;
 
-  $("list").innerHTML = rows.map(x => `<tr class="${picked.has(x.id)?"picked":""}">
+  // Gom theo loại dụng cụ; mỗi nhóm có tiêu đề bấm để thu gọn / mở ra, ô tích chọn cả nhóm.
+  const order = Object.keys(state.types || {});
+  const groups = new Map();
+  for(const x of rows){ if(!groups.has(x.type)) groups.set(x.type, []); groups.get(x.type).push(x); }
+  const gnames = [...groups.keys()].sort((a, b) => {
+    const ia = order.indexOf(a), ib = order.indexOf(b);
+    return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || a.localeCompare(b, "vi");
+  });
+  const rowHtml = x => `<tr class="${picked.has(x.id)?"picked":""}">
     <td class="sel"><input type="checkbox" data-pick="${x.id}" ${picked.has(x.id)?"checked":""} aria-label="Chọn"></td>
     <td data-l="Dụng cụ"><b>${esc(x.type)}</b>${x.name?`<br><span class="muted">${esc(x.name)}</span>`:""}${x.volt?` <span class="muted">· ${esc(x.volt)}</span>`:""}${x.note?`<br><small class="muted">${esc(x.note)}</small>`:""}</td>
     <td data-l="Mã số">${esc(x.code)||"—"}</td>
@@ -542,10 +586,22 @@ function render(){
     <td data-l="Trạng thái">${badge(x.i)}</td>
     <td class="act">
       <button data-act="qr" data-id="${x.id}" title="Xem / in tem mã QR">QR</button>
-      <button data-act="renew" data-id="${x.id}" title="Ghi nhận vừa thí nghiệm lại">Đã TN lại</button>
-      <button data-act="edit" data-id="${x.id}">Sửa</button>
-      <button data-act="del" data-id="${x.id}" class="danger">Xoá</button>
-    </td></tr>`).join("");
+      <button data-act="renew" data-id="${x.id}" title="Ghi nhận vừa thí nghiệm lại" class="edit-only">Đã TN lại</button>
+      <button data-act="edit" data-id="${x.id}" class="edit-only">Sửa</button>
+      <button data-act="del" data-id="${x.id}" class="danger edit-only">Xoá</button>
+    </td></tr>`;
+  $("list").innerHTML = gnames.map(g => {
+    const xs = groups.get(g), shut = !q && collapsed.has(g);
+    const k = {bad:0, warn:0}; xs.forEach(x => { if(x.i.st in k) k[x.i.st]++; });
+    const np = xs.filter(x => picked.has(x.id)).length;
+    const head = `<tr class="grp"><td class="sel"><input type="checkbox" data-grp="${esc(g)}" ${np && np === xs.length ? "checked" : ""} aria-label="Chọn cả nhóm"></td>
+      <td colspan="7"><button type="button" class="tog" data-tog="${esc(g)}">${shut ? "▸" : "▾"} ${esc(g)}</button><span class="cnt muted">${xs.length} cái${k.bad ? ` · <b style="color:var(--bad,#c62828)">${k.bad} quá hạn</b>` : ""}${k.warn ? ` · <b style="color:var(--warn,#b26a00)">${k.warn} sắp hết hạn</b>` : ""}${np ? ` · đã chọn ${np}` : ""}</span></td></tr>`;
+    return head + (shut ? "" : xs.map(rowHtml).join(""));
+  }).join("");
+  $("list").querySelectorAll("input[data-grp]").forEach(c => {
+    const xs = groups.get(c.dataset.grp), np = xs.filter(x => picked.has(x.id)).length;
+    c.indeterminate = np > 0 && np < xs.length;
+  });
   $("empty").classList.toggle("hide", rows.length > 0);
   selUi();
   if(!rows.length && all.length) $("empty").textContent = "Không có dụng cụ nào khớp bộ lọc.";
@@ -572,6 +628,7 @@ function resetForm(){
 
 $("form").addEventListener("submit", e => {
   e.preventDefault();
+  if(!guardEdit()) return;
   const item = {
     id: $("fId").value || (Date.now().toString(36) + Math.random().toString(36).slice(2,6)),
     type: $("fType").value, name: $("fName").value.trim(), code: $("fCode").value.trim(),
@@ -593,11 +650,17 @@ $("stats").onclick = e => {
   statFilter = b.dataset.k; $("filterStatus").value = statFilter; render();
 };
 
+$("list").addEventListener("click", e => {
+  const t = e.target.closest("button[data-tog]"); if(!t) return;
+  const g = t.dataset.tog; if(collapsed.has(g)) collapsed.delete(g); else collapsed.add(g);
+  saveCollapsed(); render();
+});
 $("list").addEventListener("change", e => {
+  const gc = e.target.closest("input[data-grp]");
+  if(gc){ lastRows.filter(r => r.type === gc.dataset.grp).forEach(r => gc.checked ? picked.add(r.id) : picked.delete(r.id)); render(); return; }
   const c = e.target.closest("input[data-pick]"); if(!c) return;
   if(c.checked) picked.add(c.dataset.pick); else picked.delete(c.dataset.pick);
-  c.closest("tr").classList.toggle("picked", c.checked);
-  selUi();
+  render();
 });
 $("selAll").onchange = () => {
   const on = $("selAll").checked;
@@ -613,6 +676,7 @@ $("list").onclick = e => {
   const b = e.target.closest("button[data-act]"); if(!b) return;
   const it = state.items.find(x => x.id === b.dataset.id); if(!it) return;
   if(b.dataset.act === "qr"){ openQr(it); return; }
+  if(!guardEdit()) return;
   if(b.dataset.act === "del"){
     if(confirm(`Xoá "${it.type}${it.code?" – "+it.code:""}" khỏi sổ?`)){ state.items = state.items.filter(x => x !== it); save(); render(); }
   } else if(b.dataset.act === "renew"){
@@ -687,7 +751,7 @@ $("fileImport").onchange = async e => {
     const d = JSON.parse(await f.text());
     if(!Array.isArray(d.items)) throw 0;
     if(confirm(`Nhập ${d.items.length} dụng cụ? Dữ liệu hiện tại sẽ bị thay thế${syncCfg.url ? " (cả trên các máy đang đồng bộ)" : ""}.`)){
-      state = {items: d.items, deleted: state.deleted || {}, su: state.su, types: d.types || state.types, warnDays: d.warnDays || 30, qrBase: d.qrBase ?? state.qrBase, labelCfg: d.labelCfg || state.labelCfg};
+      state = {items: d.items, deleted: state.deleted || {}, su: state.su, types: d.types || state.types, warnDays: d.warnDays || 30, qrBase: d.qrBase ?? state.qrBase, pw: state.pw || null, labelCfg: d.labelCfg || state.labelCfg};
       save(); fillTypeSelects(); $("warnDays").value = state.warnDays; render(); resetForm();
     }
   } catch(err){ alert("File không hợp lệ."); }
@@ -775,8 +839,8 @@ function showCheck(parsed){
     </dl>
     ${note?`<p class="muted" style="margin:10px 0 0">${esc(note)}</p>`:""}
     <div class="row" style="margin-top:10px">
-      ${it?`<button type="button" data-chk="renew">Đã thí nghiệm lại</button><button type="button" data-chk="qr">Xem tem QR</button>`
-          :`<button type="button" class="primary" data-chk="add">Thêm vào sổ của máy này</button>`}
+      ${it?`<button type="button" data-chk="renew" class="edit-only">Đã thí nghiệm lại</button><button type="button" data-chk="qr">Xem tem QR</button>`
+          :`<button type="button" class="primary edit-only" data-chk="add">Thêm vào sổ của máy này</button>`}
     </div></div>`;
   out.querySelectorAll("[data-chk]").forEach(b => b.onclick = () => {
     if(b.dataset.chk === "add"){ state.items.push(fromTag); save(); render(); showCheck(parsed); }
@@ -830,6 +894,7 @@ $("btnCloseRenew").onclick = () => $("renewDialog").hidden = true;
 $("renewDialog").onclick = e => { if(e.target === $("renewDialog")) $("renewDialog").hidden = true; };
 $("renewForm").addEventListener("submit", e => {
   e.preventDefault();
+  if(!guardEdit()) return;
   const d = $("rnDate").value;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){ $("rnPreview").textContent = "Chọn ngày thí nghiệm."; return; }
   const bb = $("rnBb").value, many = renewItems.length > 1;
@@ -1336,13 +1401,13 @@ function mergeData(a, b){
   }
   const items = [...map.values()].filter(it => !(del[it.id] >= (it.u || 0)));
   const st = (b.su || 0) > (a.su || 0) ? b : a;
-  return {items, deleted: del, types: st.types || a.types || b.types || null, warnDays: st.warnDays || 30, qrBase: st.qrBase || "", su: st.su || 0};
+  return {items, deleted: del, types: st.types || a.types || b.types || null, warnDays: st.warnDays || 30, qrBase: st.qrBase || "", pw: st.pw || null, su: st.su || 0};
 }
 function canon(d){
   d = d || {};
   const items = (d.items || []).slice().sort((x, y) => x.id < y.id ? -1 : x.id > y.id ? 1 : 0);
   const del = Object.keys(d.deleted || {}).sort().map(k => [k, d.deleted[k]]);
-  return JSON.stringify([items, del, d.types || null, d.warnDays || 30, d.qrBase || "", d.su || 0]);
+  return JSON.stringify([items, del, d.types || null, d.warnDays || 30, d.qrBase || "", d.su || 0, d.pw || null]);
 }
 const SYNC_KEY = "dcat-sync";
 let syncCfg = (() => { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch(e){ return {}; } })();
@@ -1351,7 +1416,7 @@ const PRESET_SYNC_URL = "";
 if(PRESET_SYNC_URL && !syncCfg.url && !syncCfg.off){ syncCfg = {url: PRESET_SYNC_URL, key: "", dirty: true}; }
 function saveSyncCfg(){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg)); } catch(e){} }
 let syncBusy = false, syncAgain = false, syncTimer = 0, syncErr = "";
-const shared = () => ({items: state.items, deleted: state.deleted || {}, types: state.types, warnDays: state.warnDays, qrBase: state.qrBase, su: state.su || 0});
+const shared = () => ({items: state.items, deleted: state.deleted || {}, types: state.types, warnDays: state.warnDays, qrBase: state.qrBase, pw: state.pw || null, su: state.su || 0});
 const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0") + (d.toDateString() === new Date().toDateString() ? "" : " " + fmt(d)); };
 
 function syncUi(){
@@ -1399,7 +1464,7 @@ function applyRemote(remote){
   if(canon(merged) !== canon(remote)) syncCfg.dirty = true;
   if(canon(merged) !== before){
     fillTypeSelects(); $("warnDays").value = state.warnDays; $("qrBase").value = state.qrBase || "";
-    render(); quick();
+    lockUi(); render(); quick();
     if(document.body.classList.contains("labels")){ renderPick(); renderLabels(); }
     if(lastCheck && !lastCheck.sync) try { showCheck(lastCheck); } catch(e){}
   }
@@ -1471,7 +1536,92 @@ window.addEventListener("storage", e => { if(e.key === KEY){ state = load(); sna
 syncUi();
 if(syncCfg.url) setTimeout(syncNow, 500);
 
-fillTypeSelects(); resetForm(); render(); checkHash();
+
+// ================= Mật khẩu chỉnh sửa =================
+// Lưu dạng băm (SHA-256 + muối) trong dữ liệu chung, áp dụng cho mọi máy đã kết nối.
+// Chưa đặt mật khẩu: ai cũng sửa được. Đã đặt: mặc định chỉ xem, nhập đúng mật khẩu mới thêm/sửa/xoá được.
+function sha256hex(str){
+  const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const bytes = new TextEncoder().encode(str), l = bytes.length;
+  const n = ((l + 9 + 63) >> 6) << 6, m = new Uint8Array(n); m.set(bytes); m[l] = 0x80;
+  const dv = new DataView(m.buffer); dv.setUint32(n - 4, l * 8); dv.setUint32(n - 8, Math.floor(l / 0x20000000));
+  let h = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const w = new Uint32Array(64), r = (x, k) => (x >>> k) | (x << (32 - k));
+  for(let o = 0; o < n; o += 64){
+    for(let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4);
+    for(let i = 16; i < 64; i++){ const a = w[i-15], b = w[i-2];
+      w[i] = (w[i-16] + (r(a,7) ^ r(a,18) ^ (a >>> 3)) + w[i-7] + (r(b,17) ^ r(b,19) ^ (b >>> 10))) >>> 0; }
+    let [A,B,C,D,E,F,G,H] = h;
+    for(let i = 0; i < 64; i++){
+      const t1 = (H + (r(E,6) ^ r(E,11) ^ r(E,25)) + ((E & F) ^ (~E & G)) + K[i] + w[i]) >>> 0;
+      const t2 = ((r(A,2) ^ r(A,13) ^ r(A,22)) + ((A & B) ^ (A & C) ^ (B & C))) >>> 0;
+      H = G; G = F; F = E; E = (D + t1) >>> 0; D = C; C = B; B = A; A = (t1 + t2) >>> 0;
+    }
+    h = h.map((v, i) => (v + [A,B,C,D,E,F,G,H][i]) >>> 0);
+  }
+  return h.map(v => v.toString(16).padStart(8, "0")).join("");
+}
+const UNLOCK_KEY = "dcat-unlock";
+function pwHash(pw, salt){ return sha256hex(salt + "|" + pw); }
+function isUnlocked(){
+  if(!state.pw || !state.pw.h) return true;
+  try { return sessionStorage.getItem(UNLOCK_KEY) === state.pw.h; } catch(e){ return !!window.__dcatUnlocked && window.__dcatUnlocked === state.pw.h; }
+}
+function setUnlocked(on){
+  const v = on && state.pw ? state.pw.h : "";
+  window.__dcatUnlocked = v;
+  try { if(v) sessionStorage.setItem(UNLOCK_KEY, v); else sessionStorage.removeItem(UNLOCK_KEY); } catch(e){}
+}
+function lockUi(){
+  const has = !!(state.pw && state.pw.h), open = isUnlocked();
+  document.body.classList.toggle("locked", !open);
+  const chip = $("lockChip");
+  chip.classList.toggle("hide", !has);
+  chip.classList.toggle("on", has && open);
+  chip.textContent = open ? "🔓 Đang chỉnh sửa · bấm để khoá" : "🔒 Chỉ xem · bấm để mở khoá";
+  $("pwInfo").textContent = !has ? "Chưa đặt mật khẩu: ai mở app cũng thêm, sửa, xoá được. Đặt mật khẩu để chỉ người biết mật khẩu mới chỉnh sửa được (áp dụng cho mọi máy đã kết nối)."
+    : open ? "Đã đặt mật khẩu. Máy này đang mở khoá. Có thể đổi mật khẩu mới hoặc bỏ mật khẩu."
+    : "Đã đặt mật khẩu. Bấm nút 🔒 ở đầu trang để mở khoá chỉnh sửa.";
+  $("pwSet").classList.toggle("hide", has && !open);
+  $("btnPwSet").textContent = has ? "Đổi mật khẩu" : "Đặt mật khẩu";
+  $("btnPwOff").classList.toggle("hide", !has);
+}
+function askUnlock(){
+  $("pwIn").value = ""; $("pwMsg").textContent = "";
+  $("pwDialog").hidden = false;
+  setTimeout(() => { try { $("pwIn").focus(); } catch(e){} }, 50);
+}
+$("lockChip").onclick = () => {
+  if(isUnlocked()){ setUnlocked(false); lockUi(); render(); refreshCheck(); }
+  else askUnlock();
+};
+$("btnPwCancel").onclick = () => $("pwDialog").hidden = true;
+$("pwForm").addEventListener("submit", e => {
+  e.preventDefault();
+  if(state.pw && pwHash($("pwIn").value, state.pw.s) === state.pw.h){
+    setUnlocked(true); $("pwDialog").hidden = true; lockUi(); render(); refreshCheck();
+  } else { $("pwMsg").textContent = "Sai mật khẩu."; $("pwIn").select(); }
+});
+$("btnPwSet").onclick = () => {
+  const a = $("pwNew").value, b = $("pwNew2").value;
+  if(a.length < 4){ alert("Mật khẩu cần ít nhất 4 ký tự."); return; }
+  if(a !== b){ alert("Hai lần nhập mật khẩu không giống nhau."); return; }
+  const salt = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  state.pw = {s: salt, h: pwHash(a, salt)};
+  save(); setUnlocked(true);
+  $("pwNew").value = ""; $("pwNew2").value = "";
+  lockUi(); render();
+  alert("Đã đặt mật khẩu. Các máy khác sẽ chuyển sang chế độ chỉ xem sau khi đồng bộ; nhập mật khẩu để chỉnh sửa.");
+};
+$("btnPwOff").onclick = () => {
+  if(!isUnlocked()) return;
+  if(!confirm("Bỏ mật khẩu? Mọi người mở app đều thêm, sửa, xoá được.")) return;
+  state.pw = null; save(); setUnlocked(false); lockUi(); render();
+};
+// Chặn thao tác sửa khi đang khoá (phòng trường hợp nút vẫn bấm được)
+function guardEdit(){ if(isUnlocked()) return true; askUnlock(); return false; }
+
+fillTypeSelects(); resetForm(); lockUi(); render(); checkHash();
 
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   // Luôn kiểm tra bản mới; có bản mới thì tự tải lại trang một lần.
