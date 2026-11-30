@@ -225,6 +225,7 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:1
       <label><input type="checkbox" id="selAll"> Chọn tất cả</label>
       <span class="muted" id="selCount">Tích chọn dụng cụ để ghi "Đã TN lại" một lần cho nhiều cái.</span>
       <button type="button" class="primary hide edit-only" id="btnRenewSel">Đã TN lại các dụng cụ đã chọn</button>
+      <button type="button" class="hide" id="btnLabelsSel">In tem QR các dụng cụ đã chọn</button>
       <button type="button" class="hide" id="btnXlsxSel">Xuất Excel các dụng cụ đã chọn</button>
       <button type="button" class="hide" id="btnSelClear">Bỏ chọn</button>
     </div>
@@ -548,7 +549,7 @@ function selUi(){
   for(const id of [...picked]) if(!state.items.some(x => x.id === id)) picked.delete(id);
   const n = picked.size, vis = lastRows.length, visPicked = lastRows.filter(r => picked.has(r.id)).length;
   $("selCount").textContent = n ? `Đã chọn ${n} dụng cụ` : 'Tích chọn dụng cụ để ghi "Đã TN lại" một lần cho nhiều cái.';
-  $("btnRenewSel").classList.toggle("hide", !n); $("btnXlsxSel").classList.toggle("hide", !n); $("btnSelClear").classList.toggle("hide", !n);
+  $("btnRenewSel").classList.toggle("hide", !n); $("btnXlsxSel").classList.toggle("hide", !n); $("btnLabelsSel").classList.toggle("hide", !n); $("btnSelClear").classList.toggle("hide", !n);
   $("selAll").checked = vis > 0 && visPicked === vis;
   $("selAll").indeterminate = visPicked > 0 && visPicked < vis;
 }
@@ -1171,7 +1172,9 @@ $("ltPick").addEventListener("change", e => {
 });
 $("ltAll").onclick = () => { pickRows().forEach(r => ltSelected.add(r.it.id)); renderPick(); renderLabels(); };
 $("ltNone").onclick = () => { ltSelected.clear(); renderPick(); renderLabels(); };
-$("btnLabels").onclick = () => openLabelTool(visibleItems().map(x => x.id));
+// Có tích chọn thì công cụ in tem mở sẵn đúng các dụng cụ đã chọn; chưa chọn thì lấy danh sách đang hiện.
+$("btnLabels").onclick = () => openLabelTool(picked.size ? [...picked] : visibleItems().map(x => x.id));
+$("btnLabelsSel").onclick = () => openLabelTool([...picked]);
 $("btnPrintOne").onclick = () => { $("qrDialog").hidden = true; openLabelTool([qrItem.id]); };
 $("btnPrintLabels").onclick = () => printList();
 $("btnBackLabels").onclick = () => { document.body.classList.remove("labels"); render(); };
