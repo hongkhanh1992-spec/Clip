@@ -62,3 +62,11 @@ Thư mục `ios/Xcode/` (Swift, iOS 14+, iPhone và iPad). Giao diện lấy tr�
 3. Chọn target **DungCuAnToan** → tab **Signing & Capabilities** → **Team**: chọn Apple ID của bạn. Nếu báo trùng mã gói, đổi **Bundle Identifier** (ví dụ `com.tenban.dungcuantoan`).
 4. Cắm iPhone, chọn iPhone ở thanh trên cùng, bấm ▶ (Run). Lần đầu: trên iPhone vào Cài đặt → Cài đặt chung → Quản lý VPN & thiết bị → tin cậy; iOS 16+ bật **Chế độ nhà phát triển**.
 - Apple ID miễn phí: app chạy 7 ngày, bấm Run lại để gia hạn. Tài khoản Apple Developer: 1 năm, có thể đưa lên TestFlight / App Store (Product → Archive).
+
+## Bản Windows 10/11
+
+- File: `windows/DungCuAnToanDien.exe` (khoảng 110 KB, không cần cài đặt). Chép vào máy và bấm đúp để chạy.
+- Chương trình mở giao diện trong cửa sổ riêng bằng Microsoft Edge có sẵn trên Windows 10 (hoặc Google Chrome); không có Edge/Chrome thì mở bằng trình duyệt mặc định.
+- Dữ liệu lưu tại `%LOCALAPPDATA%\DungCuAnToanDien\profile` — thay file .exe bản mới vẫn giữ nguyên dữ liệu.
+- Lần đầu chạy, nếu Windows báo "Windows đã bảo vệ máy tính của bạn": bấm **Thông tin thêm → Vẫn chạy**.
+- Dựng lại: `windows/build-exe.sh` (Linux + MinGW).
