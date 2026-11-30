@@ -52,3 +52,13 @@ Thư mục `dung-cu-an-toan/` là ứng dụng web cài được (PWA), chạy c
   - Tài khoản Apple Developer (99 USD/năm): 1 năm.
 - Lần đầu mở app: Cài đặt → Cài đặt chung → Quản lý VPN & thiết bị → tin cậy Apple ID của bạn. iOS 16 trở lên còn phải bật Cài đặt → Quyền riêng tư & Bảo mật → **Chế độ nhà phát triển**.
 - Dựng lại: `ios/build-ipa.sh` (chạy trên Linux, cần clang + lld; không cần Xcode).
+
+## Project Xcode (dựng và ký bản iOS trên máy Mac)
+
+Thư mục `ios/Xcode/` (Swift, iOS 14+, iPhone và iPad). Giao diện lấy trực tiếp từ `dung-cu-an-toan/index.html`, nên sửa file đó là app iOS cũng được cập nhật khi dựng lại.
+
+1. Cài **Xcode** (App Store) trên máy Mac. Mở `ios/Xcode/DungCuAnToan.xcodeproj`.
+2. Xcode → Settings → Accounts: thêm Apple ID.
+3. Chọn target **DungCuAnToan** → tab **Signing & Capabilities** → **Team**: chọn Apple ID của bạn. Nếu báo trùng mã gói, đổi **Bundle Identifier** (ví dụ `com.tenban.dungcuantoan`).
+4. Cắm iPhone, chọn iPhone ở thanh trên cùng, bấm ▶ (Run). Lần đầu: trên iPhone vào Cài đặt → Cài đặt chung → Quản lý VPN & thiết bị → tin cậy; iOS 16+ bật **Chế độ nhà phát triển**.
+- Apple ID miễn phí: app chạy 7 ngày, bấm Run lại để gia hạn. Tài khoản Apple Developer: 1 năm, có thể đưa lên TestFlight / App Store (Product → Archive).

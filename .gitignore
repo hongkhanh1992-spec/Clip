@@ -5,3 +5,6 @@ android/build/
 android/*.keystore
 android/*.idsig
 ios/build/
+xcuserdata/
+*.xcuserstate
+DerivedData/
