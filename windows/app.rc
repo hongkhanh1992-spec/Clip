@@ -12,8 +12,8 @@ BEGIN
     BEGIN
       VALUE "FileDescription", "So dung cu an toan dien"
       VALUE "ProductName", "So dung cu an toan dien"
-      VALUE "FileVersion", "1.7"
-      VALUE "ProductVersion", "1.7"
+      VALUE "FileVersion", "1.8"
+      VALUE "ProductVersion", "1.8"
       VALUE "OriginalFilename", "DungCuAnToanDien.exe"
     END
   END
