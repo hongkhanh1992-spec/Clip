@@ -45,6 +45,7 @@ header.appbar{background:var(--accent);color:#fff;display:flex;flex-wrap:wrap;al
 .sync-chip.ok{background:rgba(255,255,255,.18)}
 .sync-chip.err{background:#ffd27a;color:#4a2b00}
 .lock-chip{background:#fff;color:#1f3b6b}
+.user-chip{border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;background:rgba(255,255,255,.18);color:#fff;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lock-chip.on{background:#d9f5e2;color:#145c2c}
 
 nav.tabs{background:var(--card);border-bottom:1px solid var(--line);display:flex;justify-content:center;gap:4px;padding:0 12px;position:sticky;top:0;z-index:20;box-shadow:var(--shadow)}
@@ -59,12 +60,17 @@ nav.tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
   nav.tabs button.on{border-top-color:var(--accent);border-bottom-color:transparent}
   nav.tabs .ico{width:24px;height:24px}
   .brand p{display:none}
+  .chips{width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .chips > *{flex:0 0 auto;white-space:nowrap;padding:4px 10px!important;font-size:12.5px!important}
+  .user-chip{order:-1}
 }
 
 main{max-width:1180px;margin:0 auto;padding:16px;padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right));padding-bottom:calc(24px + var(--nav-h) + env(safe-area-inset-bottom))}
 .view{display:none}
-body[data-tab=list] #viewList,body[data-tab=scan] #viewScan,body[data-tab=add] #viewAdd,body[data-tab=settings] #viewSettings{display:block}
+body[data-tab=list] #viewList,body[data-tab=scan] #viewScan,body[data-tab=add] #viewAdd,body[data-tab=settings] #viewSettings,body[data-tab=me] #viewMe{display:block}
+body[data-tab=settings] #tabs button[data-tab=me]{color:var(--accent)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card{scroll-margin-top:64px}
 .card h2{margin:0 0 4px;font-size:17px}
 .card > .sub{margin:0 0 12px;color:var(--muted);font-size:14px}
 .cols2{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
@@ -191,6 +197,39 @@ body.has-sel main{padding-bottom:calc(120px + var(--nav-h) + env(safe-area-inset
 .dialog .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
 .dialog .acts .wide{grid-column:1/-1}
 
+/* ---------- Mục Cá nhân ---------- */
+body[data-tab=me] main{padding-top:0}
+.me-hero{background:linear-gradient(160deg,var(--accent) 0%,#3d86f0 100%);color:#fff;margin:0 -16px;padding:18px 20px 64px;border-radius:0 0 28px 28px;position:relative}
+@media (prefers-color-scheme: dark){ .me-hero{background:linear-gradient(160deg,#173a74,#22508f)} }
+.me-hero .gear{position:absolute;right:14px;top:12px;background:rgba(255,255,255,.18);border:0;color:#fff;width:42px;min-height:42px;padding:0;border-radius:50%}
+.me-hero h2{margin:6px 0 10px;font-size:21px;line-height:1.3;max-width:85%}
+.me-hero .who{display:flex;align-items:center;gap:12px}
+.me-hero .ava{width:52px;height:52px;border-radius:50%;background:#fff;color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;flex:0 0 auto}
+.me-hero .who b{font-size:18px;display:block}
+.me-hero .who small{opacity:.9}
+.me-hero .login{background:#fff;color:#1f3b6b;border:0;border-radius:999px;font-weight:700;min-height:38px;padding:6px 16px}
+.me-hero .out{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:999px;min-height:34px;padding:4px 14px;font-size:14px;margin-left:auto}
+.me-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:-46px 4px 14px;position:relative}
+.me-cards button{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 14px rgba(16,24,40,.12);justify-content:flex-start;text-align:left;padding:12px;gap:10px;min-height:70px}
+.me-cards .ic{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.me-cards b{display:block;font-size:22px;line-height:1.1}
+.me-cards small{color:var(--muted);font-weight:600}
+.ic-bad{background:var(--bad-bg);color:var(--bad)}.ic-warn{background:var(--warn-bg);color:var(--warn)}.ic-ok{background:var(--ok-bg);color:var(--ok)}.ic-acc{background:var(--accent-bg);color:var(--accent)}
+.me-sec{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;box-shadow:var(--shadow);overflow:hidden}
+.me-sec .hd{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 4px;font-weight:800;font-size:16px}
+.me-sec .hd a{color:var(--accent);font-size:13px;font-weight:700;cursor:pointer;text-transform:uppercase}
+.me-icons{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 6px 12px}
+.me-icons button{flex-direction:column;border:0;background:none;gap:6px;font-size:13px;font-weight:600;color:var(--text);padding:6px 2px;min-height:0;line-height:1.25;text-align:center}
+.me-icons .ic{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative}
+.me-icons .ic .ico{width:24px;height:24px}
+.me-icons .num{position:absolute;top:-4px;right:-8px;background:var(--bad);color:#fff;border-radius:999px;font-size:11px;padding:1px 6px;font-weight:800}
+.me-row{display:flex;align-items:center;gap:12px;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:14px;justify-content:flex-start;font-size:16px;font-weight:600;min-height:54px;text-align:left}
+.me-row:first-child{border-top:0}
+.me-row .ico{color:var(--accent)}
+.me-row span{flex:1}
+.me-row small{color:var(--muted);font-weight:500;font-size:13px}
+.me-row .chev{color:var(--muted);width:18px;height:18px}
+.me-wrap{max-width:720px;margin:0 auto}
 /* ---------- Màn hình đăng ký xem ---------- */
 #viewGate{display:none}
 body.gated nav.tabs,body.gated .chips,body.gated .seldock,body.gated #labelView{display:none!important}
@@ -201,6 +240,7 @@ body.gated #viewGate{display:block!important}
 .gate ol{margin:0 0 12px;padding-left:20px;color:var(--muted);font-size:15px}
 #gateMsg:empty{display:none}
 .ulist td{font-size:14px;padding:8px 6px}
+.ulist td:nth-child(2),.ulist td:nth-child(5){white-space:nowrap}
 .ulist tr.revoked td{opacity:.55;text-decoration:line-through}
 .ulist tr.revoked td.act{text-decoration:none;opacity:1}
 .imp-sample{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:10px;text-align:left}
@@ -275,6 +315,9 @@ body.labels #labelView{display:block}
   .listcard{background:none;border:0;box-shadow:none;border-radius:0}
   thead{display:none}
   table,tbody{display:block;width:100%}
+  table.ulist{display:table!important;min-width:560px}
+  .ulist thead{display:table-header-group!important}
+  .ulist tbody{display:table-row-group!important}
   tbody tr.it{display:grid;grid-template-columns:34px 1fr auto;grid-template-areas:"sel main st" "sel owner owner" "sel dates dates" "sel act act";
     column-gap:8px;background:var(--card);border:1px solid var(--line);border-left-width:6px;border-radius:12px;margin-bottom:10px;padding:10px 12px 10px 6px;box-shadow:var(--shadow)}
   tbody tr.it td{display:block;border:0;padding:1px 0;background:none!important;font-size:15px}
@@ -327,6 +370,19 @@ body.labels #labelView{display:block}
   <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
   <symbol id="i-cam" viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></symbol>
+  <symbol id="i-xls" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m9 8 6 8M15 8l-6 8"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3M4 13a8 8 0 0 0 14.9 3"/><path d="M4 4v4h4M20 20v-4h-4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
   <symbol id="i-img" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></symbol>
 </svg>
 <header class="appbar">
@@ -337,6 +393,8 @@ body.labels #labelView{display:block}
   <div class="chips no-print">
     <button type="button" class="sync-chip hide" id="syncChip" title="Đồng bộ ngay"></button>
     <button type="button" class="lock-chip hide" id="lockChip"></button>
+    <span class="user-chip hide" id="userChip"></span>
+    <button type="button" class="sync-chip hide" id="btnLogout" title="Đăng xuất khỏi máy này">Đăng xuất</button>
   </div>
 </header>
 <nav class="tabs no-print" id="tabs">
@@ -344,7 +402,7 @@ body.labels #labelView{display:block}
   <button type="button" data-tab="scan"><svg class="ico"><use href="#i-scan"/></svg><span>Quét QR</span></button>
   <button type="button" data-tab="labels"><svg class="ico"><use href="#i-qr"/></svg><span>Tạo tem QR</span></button>
   <button type="button" data-tab="add" class="edit-only"><svg class="ico"><use href="#i-plus"/></svg><span>Thêm</span></button>
-  <button type="button" data-tab="settings"><svg class="ico"><use href="#i-gear"/></svg><span>Cài đặt</span></button>
+  <button type="button" data-tab="me"><svg class="ico"><use href="#i-user"/></svg><span>Cá nhân</span></button>
 </nav>
 <main>
 
@@ -362,12 +420,16 @@ body.labels #labelView{display:block}
         <label>Đơn vị / tổ<input id="gUnit" placeholder="VD: Tổ QLVH"></label>
         <label>Số điện thoại<input id="gPhone" type="tel" autocomplete="tel" placeholder="VD: 0912 345 678"></label>
       </div>
+      <label class="chk" style="margin-top:12px"><input type="checkbox" id="gRemember" checked> Ghi nhớ đăng nhập trên máy này</label>
+      <p class="muted" style="margin:4px 0 0;font-size:13px">Bỏ chọn nếu dùng máy chung: đóng app là phải đăng nhập lại.</p>
+      <button type="button" class="primary big hide" id="btnGateBack" style="width:100%;margin-top:12px"></button>
       <div class="scanbig">
         <button type="button" class="primary big" id="btnGateScan"><svg class="ico"><use href="#i-cam"/></svg>Quét mã QR cho phép xem</button>
         <button type="button" class="big" id="btnGatePhoto"><svg class="ico"><use href="#i-img"/></svg>Chọn ảnh mã QR</button>
       </div>
       <div id="gateCam"></div>
       <p class="result" id="gateMsg"></p>
+      <p style="margin:10px 0 0;text-align:center"><button type="button" id="btnGateClose" class="hide">Quay lại</button></p>
       <p style="margin:14px 0 0;text-align:center"><button type="button" id="btnGateAdmin" style="border:0;background:none;color:var(--accent);min-height:0;padding:4px">Tôi là người quản lý (nhập mật khẩu)</button></p>
     </section>
   </section>
@@ -469,6 +531,52 @@ body.labels #labelView{display:block}
     </section>
   </section>
 
+  <!-- ============ CÁ NHÂN ============ -->
+  <section class="view" id="viewMe">
+    <div class="me-wrap">
+      <div class="me-hero">
+        <button type="button" class="gear" data-go="settings" title="Cài đặt" aria-label="Cài đặt"><svg class="ico"><use href="#i-gear"/></svg></button>
+        <h2>Chào mừng bạn đến với Sổ dụng cụ an toàn điện!</h2>
+        <div id="meWho"></div>
+      </div>
+      <div class="me-cards">
+        <button type="button" data-st="bad"><span class="ic ic-bad"><svg class="ico"><use href="#i-alert"/></svg></span><span><b id="meBad">0</b><small>Quá hạn</small></span></button>
+        <button type="button" data-st="warn"><span class="ic ic-warn"><svg class="ico"><use href="#i-clock"/></svg></span><span><b id="meWarn">0</b><small>Sắp hết hạn</small></span></button>
+      </div>
+      <div class="me-sec">
+        <div class="hd">Tình trạng dụng cụ <a data-st="">Xem tất cả</a></div>
+        <div class="me-icons">
+          <button type="button" data-st="bad"><span class="ic ic-bad"><svg class="ico"><use href="#i-alert"/></svg></span>Quá hạn</button>
+          <button type="button" data-st="warn"><span class="ic ic-warn"><svg class="ico"><use href="#i-clock"/></svg></span>Sắp hết hạn</button>
+          <button type="button" data-st="ok"><span class="ic ic-ok"><svg class="ico"><use href="#i-check"/></svg></span>Còn hạn</button>
+          <button type="button" data-st=""><span class="ic ic-acc"><svg class="ico"><use href="#i-box"/></svg><i class="num" id="meAll" style="background:var(--accent)">0</i></span>Tất cả</button>
+        </div>
+      </div>
+      <div class="me-sec">
+        <button type="button" class="me-row" data-go="scan"><svg class="ico"><use href="#i-scan"/></svg><span>Quét kiểm tra tem QR</span><svg class="ico chev"><use href="#i-chev"/></svg></button>
+        <button type="button" class="me-row" data-go="labels"><svg class="ico"><use href="#i-qr"/></svg><span>Tạo và in tem QR</span><svg class="ico chev"><use href="#i-chev"/></svg></button>
+        <button type="button" class="me-row" data-go="sync"><svg class="ico"><use href="#i-sync"/></svg><span>Đồng bộ giữa các máy<br><small id="meSync"></small></span><svg class="ico chev"><use href="#i-chev"/></svg></button>
+      </div>
+      <div class="me-sec">
+        <div class="hd">Tiện ích</div>
+        <div class="me-icons">
+          <button type="button" data-do="xlsx"><span class="ic ic-ok"><svg class="ico"><use href="#i-xls"/></svg></span>Xuất Excel</button>
+          <button type="button" data-do="json"><span class="ic ic-acc"><svg class="ico"><use href="#i-save"/></svg></span>Sao lưu</button>
+          <button type="button" data-do="print"><span class="ic ic-warn"><svg class="ico"><use href="#i-print"/></svg></span>In danh sách</button>
+          <button type="button" data-go="calc"><span class="ic ic-bad"><svg class="ico"><use href="#i-calc"/></svg></span>Tính hạn nhanh</button>
+        </div>
+      </div>
+      <div class="me-sec">
+        <div class="hd">Quản lý</div>
+        <button type="button" class="me-row" data-go="pw"><svg class="ico"><use href="#i-lock"/></svg><span>Mật khẩu chỉnh sửa<br><small id="mePw"></small></span><svg class="ico chev"><use href="#i-chev"/></svg></button>
+        <button type="button" class="me-row" data-go="acc"><svg class="ico"><use href="#i-users"/></svg><span>Thành viên đăng ký<br><small id="meAcc"></small></span><svg class="ico chev"><use href="#i-chev"/></svg></button>
+        <button type="button" class="me-row" data-go="excel"><svg class="ico"><use href="#i-xls"/></svg><span>Nhập dữ liệu từ file Excel<br><small>Xoá dữ liệu cũ, nhập dữ liệu mới</small></span><svg class="ico chev"><use href="#i-chev"/></svg></button>
+        <button type="button" class="me-row" data-do="wipe" style="color:var(--bad)"><svg class="ico" style="color:var(--bad)"><use href="#i-alert"/></svg><span>Xoá tất cả dữ liệu dụng cụ<br><small>Tự lưu file sao lưu trước khi xoá</small></span><svg class="ico chev"><use href="#i-chev"/></svg></button>
+        <button type="button" class="me-row" data-go="settings"><svg class="ico"><use href="#i-gear"/></svg><span>Cài đặt khác</span><svg class="ico chev"><use href="#i-chev"/></svg></button>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ CÀI ĐẶT ============ -->
   <section class="view" id="viewSettings">
     <div class="cols2">
@@ -484,7 +592,7 @@ body.labels #labelView{display:block}
           </div>
           <label class="edit-only" style="margin-top:12px">Nhập file sao lưu (thay toàn bộ dữ liệu)<input type="file" id="fileImport" accept=".json"></label>
         </section>
-        <section class="card set edit-only">
+        <section class="card set edit-only" id="excelCard">
           <h2>Nhập dữ liệu mới từ file Excel</h2>
           <p class="sub">Chọn file Excel (.xlsx) có dòng tiêu đề như: Loại dụng cụ, Tên, Mã số, Đơn vị, Ngày thí nghiệm, Chu kỳ, Số BBTN, Ghi chú… App cho xem trước rồi mới xoá dữ liệu cũ. Trước khi xoá, app tự lưu một file sao lưu.</p>
           <div class="row">
@@ -496,7 +604,7 @@ body.labels #labelView{display:block}
             <button type="button" class="danger" id="btnWipe">Xoá toàn bộ dụng cụ</button>
           </div>
         </section>
-        <section class="card set">
+        <section class="card set" id="syncCard">
           <h2 id="syncHead">Đồng bộ giữa các máy</h2>
           <p class="sub">Mọi máy (Windows, điện thoại…) dùng chung một dữ liệu trên Google Sheets: sửa ở máy nào thì máy khác tự cập nhật khi có mạng. Mất mạng app vẫn dùng bình thường.</p>
           <div id="syncOff">
@@ -520,20 +628,7 @@ body.labels #labelView{display:block}
           </div>
           <p class="result" id="syncStatus">Chưa kết nối. Dữ liệu chỉ lưu trên máy này.</p>
         </section>
-        <section class="card set edit-only" id="accCard">
-          <h2>Đăng ký người xem</h2>
-          <p class="sub" id="accInfo"></p>
-          <div class="row">
-            <button type="button" class="primary" id="btnAccOn">Bật: bắt buộc đăng ký để xem</button>
-            <button type="button" id="btnAccQr">Mã QR cho phép xem</button>
-            <button type="button" id="btnAccNew">Đổi mã QR mới</button>
-            <button type="button" class="danger" id="btnAccOff">Tắt bắt buộc đăng ký</button>
-          </div>
-          <div id="accQrBox" class="hide" style="max-width:280px;margin-top:10px;text-align:center"></div>
-          <h3 id="accListHead">Người đã đăng ký</h3>
-          <table class="ulist"><tbody id="accList"></tbody></table>
-        </section>
-        <section class="card set">
+        <section class="card set" id="pwCard">
           <h2>Mật khẩu chỉnh sửa</h2>
           <p class="sub" id="pwInfo"></p>
           <div id="pwSet" class="row">
@@ -574,6 +669,20 @@ body.labels #labelView{display:block}
         </section>
       </div>
     </div>
+    <section class="card set edit-only" id="accCard">
+          <h2>Thành viên đăng ký</h2>
+          <p class="sub" id="accInfo"></p>
+          <div class="row">
+            <button type="button" class="primary" id="btnAccOn">Bật: bắt buộc đăng ký để xem</button>
+            <button type="button" id="btnAccQr">Mã QR cho phép xem</button>
+            <button type="button" id="btnAccNew">Đổi mã QR mới</button>
+            <button type="button" class="danger" id="btnAccOff">Tắt bắt buộc đăng ký</button>
+          </div>
+          <div id="accQrBox" class="hide" style="max-width:280px;margin-top:10px;text-align:center"></div>
+          <h3 id="accListHead">Danh sách thành viên đã đăng ký</h3>
+          <div style="overflow-x:auto"><table class="ulist"><thead><tr><th>#</th><th>Họ và tên</th><th>Đơn vị / tổ</th><th>Số điện thoại</th><th>Ngày đăng ký</th><th>Trạng thái</th><th></th></tr></thead><tbody id="accList"></tbody></table></div>
+          <p class="muted hide" id="accEmpty" style="margin:8px 0 0">Chưa có ai đăng ký.</p>
+        </section>
   </section>
 </main>
 
@@ -922,6 +1031,7 @@ function render(){
   selUi();
   if(!rows.length && all.length) $("empty").textContent = "Không có dụng cụ nào khớp. Thử gõ ngắn hơn hoặc bấm \"Tất cả\".";
   else $("empty").textContent = "Chưa có dụng cụ nào. Bấm \"Thêm\" để thêm dụng cụ.";
+  if(window.__gateReady) meUi();
 }
 
 function markTab(t){
@@ -1824,6 +1934,7 @@ function syncUi(){
   chip.className = "sync-chip no-print" + (on ? "" : " hide") + (cls ? " " + cls : "");
   chip.textContent = !on ? "" : syncBusy ? "⟳ Đang đồng bộ…" : syncErr ? "⚠ Chưa đồng bộ được" + (syncCfg.dirty ? " – có thay đổi chờ gửi" : "")
     : syncCfg.last ? "✓ Đã đồng bộ " + hhmm(syncCfg.last) : "⟳ Chờ đồng bộ";
+  if(window.__gateReady) meUi();
 }
 
 async function callServer(withData){
@@ -2027,12 +2138,81 @@ function viewAllowed(){
   const a = readAcct(), u = a.id && (state.users || {})[a.id];
   if(u && u.x) return false;                                      // đã bị thu hồi
   if(!state.acc) return state.items.length > 0 || !!syncCfg.url;  // chưa bật bắt buộc đăng ký
-  return !!(a.ok && u);
+  return !!(a.ok && u && (a.rem !== false || sessOk(a.id)));
 }
+// Không "ghi nhớ": chỉ đăng nhập cho lần mở app này (đóng app là phải đăng nhập lại)
+const SESS_KEY = "dcat-session";
+function sessOk(id){ try { return sessionStorage.getItem(SESS_KEY) === id; } catch(e){ return false; } }
+function sessSet(id){ try { if(id) sessionStorage.setItem(SESS_KEY, id); else sessionStorage.removeItem(SESS_KEY); } catch(e){} }
+// Người đã từng đăng ký trên máy này và chọn ghi nhớ: đăng nhập lại không cần quét mã
+function canQuickLogin(){
+  const a = readAcct(), u = a.id && (state.users || {})[a.id];
+  return !!(a.rem !== false && a.n && u && !u.x);
+}
+function userUi(){
+  const a = readAcct(), on = !!(a.ok && a.n);
+  $("userChip").textContent = on ? "👤 " + a.n : "";
+  $("userChip").title = on ? [a.n, a.dv, a.sdt].filter(Boolean).join(" · ") : "";
+  $("userChip").classList.toggle("hide", !on);
+  $("btnLogout").classList.toggle("hide", !on);
+  meUi();
+}
+$("btnLogout").onclick = () => {
+  const a = readAcct();
+  if(!confirm(`Đăng xuất ${a.n || ""} khỏi máy này?${a.rem !== false ? "\nLần sau bấm \"Đăng nhập lại\" là vào được, không cần quét mã." : "\nLần sau phải quét lại mã QR cho phép xem."}`)) return;
+  if(a.rem !== false){ a.ok = 0; writeAcct(a); } else { try { localStorage.removeItem(ACCT_KEY); } catch(e){} }
+  sessSet("");
+  if(isUnlocked() && state.pw && state.pw.h) setUnlocked(false);
+  lockUi(); gateUi(); render();
+};
+$("btnGateClose").onclick = () => { gateVoluntary = false; gateUi(); markTab("me"); };
+function meUi(){
+  const a = readAcct(), on = !!(a.ok && a.n), admin = !!(state.pw && state.pw.h && isUnlocked());
+  const ini = s => (String(s).trim().split(/\s+/).pop() || "?").charAt(0).toUpperCase();
+  $("meWho").innerHTML = on
+    ? `<div class="who"><span class="ava">${esc(ini(a.n))}</span><div><b>${esc(a.n)}</b><small>${esc([a.dv, a.sdt].filter(Boolean).join(" · ") || "Người xem đã đăng ký")}${admin ? " · đang mở khoá chỉnh sửa" : ""}</small></div><button type="button" class="out" id="meOut">Đăng xuất</button></div>`
+    : admin ? `<div class="who"><span class="ava">QL</span><div><b>Người quản lý</b><small>Đang mở khoá chỉnh sửa</small></div><button type="button" class="out" id="meLock">Khoá lại</button></div>`
+    : state.acc ? `<button type="button" class="login" id="meLogin">Đăng nhập / Đăng ký</button>`
+    : `<p style="margin:0;opacity:.9;font-size:14px">Đang xem không cần đăng ký.</p>${state.pw && state.pw.h ? `<button type="button" class="login" id="meUnlock" style="margin-top:8px">Mở khoá quản lý</button>` : ""}`;
+  const c = {bad:0, warn:0, ok:0}; state.items.forEach(it => c[info(it.date, it.cycle).st]++);
+  $("meBad").textContent = c.bad; $("meWarn").textContent = c.warn; $("meAll").textContent = state.items.length;
+  $("meSync").textContent = syncCfg.url ? (syncCfg.last ? "Đã đồng bộ lúc " + hhmm(syncCfg.last) : "Đã kết nối") : "Chưa kết nối";
+  $("mePw").textContent = !(state.pw && state.pw.h) ? "Chưa đặt" : isUnlocked() ? "Đang mở khoá" : "Đang khoá (chỉ xem)";
+  const nu = Object.values(state.users || {}).filter(u => !u.x).length;
+  $("meAcc").textContent = `${nu} người đang được xem · bắt buộc đăng ký: ${state.acc ? "bật" : "tắt"}${isUnlocked() ? "" : " · cần mở khoá"}`;
+}
+$("viewMe").addEventListener("click", e => {
+  const t = e.target.closest("[data-st],[data-go],[data-do],#meOut,#meLogin,#meLock,#meUnlock"); if(!t) return;
+  if(t.id === "meOut") return $("btnLogout").click();
+  if(t.id === "meLock"){ setUnlocked(false); lockUi(); render(); return; }
+  if(t.id === "meUnlock") return askUnlock();
+  if(t.id === "meLogin"){ gateVoluntary = true; gateUi(); window.scrollTo(0, 0); return; }
+  if(t.dataset.st !== undefined){ statFilter = t.dataset.st; $("filterStatus").value = statFilter; $("filterType").value = ""; setTab("list"); render(); return; }
+  const go = t.dataset.go, d = t.dataset.do;
+  if((go === "acc" || go === "excel" || d === "wipe") && !guardEdit()) return;
+  if(d === "wipe") return $("btnWipe").click();
+  if(d === "xlsx") return exportXlsxSelected();
+  if(d === "json") return $("btnJson").click();
+  if(d === "print"){ setTab("list"); return setTimeout(printList, 100); }
+  if(go === "scan" || go === "labels") return setTab(go);
+  if(go === "calc"){ setTab("scan"); return $("qType").scrollIntoView({block: "center"}); }
+  const card = {excel: "excelCard", sync: "syncCard", pw: "pwCard", acc: "accCard"}[go];
+  setTab("settings");
+  if(card) setTimeout(() => $(card).scrollIntoView({behavior: "smooth", block: "start"}), 50);
+});
+$("btnGateBack").onclick = () => {
+  if(!canQuickLogin()) return;
+  const a = readAcct(); a.ok = 1; a.rem = $("gRemember").checked; writeAcct(a);
+  sessSet(a.rem ? "" : a.id);
+  gateMsg(""); gateUi();
+};
+let gateVoluntary = false;   // tự mở màn hình đăng nhập từ mục Cá nhân
 function gateMsg(t){ $("gateMsg").textContent = t || ""; }
 const scanMsgEl = () => document.body.classList.contains("gated") ? $("gateMsg") : $("scanMsg");
 function gateUi(){
-  const g = !viewAllowed(), was = document.body.classList.contains("gated");
+  if(gateVoluntary && viewAllowed() && readAcct().ok) gateVoluntary = false;
+  const g = !viewAllowed() || gateVoluntary, was = document.body.classList.contains("gated");
+  $("btnGateClose").classList.toggle("hide", !(gateVoluntary && viewAllowed()));
   document.body.classList.toggle("gated", g);
   const cam = $("cam"), bar = $("camBar");
   if(g){
@@ -2041,18 +2221,21 @@ function gateUi(){
     if(!was){
       const a = readAcct();
       $("gName").value = a.n || ""; $("gUnit").value = a.dv || ""; $("gPhone").value = a.sdt || "";
+      $("gRemember").checked = a.rem !== false;
       const u = a.id && (state.users || {})[a.id];
       gateMsg(u && u.x ? "Quyền xem của máy này đã bị người quản lý thu hồi. Liên hệ người quản lý để được cấp lại." : "");
     }
+    $("btnGateBack").classList.toggle("hide", !canQuickLogin());
+    if(canQuickLogin()) $("btnGateBack").textContent = "Đăng nhập lại: " + readAcct().n;
   } else if(cam.parentNode === $("gateCam")){
     $("scanResult").before(cam, bar);
     if(was){ markTab("list"); render(); }
   }
-  accUi();
+  accUi(); userUi();
 }
 function gateSaveForm(){
   const a = readAcct();
-  a.n = $("gName").value.trim(); a.dv = $("gUnit").value.trim(); a.sdt = $("gPhone").value.trim();
+  a.n = $("gName").value.trim(); a.dv = $("gUnit").value.trim(); a.sdt = $("gPhone").value.trim(); a.rem = $("gRemember").checked;
   if(!a.id) a.id = "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   writeAcct(a);
   if(!a.n){ gateMsg("Hãy nhập họ và tên trước."); $("gName").focus(); return false; }
@@ -2080,10 +2263,10 @@ async function handleJoin(j){
     if(syncErr){ const m = syncErr; syncCfg = {}; syncErr = ""; saveSyncCfg(); syncUi(); gateMsg("Chưa kết nối được: " + m + " Kiểm tra mạng rồi quét lại."); return; }
   } else if(syncCfg.url){ gateMsg("Đang kiểm tra…"); await syncNow(); }
   if(!state.acc || state.acc.c !== j.a){ gateMsg("Mã QR này đã hết hiệu lực (người quản lý đã đổi mã). Xin người quản lý mã mới."); gateUi(); return; }
-  a.ok = 1; writeAcct(a);
+  a.ok = 1; writeAcct(a); sessSet(a.rem ? "" : a.id);
   if(!state.users) state.users = {};
   state.users[a.id] = {n: a.n, dv: a.dv || "", sdt: a.sdt || "", t: Date.now()};
-  save(); gateMsg(""); gateUi(); render();
+  gateVoluntary = false; save(); gateMsg(""); gateUi(); render();
   alert(`Đăng ký xong. Chào ${a.n}, bạn đã xem được sổ dụng cụ.`);
 }
 
@@ -2099,10 +2282,12 @@ function accUi(){
   $("btnAccOn").classList.toggle("hide", on || !REQUIRE_LOGIN);
   for(const id of ["btnAccQr","btnAccNew","btnAccOff"]) $(id).classList.toggle("hide", !on);
   if(!on) $("accQrBox").classList.add("hide");
-  $("accListHead").classList.toggle("hide", !ids.length);
-  $("accList").innerHTML = ids.map(id => { const u = users[id];
-    return `<tr class="${u.x ? "revoked" : ""}"><td><b>${esc(u.n)}</b>${u.dv ? `<br><span class="muted">${esc(u.dv)}</span>` : ""}</td><td>${esc(u.sdt || "")}</td>
-      <td class="muted">${u.t ? fmt(new Date(u.t)) : ""}</td><td class="act" style="text-align:right">${u.x
+  $("accListHead").classList.remove("hide");
+  $("accList").closest("table").classList.toggle("hide", !ids.length);
+  $("accEmpty").classList.toggle("hide", !!ids.length);
+  $("accList").innerHTML = ids.map((id, k) => { const u = users[id];
+    return `<tr class="${u.x ? "revoked" : ""}"><td>${k + 1}</td><td><b>${esc(u.n)}</b></td><td>${esc(u.dv || "—")}</td><td>${u.sdt ? `<a href="tel:${esc(u.sdt.replace(/\s+/g, ""))}">${esc(u.sdt)}</a>` : "—"}</td>
+      <td class="muted">${u.t ? fmt(new Date(u.t)) + " " + hhmm(u.t).slice(0, 5) : ""}</td><td>${u.x ? `<span class="badge b-bad">Đã thu hồi</span>` : `<span class="badge b-ok">Được xem</span>`}</td><td class="act" style="text-align:right">${u.x
         ? `<button type="button" data-uon="${esc(id)}">Cho xem lại</button>` : `<button type="button" class="danger" data-uoff="${esc(id)}">Thu hồi</button>`}</td></tr>`; }).join("");
 }
 function showAccQr(){
