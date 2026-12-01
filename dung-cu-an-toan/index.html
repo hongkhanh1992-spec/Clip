@@ -669,6 +669,18 @@ body.labels #labelView{display:block}
             <label>Thành viên (mỗi dòng: Họ tên | Chức vụ)<textarea id="rpMembers" rows="4"></textarea></label>
             <label>Đơn vị (khi dụng cụ chưa ghi đơn vị)<input id="rpDv"></label>
           </div>
+          <h3 style="margin:14px 0 6px">Phần chữ ký ở cuối file</h3>
+          <div class="grid" style="grid-template-columns:1fr">
+            <label>Câu cuối<input id="rpSignNote"></label>
+          </div>
+          <div class="grid">
+            <label>Bên trái: chức danh<input id="rpSignLT"></label>
+            <label>Bên phải: chức danh<input id="rpSignRT"></label>
+            <label>Bên trái: họ tên (mỗi dòng một người)<textarea id="rpSignL" rows="3"></textarea></label>
+            <label>Bên phải: họ tên (mỗi dòng một người)<textarea id="rpSignR" rows="3"></textarea></label>
+            <label>Ở giữa: chức danh (xuống dòng được)<textarea id="rpSignBT" rows="2"></textarea></label>
+            <label>Ở giữa: họ tên người ký<input id="rpSignB"></label>
+          </div>
         </section>
         <section class="card set edit-only">
           <h2>Địa chỉ trên tem QR</h2>
@@ -1734,10 +1746,14 @@ window.addEventListener("hashchange", checkHash);
 const RP_KEY = "dcat-report2";
 // Bản dựng riêng có thể điền sẵn thông tin đơn vị (để trống trong mã nguồn công khai).
 const PRESET_REPORT = null;
-const rpDefault = Object.assign({org1: "CÔNG TY", org2: "", unit: "", docNo: "", title2: "", place: "", members: "", dv: ""}, PRESET_REPORT || {});
+const rpDefault = Object.assign({org1: "CÔNG TY", org2: "", unit: "", docNo: "", title2: "", place: "", members: "", dv: "",
+  signNote: "Các thành phần tham gia kiểm tra và thử nghiệm định kỳ cùng đồng ý ký tên./.",
+  signLT: "PHỤ TRÁCH KIỂM TRA", signL: "", signRT: "NGƯỜI KIỂM TRA, THỬ NGHIỆM", signR: "",
+  signBT: "KT. ĐỘI TRƯỞNG\nĐỘI PHÓ", signB: ""}, PRESET_REPORT || {});
 let rpCfg = (() => { try { return {...rpDefault, ...(JSON.parse(localStorage.getItem(RP_KEY)) || {})}; } catch(e){ return {...rpDefault}; } })();
 (function initReportForm(){
-  for(const [id, k] of [["rpTitle2","title2"],["rpPlace","place"],["rpMembers","members"],["rpDv","dv"]]){
+  for(const [id, k] of [["rpTitle2","title2"],["rpPlace","place"],["rpMembers","members"],["rpDv","dv"],
+    ["rpSignNote","signNote"],["rpSignLT","signLT"],["rpSignL","signL"],["rpSignRT","signRT"],["rpSignR","signR"],["rpSignBT","signBT"],["rpSignB","signB"]]){
     $(id).value = rpCfg[k] || "";
     $(id).oninput = () => { rpCfg[k] = $(id).value; try { localStorage.setItem(RP_KEY, JSON.stringify(rpCfg)); } catch(e){} };
   }
@@ -1831,6 +1847,31 @@ function buildReportXlsx(items){
     r += 3;
   });
   const lastRow = r - 1;
+  // Phần chữ ký ở cuối (như mẫu): câu xác nhận, 2 bên Phụ trách / Người kiểm tra, ở giữa KT. Đội trưởng
+  const lines = v => String(v || "").split(/\n/).map(x => x.trim()).filter(Boolean);
+  const L = lines(rpCfg.signL), R = lines(rpCfg.signR), SBT = lines(rpCfg.signBT);
+  if(rpCfg.signNote || L.length || R.length || SBT.length || rpCfg.signB){
+    ht(r, 16.5); r++;
+    if(rpCfg.signNote){ put(r, 1, rpCfg.signNote, S.txt); ht(r, 18); r++; }
+    if(rpCfg.signLT || rpCfg.signRT){
+      if(rpCfg.signLT){ put(r, 1, rpCfg.signLT, S.hdrB); merges.push(`B${r}:D${r}`); }
+      if(rpCfg.signRT){ put(r, 8, rpCfg.signRT, S.hdrB); merges.push(`I${r}:K${r}`); }
+      ht(r, 22); r++;
+    }
+    const dots = "……………";
+    for(let k = 0; k < Math.max(L.length, R.length); k++){
+      if(L[k]){ put(r, 1, `${k + 1}/- ${L[k].replace(/^\d+\s*[\/.)-]*\s*-?\s*/, "")}   ${dots}`, 14); merges.push(`B${r}:E${r}`); }
+      if(R[k]){ put(r, 8, `${k + 1}/- ${R[k].replace(/^\d+\s*[\/.)-]*\s*-?\s*/, "")}   ${dots}`, 14); merges.push(`I${r}:K${r}`); }
+      ht(r, 24); r++;
+    }
+    if(SBT.length || rpCfg.signB){
+      ht(r, 8); r++;
+      for(const t of SBT){ put(r, 6, t, S.hdrB); merges.push(`G${r}:I${r}`); ht(r, 18.75); r++; }
+      for(let k = 0; k < 4; k++){ ht(r, 18.75); r++; }
+      if(rpCfg.signB){ put(r, 6, rpCfg.signB, S.hdrB); merges.push(`G${r}:I${r}`); ht(r, 18.75); r++; }
+    }
+  }
+  const endRow = Math.max(lastRow, r - 1);
   const widths = [8.7, 9.5, 23.3, 8.4, 8.7, 8.7, 11, 8.7, 10.3, 9.9, 36.9, 21];
   const sheetRows = [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([n, {ht, cells}]) => `<row r="${n}"${ht ? ` ht="${ht}" customHeight="1"` : ""}>${cells.sort((a, b) => a[0] - b[0]).map(([c, v, st]) =>
     typeof v === "number" ? `<c r="${colName(c)}${n}" s="${st}"><v>${v}</v></c>`
@@ -1838,7 +1879,7 @@ function buildReportXlsx(items){
     : `<c r="${colName(c)}${n}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`).join("")}</row>`).join("");
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:L${lastRow}"/>
+<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:L${endRow}"/>
 <sheetViews><sheetView workbookViewId="0" zoomScale="85"/></sheetViews>
 <sheetFormatPr defaultRowHeight="16.5"/>
 <cols>${widths.map((w, i) => `<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols>
@@ -1872,6 +1913,7 @@ function buildReportXlsx(items){
     X(5,4,"center","center"),         // 11 qrBot
     X(4,1,"center","center",1),       // 12 th
     X(1,1,"center","center",1),       // 13 cell wrap center
+    X(2,0,"left","center"),           // 14 tên người ký (đậm, trái)
   ];
   const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
