@@ -79,6 +79,7 @@ label.f span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
 .hist{width:100%;border-collapse:collapse;font-size:14px}
 .hist td{border-top:1px solid var(--line);padding:8px 4px;vertical-align:top}
 .hist td:last-child{text-align:right;white-space:nowrap}
+.hist td[colspan]{text-align:left;white-space:normal}
 .empty{text-align:center;color:var(--muted);padding:20px 0}
 .msg{padding:10px 12px;border-radius:10px;margin:10px 0;font-size:14.5px}
 .msg.bad{background:var(--bad-bg);color:var(--bad)}.msg.ok{background:var(--ok-bg);color:var(--ok)}.msg.warn{background:var(--warn-bg);color:var(--warn)}
@@ -102,6 +103,13 @@ label.f span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
 .sigbox .ph[hidden]{display:none}
 .sigbox .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9aa;pointer-events:none;font-size:15px}
 .sigbox.bad{border-color:var(--bad)}
+.mgr{margin-top:14px;padding:12px;border-radius:12px;background:var(--accent-bg);border:1px solid var(--line)}
+.mgr h3{margin:0;font-size:15.5px;color:var(--accent)}
+.steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:6px}
+.step{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:13px}
+.step b{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.step .sig{width:100%;height:50px}
+.step.wait{border-style:dashed;color:var(--muted)}
 .sig{display:block;background:#fff;border:1px solid var(--line);border-radius:8px;width:150px;height:60px;margin-top:4px}
 .sig polyline{fill:none;stroke:#0b2a6b;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 #scanTip{position:absolute;left:0;right:0;bottom:10px;text-align:center;color:#fff;font-weight:600;text-shadow:0 1px 3px #000;padding:0 12px}
@@ -568,8 +576,8 @@ function people(){
   for(const r of records()) if(r.n) s.add(r.n);
   $("people").innerHTML = [...s].sort((a, b) => a.localeCompare(b, "vi")).map(n => `<option value="${esc(n)}">`).join("");
 }
-const SIGBOX = kind => `<div class="f" style="margin:10px 0"><span style="display:flex;align-items:center;font-size:14px;font-weight:600;margin-bottom:4px"><span style="flex:1">${kind === "muon" ? "Người mượn" : "Người trả"} ký tên</span><button type="button" class="btn sm" id="sigClear">Ký lại</button></span>
-  <div class="sigbox" id="sigBox"><canvas id="sigPad"></canvas><div class="ph" id="sigPh">Ký tên vào đây bằng ngón tay</div></div></div>`;
+const SIGBOX = (label, pf) => `<div class="f" style="margin:10px 0"><span style="display:flex;align-items:center;font-size:14px;font-weight:600;margin-bottom:4px"><span style="flex:1">${label}</span><button type="button" class="btn sm" id="${pf}Clear">Ký lại</button></span>
+  <div class="sigbox" id="${pf}Box"><canvas id="${pf}Pad"></canvas><div class="ph" id="${pf}Ph">Ký tên vào đây bằng ngón tay</div></div></div>`;
 function confirmDlg(kind, list){
   dlgCtx = {kind, list}; people();
   const prevMode = mode; mode = kind;
@@ -583,11 +591,14 @@ function confirmDlg(kind, list){
     : `<label class="f"><span>Người trả</span><input id="dName" list="people" value="${esc(me.n)}" placeholder="Họ và tên"></label>
        <label class="f"><span>Tình trạng khi trả</span><select id="dCond"><option>Bình thường</option><option>Bẩn, cần vệ sinh</option><option>Hư hỏng</option></select></label>
        <label class="f"><span>Ghi chú (không bắt buộc)</span><input id="dNote"></label>`;
-  $("dlgForm").insertAdjacentHTML("beforeend", SIGBOX(kind));
+  $("dlgForm").insertAdjacentHTML("beforeend", SIGBOX(kind === "muon" ? "Người mượn ký tên" : "Người trả ký tên", "sig"));
+  if(kind === "muon") $("dlgForm").insertAdjacentHTML("beforeend", `<div class="mgr"><h3>NV Quản lý xác nhận cho mượn</h3>
+    <label class="f"><span>Họ tên NV Quản lý</span><input id="dMgr" list="people" value="${esc(ls.get("mtdc-mgr", ""))}" placeholder="Họ và tên NV Quản lý"></label>
+    ${SIGBOX("NV Quản lý ký tên", "msig")}</div>`);
   $("dlgOk").className = "btn " + (kind === "muon" ? "pri" : "ret");
   $("dlgOk").textContent = kind === "muon" ? "Xác nhận mượn" : "Xác nhận trả";
   $("dlg").classList.add("on");
-  sigInit();
+  sigInit("sig"); if(kind === "muon") sigInit("msig");
   setTimeout(() => { const n = $("dName"); if(!n.value) n.focus(); }, 50);
 }
 $("dlgCancel").onclick = () => { $("dlg").classList.remove("on"); if($("scanner").classList.contains("on")){ startCam(); closeHit(); } dlgCtx = null; };
@@ -599,22 +610,26 @@ $("dlgOk").onclick = () => {
   const now = Date.now(); let cnt = 0;
   if(dlgCtx.kind === "muon"){
     const dv = $("dUnit").value.trim();
-    const sg = sigEncode();
+    const sg = sigEncode("sig");
     if(!sg){ $("sigBox").classList.add("bad"); $("sigBox").scrollIntoView({block: "center"}); toast("Người mượn ký tên trước khi xác nhận."); return; }
+    const mn = $("dMgr").value.trim();
+    if(!mn){ $("dMgr").focus(); $("dMgr").scrollIntoView({block: "center"}); toast("NV Quản lý ghi họ tên trước khi cho mượn."); return; }
+    const ms = sigEncode("msig");
+    if(!ms){ $("msigBox").classList.add("bad"); $("msigBox").scrollIntoView({block: "center"}); toast("NV Quản lý ký tên trước khi cho mượn."); return; }
+    ls.set("mtdc-mgr", mn);
     let first = "";
     if(!me.n){ me = {n, dv}; ls.set(K.me, me); $("meName").value = n; $("meUnit").value = dv; }
     for(const c of dlgCtx.list){
-      // Dụng cụ còn ghi đang mượn (quên bấm trả): khép lại, coi như chuyển cho người mới
       const rid = newId() + cnt;
       // Chữ ký lưu một lần ở lượt đầu, các dụng cụ khác cùng phiếu trỏ tới đó
-      putRec(rid, {k: "mt", d: 1, x: 1, i: c.it.id, c: c.it.code || "", y: c.it.type || "", nm: c.it.name && c.it.name !== c.it.type ? c.it.name : "", n, dv, b: now, g: note, by: devId, ...(first ? {sr: first} : {s: sg})});
+      putRec(rid, {k: "mt", d: 1, x: 1, i: c.it.id, c: c.it.code || "", y: c.it.type || "", nm: c.it.name && c.it.name !== c.it.type ? c.it.name : "", n, dv, b: now, g: note, by: devId, mqn: mn, mq: now, ...(first ? {sr: first, mqsr: first} : {s: sg, mqs: ms})});
       if(!first) first = rid;
       cnt++;
     }
     toast(`✓ Đã ghi ${n} mượn ${cnt} dụng cụ`);
   } else {
     const cond = $("dCond").value;
-    const sg = sigEncode();
+    const sg = sigEncode("sig");
     if(!sg){ $("sigBox").classList.add("bad"); $("sigBox").scrollIntoView({block: "center"}); toast("Người trả ký tên trước khi xác nhận."); return; }
     let first = "";
     for(const c of dlgCtx.list){
@@ -633,21 +648,22 @@ $("dlgOk").onclick = () => {
 
 /* ============ Chữ ký ============
    Lưu dạng nét vẽ gọn (mỗi điểm 2 byte, base64) thay vì ảnh: vài trăm ký tự mỗi chữ ký. */
-let sigStrokes = [];
-function sigInit(){
-  const cv = $("sigPad"), box = $("sigBox"); sigStrokes = [];
+const sigs = {};
+function sigInit(pf){
+  const cv = $(pf + "Pad"), box = $(pf + "Box"), ph = $(pf + "Ph"), strokes = sigs[pf] = [];
   const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
   cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
   const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr); ctx.lineWidth = 2.6; ctx.lineCap = ctx.lineJoin = "round"; ctx.strokeStyle = "#0b2a6b";
   let cur = null;
   const pt = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height, e.clientX - b.left, e.clientY - b.top]; };
-  cv.onpointerdown = e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); const p = pt(e); cur = [p]; sigStrokes.push(cur); ctx.beginPath(); ctx.moveTo(p[2], p[3]); ctx.lineTo(p[2] + .1, p[3] + .1); ctx.stroke(); $("sigPh").hidden = true; box.classList.remove("bad"); };
+  cv.onpointerdown = e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); const p = pt(e); cur = [p]; strokes.push(cur); ctx.beginPath(); ctx.moveTo(p[2], p[3]); ctx.lineTo(p[2] + .1, p[3] + .1); ctx.stroke(); ph.hidden = true; box.classList.remove("bad"); };
   cv.onpointermove = e => { if(!cur) return; e.preventDefault(); const p = pt(e), q = cur[cur.length - 1]; ctx.beginPath(); ctx.moveTo(q[2], q[3]); ctx.lineTo(p[2], p[3]); ctx.stroke(); cur.push(p); };
   cv.onpointerup = cv.onpointercancel = () => { cur = null; };
-  $("sigPh").hidden = false;
-  $("sigClear").onclick = () => { sigStrokes = []; ctx.clearRect(0, 0, cv.width, cv.height); $("sigPh").hidden = false; };
+  ph.hidden = false;
+  $(pf + "Clear").onclick = () => { strokes.length = 0; ctx.clearRect(0, 0, cv.width, cv.height); ph.hidden = false; };
 }
-function sigEncode(){
+function sigEncode(pf){
+  const sigStrokes = sigs[pf] || [];
   const pts = sigStrokes.reduce((n, s) => n + s.length, 0);
   if(!sigStrokes.length || pts < 4) return "";
   const out = [];
@@ -726,14 +742,23 @@ function histRows(){
   return records().filter(r => !r.z && (r.b >= from || (r.r || 0) >= from) && (!q || [r.n, r.dv, r.c, r.y, r.nm, r.g, r.rn, r.rg, r.qn].join(" ").toLowerCase().includes(q)))
     .sort((a, b) => Math.max(b.b, b.r || 0) - Math.max(a.b, a.r || 0));
 }
+// Chữ ký lưu một lần ở bản ghi đầu phiếu; bản ghi khác có trường …sr trỏ tới
+function sigBy(r, f){ if(r[f]) return r[f]; const ref = r[f === "s" ? "sr" : f + "r"]; if(!ref) return ""; const x = records().find(y => y.id === ref); return x ? x[f] || "" : ""; }
+function step(title, name, t, sig, extra){
+  if(!name && !t) return `<div class="step wait"><b>${title}</b>Chưa có</div>`;
+  return `<div class="step"><b>${title}</b>${esc(name || "")}${extra ? " · " + extra : ""}<br><span class="muted">${t ? esc(fmtT(t)) : ""}</span>${sig ? sigSvg(sig) : ""}</div>`;
+}
 function renderHist(){
   const R = histRows();
   $("histCount").textContent = R.length + " lượt";
-  $("histBody").innerHTML = R.length ? R.map(r => `<tr><td><b>${esc((r.y || "Dụng cụ") + (r.c ? " – " + r.c : ""))}</b><br>
-      <span class="muted">Mượn: ${esc(r.n)}${r.dv ? " (" + esc(r.dv) + ")" : ""} · ${esc(fmtT(r.b))}${r.g ? " · " + esc(r.g) : ""}</span>${sigOf(r) ? sigSvg(sigOf(r)) : ""}
-      ${r.r ? `<br><span class="muted">Trả: ${esc(r.rn || "")} · ${esc(fmtT(r.r))}${r.rc ? " · <b style=\"color:var(--bad)\">" + esc(r.rc) + "</b>" : ""}${r.rg ? " · " + esc(r.rg) : ""}</span>${rsigOf(r) ? sigSvg(rsigOf(r)) : ""}` : ""}
-      ${qAt(r) ? `<br><span class="muted">NV Quản lý xác nhận: <b>${esc(r.qn || "")}</b> · ${esc(fmtT(qAt(r)))}</span>${qsigOf(r) ? sigSvg(qsigOf(r)) : ""}` : ""}</td>
-      <td>${isWait(r) ? `<span class="badge b-warn">Chờ xác nhận</span>` : r.r ? `<span class="badge b-ok">Đã trả</span><br><small class="muted">${esc(dur(r.r - r.b))}</small>` : `<span class="badge b-loan">Đang mượn</span>`}</td></tr>`).join("")
+  $("histBody").innerHTML = R.length ? R.map(r => `<tr><td colspan="2"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><b>${esc((r.y || "Dụng cụ") + (r.c ? " – " + r.c : ""))}</b>${r.g ? `<br><span class="muted">Mượn để: ${esc(r.g)}</span>` : ""}</div>
+      <div style="text-align:right">${isWait(r) ? `<span class="badge b-warn">Chờ xác nhận trả</span>` : r.r ? `<span class="badge b-ok">Đã trả</span><br><small class="muted">${esc(dur(r.r - r.b))}</small>` : `<span class="badge b-loan">Đang mượn</span>`}</div></div>
+      <div class="steps">
+        ${step("Người mượn", r.n + (r.dv ? " (" + r.dv + ")" : ""), r.b, sigBy(r, "s"))}
+        ${r.mqn || r.mq ? step("NV Quản lý cho mượn", r.mqn, r.mq, sigBy(r, "mqs")) : `<div class="step wait"><b>NV Quản lý cho mượn</b>Không có (lượt cũ)</div>`}
+        ${r.r ? step("Người trả", r.rn, r.r, sigBy(r, "rs"), r.rc ? `<b style="display:inline;color:var(--bad)">${esc(r.rc)}</b>` : "") : step("Người trả", "", 0)}
+        ${qAt(r) ? step("NV Quản lý xác nhận trả", r.qn, qAt(r), sigBy(r, "qs")) : `<div class="step wait"><b>NV Quản lý xác nhận trả</b>${isWait(r) ? "Đang chờ" : r.r ? "Không cần (lượt cũ)" : "Chưa có"}</div>`}
+      </div>${r.rg ? `<small class="muted">Ghi chú trả: ${esc(r.rg)}</small>` : ""}</td></tr>`).join("")
     : `<tr><td class="empty" colspan="2">Chưa có lượt mượn trả nào.</td></tr>`;
 }
 function renderAll(){ renderHome(); renderLoans(); renderHist(); chip(); }
@@ -742,8 +767,8 @@ $("histSearch").oninput = renderHist;
 $("histRange").onchange = renderHist;
 $("btnCsv").onclick = () => {
   const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const head = ["Loại", "Mã số", "Tên", "Người mượn", "Tổ / đơn vị", "Thời gian mượn", "Mượn để", "Người trả", "Thời gian trả", "Tình trạng khi trả", "Ghi chú trả", "Người mượn đã ký", "Người trả đã ký", "Trạng thái", "NV Quản lý xác nhận", "Lúc xác nhận"];
-  const lines = histRows().map(r => [r.y, r.c, r.nm, r.n, r.dv, fmtT(r.b), r.g, r.rn, r.r ? fmtT(r.r) : "Đang mượn", r.r ? (r.rc || "Bình thường") : "", r.rg, sigOf(r) ? "Có" : "", rsigOf(r) ? "Có" : "", !r.r ? "Đang mượn" : isWait(r) ? "Chờ xác nhận" : "Đã trả", r.qn || "", qAt(r) ? fmtT(qAt(r)) : ""].map(q).join(","));
+  const head = ["Loại", "Mã số", "Tên", "Người mượn", "Tổ / đơn vị", "Thời gian mượn", "Mượn để", "Người trả", "Thời gian trả", "Tình trạng khi trả", "Ghi chú trả", "Người mượn đã ký", "Người trả đã ký", "Trạng thái", "NV Quản lý xác nhận", "Lúc xác nhận", "NV Quản lý cho mượn", "NV Quản lý cho mượn đã ký"];
+  const lines = histRows().map(r => [r.y, r.c, r.nm, r.n, r.dv, fmtT(r.b), r.g, r.rn, r.r ? fmtT(r.r) : "Đang mượn", r.r ? (r.rc || "Bình thường") : "", r.rg, sigOf(r) ? "Có" : "", rsigOf(r) ? "Có" : "", !r.r ? "Đang mượn" : isWait(r) ? "Chờ xác nhận" : "Đã trả", r.qn || "", qAt(r) ? fmtT(qAt(r)) : "", r.mqn || "", sigBy(r, "mqs") ? "Có" : ""].map(q).join(","));
   const blob = new Blob(["﻿" + [head.map(q).join(","), ...lines].join("\r\n")], {type: "text/csv"});
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "lich-su-muon-tra-dcat-" + fmtD(new Date()).replace(/\//g, "-") + ".csv";
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
