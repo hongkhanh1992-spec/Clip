@@ -1229,7 +1229,7 @@ function quick(){
       : loanView === "wait"
       ? `<span class="badge b-warn">Chờ NV quản lý xác nhận</span><br>Khi trả: ${cond}${r.rg ? `<br><small class="muted">${esc(r.rg)}</small>` : ""}<br><button type="button" data-cf="${esc(r.id)}" style="margin-top:6px">Xác nhận</button>`
       : `<span class="badge b-ok">Đã trả</span><br>Khi trả: ${cond}${r.rg ? `<br><small class="muted">${esc(r.rg)}</small>` : ""}`;
-    return `<tr>${ap ? `<td><input type="checkbox" data-sel="${esc(r.id)}" ${loanSel.has(r.id) ? "checked" : ""} aria-label="Tích để cho mượn"></td>` : ""}<td>${r.c ? `<b style="white-space:nowrap">${esc(r.c)}</b><br><small class="muted">${esc(r.y || "")}${loanQty(r)}${r.nm ? " · " + esc(r.nm) : ""}</small>` : `<b>${esc(r.y || "—")}${loanQty(r)}</b><br><small class="muted">không có tem${r.nm ? " · " + esc(r.nm) : ""}</small>`}${r.g ? `<br><small class="muted">${esc(r.g)}</small>` : ""}</td>
+    return `<tr>${ap ? `<td><input type="checkbox" data-sel="${esc(r.id)}" ${loanSel.has(r.id) ? "checked" : ""} aria-label="Tích để cho mượn"></td>` : ""}<td>${r.c ? `<b style="white-space:nowrap">${esc(r.c)}</b><br><small class="muted">${esc(r.y || "")}${loanQty(r)}${r.nm ? " · " + esc(r.nm) : ""}</small>` : `<b>${esc(r.y || "—")}${loanQty(r)}</b>${r.nm ? `<br><small class="muted">${esc(r.nm)}</small>` : ""}`}${r.g ? `<br><small class="muted">${esc(r.g)}</small>` : ""}</td>
       <td>${step(r.n, r.b, sigOfKey(r, "s"), esc(r.dv || ""))}</td>
       ${ap ? "" : `<td>${step(r.mqn || r.man, r.mq || r.ma || r.mx || (r.mqn ? r.b : 0), sigOfKey(r, "mqs") || sigOfKey(r, "mas"), r.mx ? "không cho mượn" : "")}</td>`}
       ${noRet ? "" : `<td>${step(r.rn, r.r, sigOfKey(r, "rs"))}</td>`}
