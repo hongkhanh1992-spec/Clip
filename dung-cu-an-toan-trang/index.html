@@ -235,6 +235,12 @@ body[data-tab=me] main{padding-top:0}
 body.gated nav.tabs,body.gated .chips,body.gated .seldock,body.gated #labelView{display:none!important}
 body.gated .view{display:none!important}
 body.gated #viewGate{display:block!important}
+.sigbox{position:relative;border:2px dashed var(--line);border-radius:12px;background:#fff;touch-action:none}
+.sigbox canvas{display:block;width:100%;height:160px;border-radius:10px;cursor:crosshair}
+.sigbox .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9aa;pointer-events:none}
+.sigbox .ph[hidden]{display:none}
+.sigbox.bad{border-color:var(--bad)}
+svg.sig{width:120px;height:46px;background:#fff;border-radius:6px;fill:none;stroke:#0b2a6b;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{border:0;border-radius:0;min-height:36px;background:none}
 .seg button.on{background:var(--accent);color:#fff}
@@ -505,7 +511,7 @@ body.labels #labelView{display:block}
         <div class="row" id="camBar" hidden style="margin-top:8px"><button type="button" id="btnStop">Dừng quét</button></div>
         <div id="scanResult"></div>
       </section>
-      <section class="card" id="loansCard">
+      <section class="card" id="loansCard" style="grid-column:1/-1">
         <h2>Mượn trả dụng cụ an toàn</h2>
         <p class="sub">Ai đang mượn dụng cụ nào và các lượt đã trả. Ghi mượn trả bằng trang <a href="https://hongkhanh1992-spec.github.io/Clip/muon-tra-dcat-trang/" target="_blank" rel="noopener">Mượn trả DCAT</a>; dữ liệu tự cập nhật theo đồng bộ.</p>
         <div class="seg" id="loanSeg"><button type="button" data-lv="open" class="on">Đang mượn</button><button type="button" data-lv="done">Đã trả</button></div>
@@ -730,6 +736,21 @@ body.labels #labelView{display:block}
   </div>
 </div>
 
+<div class="overlay" id="cfDialog" hidden>
+  <form class="dialog" id="cfForm" role="dialog" aria-modal="true" style="text-align:left;width:min(460px,100%)">
+    <h2 style="margin:0 0 4px;font-size:18px" id="cfTitle">Xác nhận đã trả</h2>
+    <div id="cfList" class="muted" style="margin:0 0 10px;font-size:14px"></div>
+    <label>Họ tên NV quản lý<input id="cfName" autocomplete="name"></label>
+    <div style="margin:10px 0 4px;display:flex;align-items:center"><b style="flex:1;font-size:14px">NV quản lý ký tên</b><button type="button" id="cfClear" style="min-height:0;padding:4px 10px">Ký lại</button></div>
+    <div class="sigbox" id="cfBox"><canvas id="cfPad"></canvas><div class="ph" id="cfPh">Ký tên vào đây</div></div>
+    <label style="display:flex;flex-direction:row;gap:8px;align-items:center;margin-top:10px;font-weight:400"><input type="checkbox" id="cfOk" style="width:auto"> Tôi đã kiểm tra và nhận lại đủ dụng cụ</label>
+    <p id="cfMsg" style="margin:6px 0 0;color:var(--bad,#c62828)"></p>
+    <div class="row" style="justify-content:center;margin-top:12px">
+      <button type="submit" class="primary">Xác nhận đã trả</button>
+      <button type="button" id="btnCfCancel">Huỷ</button>
+    </div>
+  </form>
+</div>
 <div class="overlay" id="pwDialog" hidden>
   <form class="dialog" id="pwForm" role="dialog" aria-modal="true" style="text-align:left">
     <h2 style="margin:0 0 4px;font-size:18px">Mở khoá chỉnh sửa</h2>
@@ -1075,24 +1096,101 @@ $("tabs").onclick = e => { const b = e.target.closest("button[data-tab]"); if(b)
 
 // Danh sách mượn trả: bản ghi do trang Mượn trả DCAT lưu trong dữ liệu chung (state.users, k = "mt")
 let loanView = "open";
+// Trả xong (p/w = 1) mà NV quản lý chưa ký xác nhận (q/qt) thì còn "Chờ xác nhận"; bản ghi cũ không có w coi như đã trả.
+const loanWaiting = r => !!(r.r && (r.p || r.w) && !(r.q || r.qt));
+function qsigOf(r){ if(r.qs) return r.qs; if(r.qsr){ const f = (state.users || {})[r.qsr]; return f ? f.qs || "" : ""; } return ""; }
+// Chữ ký: lưu nét vẽ gọn (mỗi điểm 2 byte, base64), cùng cách với trang Mượn trả DCAT.
+let cfStrokes = [], cfIds = [];
+function sigPadInit(){
+  const cv = $("cfPad"), box = $("cfBox"); cfStrokes = [];
+  const rc = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(rc.width * dpr); cv.height = Math.round(rc.height * dpr);
+  const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr); ctx.lineWidth = 2.6; ctx.lineCap = ctx.lineJoin = "round"; ctx.strokeStyle = "#0b2a6b";
+  let cur = null;
+  const pt = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height, e.clientX - b.left, e.clientY - b.top]; };
+  cv.onpointerdown = e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); const p = pt(e); cur = [p]; cfStrokes.push(cur); ctx.beginPath(); ctx.moveTo(p[2], p[3]); ctx.lineTo(p[2] + .1, p[3] + .1); ctx.stroke(); $("cfPh").hidden = true; box.classList.remove("bad"); };
+  cv.onpointermove = e => { if(!cur) return; e.preventDefault(); const p = pt(e), q = cur[cur.length - 1]; ctx.beginPath(); ctx.moveTo(q[2], q[3]); ctx.lineTo(p[2], p[3]); ctx.stroke(); cur.push(p); };
+  cv.onpointerup = cv.onpointercancel = () => { cur = null; };
+  $("cfPh").hidden = false;
+  $("cfClear").onclick = () => { cfStrokes = []; ctx.clearRect(0, 0, cv.width, cv.height); $("cfPh").hidden = false; };
+}
+function sigEncode(strokes){
+  if(!strokes.length || strokes.reduce((n, s) => n + s.length, 0) < 4) return "";
+  const out = [];
+  for(const s of strokes){
+    let lx = -9, ly = -9;
+    for(const [x, y] of s){
+      const X = Math.max(0, Math.min(254, Math.round(x * 254))), Y = Math.max(0, Math.min(255, Math.round(y * 255)));
+      if(Math.abs(X - lx) + Math.abs(Y - ly) < 2) continue;
+      out.push(X, Y); lx = X; ly = Y;
+    }
+    out.push(255, 0);
+  }
+  return btoa(String.fromCharCode(...out));
+}
+function sigSvg(code){
+  if(!code) return "";
+  let bytes; try { bytes = atob(code); } catch(e){ return ""; }
+  const lines = []; let cur = [];
+  for(let i = 0; i + 1 < bytes.length; i += 2){
+    const x = bytes.charCodeAt(i), y = bytes.charCodeAt(i + 1);
+    if(x === 255){ if(cur.length) lines.push(cur); cur = []; continue; }
+    cur.push(x + "," + (y * 100 / 255).toFixed(1));
+  }
+  if(cur.length) lines.push(cur);
+  return `<svg class="sig" viewBox="-4 -4 263 108" preserveAspectRatio="xMidYMid meet" aria-label="Chữ ký">${lines.map(l => `<polyline points="${l.length === 1 ? l[0] + " " + l[0] : l.join(" ")}"/>`).join("")}</svg>`;
+}
+function openConfirm(ids){
+  if(!guardEdit()) return;
+  const recs = ids.map(id => ({id, ...(state.users || {})[id]})).filter(r => loanWaiting(r));
+  if(!recs.length) return;
+  cfIds = recs.map(r => r.id);
+  $("cfTitle").textContent = `Xác nhận đã trả ${recs.length} dụng cụ`;
+  $("cfList").innerHTML = recs.map(r => `${esc(r.c || r.y || "")} · ${esc(r.rn || r.n || "")} trả lúc ${fmt(new Date(r.r))} ${hhmm(r.r).slice(0, 5)}`).join("<br>");
+  $("cfName").value = readAcct().n || ""; $("cfOk").checked = false; $("cfMsg").textContent = "";
+  $("cfDialog").hidden = false; sigPadInit();
+}
+$("loanList").onclick = e => {
+  const b = e.target.closest("button[data-cf],button[data-cfall]"); if(!b) return;
+  if(b.dataset.cf) openConfirm([b.dataset.cf]);
+  else openConfirm(loanRecs().filter(loanWaiting).filter(r => !words($("loanQ").value).length || matchAll([r.n, r.dv, r.c, r.y, r.nm, r.g, r.rn, r.rg, r.rc].join(" "), words($("loanQ").value))).map(r => r.id));
+};
+$("btnCfCancel").onclick = () => { $("cfDialog").hidden = true; };
+$("cfForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const n = $("cfName").value.trim(), sg = sigEncode(cfStrokes);
+  if(!n){ $("cfMsg").textContent = "Nhập họ tên NV quản lý."; $("cfName").focus(); return; }
+  if(!sg){ $("cfBox").classList.add("bad"); $("cfMsg").textContent = "NV quản lý ký tên trước khi xác nhận."; return; }
+  if(!$("cfOk").checked){ $("cfMsg").textContent = "Đánh dấu ô \"Tôi đã kiểm tra và nhận lại đủ dụng cụ\"."; return; }
+  const now = Date.now(); let first = "";
+  for(const id of cfIds){
+    const r = state.users[id]; if(!r || !loanWaiting(r)) continue;
+    state.users[id] = {...r, qn: n, q: now, qt: now, ...(first ? {qsr: first} : {qs: sg}), t: now};
+    if(!first) first = id;
+  }
+  $("cfDialog").hidden = true; save(); quick();
+  alert(`Đã xác nhận trả ${cfIds.length} dụng cụ. Các dụng cụ này mượn lại được.`);
+});
 function loanRecs(){ return Object.entries(state.users || {}).filter(([k, v]) => k.startsWith("mt") && v && v.k === "mt" && !v.z).map(([id, v]) => ({id, ...v})); }
 function quick(){
   if(!$("loanList")) return;
-  const all = loanRecs(), open = all.filter(r => !r.r), done = all.filter(r => r.r);
-  $("loanSeg").innerHTML = `<button type="button" data-lv="open" class="${loanView === "open" ? "on" : ""}">Đang mượn (${open.length})</button><button type="button" data-lv="done" class="${loanView === "done" ? "on" : ""}">Đã trả (${done.length})</button>`;
+  const all = loanRecs(), open = all.filter(r => !r.r), wait = all.filter(loanWaiting), done = all.filter(r => r.r && !loanWaiting(r));
+  $("loanSeg").innerHTML = `<button type="button" data-lv="open" class="${loanView === "open" ? "on" : ""}">Đang mượn (${open.length})</button><button type="button" data-lv="wait" class="${loanView === "wait" ? "on" : ""}">Chờ xác nhận (${wait.length})</button><button type="button" data-lv="done" class="${loanView === "done" ? "on" : ""}">Đã trả (${done.length})</button>`;
   const ws = words($("loanQ").value);
   const tm = t => t ? fmt(new Date(t)) + " " + hhmm(t).slice(0, 5) : "";
   const dur = ms => { const h = Math.floor(ms / 3600000); return h >= 24 ? Math.floor(h / 24) + " ngày" : h >= 1 ? h + " giờ" : Math.max(1, Math.round(ms / 60000)) + " phút"; };
-  let L = (loanView === "open" ? open.sort((a, b) => b.b - a.b) : done.sort((a, b) => b.r - a.r).slice(0, 200))
+  let L = (loanView === "open" ? open.sort((a, b) => b.b - a.b) : loanView === "wait" ? wait.sort((a, b) => a.r - b.r) : done.sort((a, b) => (b.q || b.qt || b.r) - (a.q || a.qt || a.r)).slice(0, 200))
     .filter(r => !ws.length || matchAll([r.n, r.dv, r.c, r.y, r.nm, r.g, r.rn, r.rg, r.rc].join(" "), ws));
-  if(!L.length){ $("loanList").innerHTML = `<p class="muted">${all.length ? "Không có lượt nào khớp." : loanView === "open" ? "Hiện không có ai đang mượn dụng cụ." : "Chưa có lượt trả nào."}${syncCfg.url ? "" : " Máy này chưa kết nối đồng bộ nên chưa nhận được dữ liệu mượn trả."}</p>`; return; }
-  $("loanList").innerHTML = `<div style="overflow-x:auto"><table class="ulist"><thead><tr><th>Dụng cụ</th><th>Người mượn</th><th>Mượn lúc</th>${loanView === "open" ? "<th>Đã mượn</th>" : "<th>Trả lúc</th><th>Người trả</th><th>Tình trạng</th>"}</tr></thead><tbody>${L.map(r => {
+  if(!L.length){ $("loanList").innerHTML = `<p class="muted">${all.length && ws.length ? "Không có lượt nào khớp." : loanView === "open" ? "Hiện không có ai đang mượn dụng cụ." : loanView === "wait" ? "Không có dụng cụ nào chờ xác nhận." : "Chưa có lượt trả nào."}${syncCfg.url ? "" : " Máy này chưa kết nối đồng bộ nên chưa nhận được dữ liệu mượn trả."}</p>`; return; }
+  $("loanList").innerHTML = `<div style="overflow-x:auto"><table class="ulist"><thead><tr><th>Dụng cụ</th><th>Người mượn</th><th>Mượn lúc</th>${loanView === "open" ? "<th>Đã mượn</th>" : "<th>Trả lúc</th><th>Người trả</th><th>Tình trạng</th>" + (loanView === "wait" ? `<th style="text-align:right"><button type="button" class="primary" data-cfall="1">Xác nhận tất cả (${L.length})</button></th>` : "<th>NV quản lý xác nhận</th>")}</tr></thead><tbody>${L.map(r => {
     const it = state.items.find(x => x.id === r.i), st = it ? info(it.date, it.cycle).st : "";
-    return `<tr><td><b>${esc(r.c || "—")}</b><br><small class="muted">${esc(r.y || "")}${r.nm ? " · " + esc(r.nm) : ""}</small></td>
+    return `<tr><td><b style="white-space:nowrap">${esc(r.c || "—")}</b><br><small class="muted">${esc(r.y || "")}${r.nm ? " · " + esc(r.nm) : ""}</small></td>
       <td>${esc(r.n || "")}${r.dv ? `<br><small class="muted">${esc(r.dv)}</small>` : ""}${r.g ? `<br><small class="muted">${esc(r.g)}</small>` : ""}</td>
       <td class="muted">${tm(r.b)}</td>${loanView === "open"
         ? `<td>${dur(Date.now() - r.b)}${st === "bad" ? ` <span class="badge b-bad">Quá hạn TN</span>` : ""}</td>`
-        : `<td class="muted">${tm(r.r)}</td><td>${esc(r.rn || "")}</td><td>${esc(r.rc || "Bình thường")}${r.rg ? `<br><small class="muted">${esc(r.rg)}</small>` : ""}</td>`}</tr>`; }).join("")}</tbody></table></div>`;
+        : `<td class="muted">${tm(r.r)}</td><td>${esc(r.rn || "")}</td><td>${esc(r.rc || "Bình thường")}${r.rg ? `<br><small class="muted">${esc(r.rg)}</small>` : ""}</td>` + (loanView === "wait"
+          ? `<td style="text-align:right"><span class="badge b-warn">Chờ xác nhận</span> <button type="button" data-cf="${esc(r.id)}">Xác nhận</button></td>`
+          : `<td>${r.qn ? `${esc(r.qn)}<br><small class="muted">${tm(r.q || r.qt)}</small> ${sigSvg(qsigOf(r))}` : `<small class="muted">—</small>`}</td>`)}</tr>`; }).join("")}</tbody></table></div>`;
 }
 function preview(){
   const d = $("fDate").value, c = $("fCycle").value;
