@@ -1682,7 +1682,13 @@ function checkHash(){
   if(/^#sync=/.test(location.hash)){
     const p = parseScanned(location.hash);
     try { history.replaceState(null, "", location.pathname + location.search); } catch(e){}
-    if(p.sync){ setTab("settings"); setTimeout(() => syncFromQr(p.sync), 300); }
+    if(p.sync && document.body.classList.contains("gated")){
+      // Máy chưa vào được (thường là người quản lý mở link trên trình duyệt mới):
+      // kết nối luôn, không hỏi, rồi hiện ô nhập mật khẩu quản lý.
+      gateAdmin = true; gateUi();
+      gateMsg("Đang kết nối dữ liệu chung…");
+      setTimeout(() => handleJoin({u: p.sync.u, k: p.sync.k || "", a: ""}), 300);
+    } else if(p.sync){ setTab("settings"); setTimeout(() => syncFromQr(p.sync), 300); }
     return;
   }
   const src = location.hash.startsWith("#qr=") ? location.hash : /[?&]qr=/.test(location.search) ? location.search : "";
@@ -2013,7 +2019,7 @@ async function syncConnect(url, key){
 function syncFromQr(cfg){
   if(!cfg || !cfg.u){ alert("Mã QR kết nối không hợp lệ."); return; }
   if(syncCfg.url === cfg.u && (syncCfg.key || "") === (cfg.k || "")){ alert("Máy này đã kết nối với dữ liệu chung này rồi."); syncNow(); return; }
-  if(confirm("Kết nối máy này với dữ liệu chung?\nDụng cụ đang có trên máy này sẽ được gộp vào, không bị mất.")) syncConnect(cfg.u, cfg.k);
+  if(!state.items.length || confirm("Kết nối máy này với dữ liệu chung?\nDụng cụ đang có trên máy này sẽ được gộp vào, không bị mất.")) syncConnect(cfg.u, cfg.k);
 }
 $("btnSyncOn").onclick = () => syncConnect($("syncUrl").value, $("syncKey").value);
 $("btnSyncNow").onclick = () => syncNow();
@@ -2287,7 +2293,16 @@ async function handleJoin(j){
   if(gateAdmin){
     gateAdmin = false; gateUi();
     if(state.pw && state.pw.h){ gateMsg("Đã kết nối dữ liệu chung. Nhập mật khẩu quản lý."); askUnlock(); }
-    else gateMsg("Đã kết nối dữ liệu chung, nhưng dữ liệu chưa đặt mật khẩu quản lý.");
+    else {
+      // Dữ liệu chung chưa có mật khẩu quản lý: ai có link/mã kết nối là người quản lý, cho vào luôn.
+      const a = readAcct(); if(!a.id) a.id = "u" + Date.now().toString(36);
+      if(!a.n) a.n = "Người quản lý";
+      a.ok = 1; writeAcct(a); sessSet(a.rem === false ? a.id : "");
+      if(!state.users) state.users = {};
+      state.users[a.id] = {n: a.n, dv: a.dv || "", sdt: a.sdt || "", t: Date.now()};
+      save(); gateMsg(""); gateUi(); render();
+      alert("Đã kết nối. Dữ liệu chung chưa có mật khẩu quản lý, bạn nên đặt lại trong Cài đặt › Mật khẩu chỉnh sửa.");
+    }
     return;
   }
   if(state.acc && !j.a){ gateMsg("Người quản lý đã bật bắt buộc đăng ký. Hãy quét Mã QR cho phép xem (trong Cài đặt › Thành viên đăng ký của người quản lý). Nếu bạn là người quản lý, bấm \"Tôi là người quản lý\" để nhập mật khẩu."); gateUi(); return; }
