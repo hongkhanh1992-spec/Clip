@@ -578,6 +578,7 @@ body.labels #labelView{display:block}
       <div class="me-sec">
         <div class="hd">Quản lý</div>
         <button type="button" class="me-row" data-go="pw"><svg class="ico"><use href="#i-lock"/></svg><span>Mật khẩu chỉnh sửa<br><small id="mePw"></small></span><svg class="ico chev"><use href="#i-chev"/></svg></button>
+        <button type="button" class="me-row" data-go="types"><svg class="ico"><use href="#i-list"/></svg><span>Loại dụng cụ<br><small>Đổi tên loại, chu kỳ thí nghiệm</small></span><svg class="ico chev"><use href="#i-chev"/></svg></button>
         <button type="button" class="me-row" data-go="acc"><svg class="ico"><use href="#i-users"/></svg><span>Thành viên đăng ký<br><small id="meAcc"></small></span><svg class="ico chev"><use href="#i-chev"/></svg></button>
         <button type="button" class="me-row" data-go="excel"><svg class="ico"><use href="#i-xls"/></svg><span>Nhập dữ liệu từ file Excel<br><small>Xoá dữ liệu cũ, nhập dữ liệu mới</small></span><svg class="ico chev"><use href="#i-chev"/></svg></button>
         <button type="button" class="me-row" data-do="wipe" style="color:var(--bad)"><svg class="ico" style="color:var(--bad)"><use href="#i-alert"/></svg><span>Xoá tất cả dữ liệu dụng cụ<br><small>Tự lưu file sao lưu trước khi xoá</small></span><svg class="ico chev"><use href="#i-chev"/></svg></button>
@@ -649,11 +650,11 @@ body.labels #labelView{display:block}
         </section>
       </div>
       <div>
-        <section class="card set edit-only">
-          <h2>Chu kỳ thí nghiệm theo loại</h2>
-          <p class="sub">Giá trị tham khảo, hãy sửa theo quy định của đơn vị. Thay đổi chỉ áp dụng cho dụng cụ thêm mới.</p>
+        <section class="card set edit-only" id="typesCard">
+          <h2>Loại dụng cụ và chu kỳ thí nghiệm</h2>
+          <p class="sub">Giá trị tham khảo, hãy sửa theo quy định của đơn vị. Thay đổi chu kỳ chỉ áp dụng cho dụng cụ thêm mới. Bấm <b>Đổi tên</b> để sửa tên loại, mọi dụng cụ thuộc loại đó đổi theo.</p>
           <label style="max-width:280px">Cảnh báo "sắp hết hạn" trước (ngày)<input type="number" id="warnDays" min="1" max="365"></label>
-          <table style="margin-top:10px"><thead><tr><th>Loại dụng cụ</th><th>Chu kỳ (tháng)</th></tr></thead><tbody id="cycleTable"></tbody></table>
+          <table style="margin-top:10px"><thead><tr><th>Loại dụng cụ</th><th>Chu kỳ (tháng)</th><th></th></tr></thead><tbody id="cycleTable"></tbody></table>
           <div class="row" style="margin-top:10px">
             <input id="newType" placeholder="Thêm loại dụng cụ mới" style="flex:1 1 200px;width:auto">
             <input id="newCycle" type="number" min="1" placeholder="Tháng" style="width:100px">
@@ -938,7 +939,7 @@ function fillTypeSelects(){
   const lv = $("ltType").value;
   $("ltType").innerHTML = `<option value="">Mọi loại</option>` + opts;
   $("ltType").value = lv;
-  $("cycleTable").innerHTML = names.map(n => `<tr><td>${esc(n)}</td><td><input type="number" min="1" max="120" value="${state.types[n]}" data-type="${esc(n)}" style="width:90px"></td></tr>`).join("");
+  $("cycleTable").innerHTML = names.map(n => `<tr><td>${esc(n)} <small class="muted">(${state.items.filter(x => x.type === n).length})</small></td><td><input type="number" min="1" max="120" value="${state.types[n]}" data-type="${esc(n)}" style="width:90px"></td><td style="text-align:right"><button type="button" data-tren="${esc(n)}" title="Đổi tên loại này cho mọi dụng cụ">Đổi tên</button></td></tr>`).join("");
 }
 
 let statFilter = "", lastRows = [];
@@ -1169,6 +1170,25 @@ $("cycleTable").oninput = e => {
 };
 $("warnDays").value = state.warnDays;
 $("warnDays").oninput = () => { const v = Number($("warnDays").value); if(v > 0){ state.warnDays = v; save(); render(); quick(); preview(); } };
+// Đổi tên loại dụng cụ: đổi luôn cho mọi dụng cụ thuộc loại đó (đồng bộ sang các máy khác).
+$("cycleTable").onclick = e => {
+  const b = e.target.closest("button[data-tren]"); if(!b || !guardEdit()) return;
+  const old = b.dataset.tren, nn = (prompt(`Tên mới cho loại "${old}":`, old) || "").trim();
+  if(!nn || nn === old) return;
+  const n = state.items.filter(x => x.type === old).length;
+  if(nn in state.types && !confirm(`Đã có loại "${nn}". Gộp ${n} dụng cụ của "${old}" vào loại đó?`)) return;
+  const types = {};
+  for(const [k, v] of Object.entries(state.types)){
+    if(k === old){ if(!(nn in state.types)) types[nn] = v; }
+    else types[k] = v;
+  }
+  state.types = types;
+  for(const it of state.items) if(it.type === old){ it.type = nn; if(it.name === old) it.name = nn; }
+  if(collapsed.delete(old)){ collapsed.add(nn); saveCollapsed(); }
+  if($("filterType").value === old) $("filterType").value = "";
+  save(); fillTypeSelects(); render(); quick();
+  alert(`Đã đổi "${old}" thành "${nn}" (${n} dụng cụ).`);
+};
 $("btnAddType").onclick = () => {
   const n = $("newType").value.trim(), c = Number($("newCycle").value);
   if(!n || !(c > 0)){ alert("Nhập tên loại và số tháng."); return; }
@@ -2218,14 +2238,14 @@ $("viewMe").addEventListener("click", e => {
   if(t.id === "meLogin"){ gateVoluntary = true; gateUi(); window.scrollTo(0, 0); return; }
   if(t.dataset.st !== undefined){ statFilter = t.dataset.st; $("filterStatus").value = statFilter; $("filterType").value = ""; setTab("list"); render(); return; }
   const go = t.dataset.go, d = t.dataset.do;
-  if((go === "acc" || go === "excel" || d === "wipe") && !guardEdit()) return;
+  if((go === "acc" || go === "excel" || go === "types" || d === "wipe") && !guardEdit()) return;
   if(d === "wipe") return $("btnWipe").click();
   if(d === "xlsx") return exportXlsxSelected();
   if(d === "json") return $("btnJson").click();
   if(d === "print"){ setTab("list"); return setTimeout(printList, 100); }
   if(go === "scan" || go === "labels") return setTab(go);
   if(go === "calc"){ setTab("scan"); return $("qType").scrollIntoView({block: "center"}); }
-  const card = {excel: "excelCard", sync: "syncCard", pw: "pwCard", acc: "accCard"}[go];
+  const card = {excel: "excelCard", sync: "syncCard", pw: "pwCard", acc: "accCard", types: "typesCard"}[go];
   setTab("settings");
   if(card) setTimeout(() => $(card).scrollIntoView({behavior: "smooth", block: "start"}), 50);
 });
