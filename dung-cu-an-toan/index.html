@@ -2293,7 +2293,16 @@ async function handleJoin(j){
   if(gateAdmin){
     gateAdmin = false; gateUi();
     if(state.pw && state.pw.h){ gateMsg("Đã kết nối dữ liệu chung. Nhập mật khẩu quản lý."); askUnlock(); }
-    else gateMsg("Đã kết nối dữ liệu chung, nhưng dữ liệu chưa đặt mật khẩu quản lý.");
+    else {
+      // Dữ liệu chung chưa có mật khẩu quản lý: ai có link/mã kết nối là người quản lý, cho vào luôn.
+      const a = readAcct(); if(!a.id) a.id = "u" + Date.now().toString(36);
+      if(!a.n) a.n = "Người quản lý";
+      a.ok = 1; writeAcct(a); sessSet(a.rem === false ? a.id : "");
+      if(!state.users) state.users = {};
+      state.users[a.id] = {n: a.n, dv: a.dv || "", sdt: a.sdt || "", t: Date.now()};
+      save(); gateMsg(""); gateUi(); render();
+      alert("Đã kết nối. Dữ liệu chung chưa có mật khẩu quản lý, bạn nên đặt lại trong Cài đặt › Mật khẩu chỉnh sửa.");
+    }
     return;
   }
   if(state.acc && !j.a){ gateMsg("Người quản lý đã bật bắt buộc đăng ký. Hãy quét Mã QR cho phép xem (trong Cài đặt › Thành viên đăng ký của người quản lý). Nếu bạn là người quản lý, bấm \"Tôi là người quản lý\" để nhập mật khẩu."); gateUi(); return; }
