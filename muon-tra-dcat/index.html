@@ -93,6 +93,17 @@ label.f span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
 .frame{position:absolute;left:50%;top:50%;width:min(64vw,300px);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid rgba(255,255,255,.9);border-radius:18px;box-shadow:0 0 0 9999px rgba(0,0,0,.35)}
 .flash{position:absolute;inset:0;background:rgba(255,255,255,.55);opacity:0;transition:opacity .25s;pointer-events:none}
 .flash.go{opacity:1;transition:none}
+#hit{position:absolute;left:12px;right:12px;bottom:12px;background:var(--card);color:var(--text);border-radius:16px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+#hit .tool{border:0;padding:0 0 10px}
+#hit .row button{flex:1 1 0;min-height:52px;font-size:17px}
+#hit.bad{outline:3px solid var(--bad)}
+.sigbox{position:relative;border:2px dashed var(--line);border-radius:12px;background:#fff;touch-action:none}
+.sigbox canvas{display:block;width:100%;height:170px;border-radius:10px;cursor:crosshair}
+.sigbox .ph[hidden]{display:none}
+.sigbox .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9aa;pointer-events:none;font-size:15px}
+.sigbox.bad{border-color:var(--bad)}
+.sig{display:block;background:#fff;border:1px solid var(--line);border-radius:8px;width:150px;height:60px;margin-top:4px}
+.sig polyline{fill:none;stroke:#0b2a6b;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 #scanTip{position:absolute;left:0;right:0;bottom:10px;text-align:center;color:#fff;font-weight:600;text-shadow:0 1px 3px #000;padding:0 12px}
 .cart{background:var(--card);color:var(--text);max-height:42vh;overflow:auto;padding:8px 16px}
 .cart .tool{padding:8px 0}
@@ -210,7 +221,7 @@ label.f span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
 <!-- ===== Màn hình quét ===== -->
 <div id="scanner">
   <div class="top"><b id="scanTitle">Mượn DCAT</b><button type="button" class="chip" id="btnScanClose">Đóng</button></div>
-  <div class="vwrap"><video id="video" playsinline muted></video><div class="frame"></div><div class="flash" id="flash"></div><div id="scanTip">Đưa tem QR trên dụng cụ vào khung</div></div>
+  <div class="vwrap"><video id="video" playsinline muted></video><div class="frame"></div><div class="flash" id="flash"></div><div id="scanTip">Đưa tem QR trên dụng cụ vào khung</div><div id="hit" class="hide"></div></div>
   <div class="manual"><input id="manualCode" placeholder="Hoặc gõ mã số dụng cụ (VD: GT-1-LV-0105)"><button type="button" class="btn sm" id="btnManual">Thêm</button></div>
   <div class="cart" id="cart"></div>
   <div class="sbar"><button type="button" class="btn pri" id="btnCartOk" disabled>Xong</button></div>
@@ -382,7 +393,7 @@ const label = it => (it.type || it.name || "Dụng cụ") + (it.code ? " – " +
 const sub = it => [it.name && it.name !== it.type ? it.name : "", it.volt, it.owner].filter(Boolean).join(" · ");
 
 /* ============ Quét camera ============ */
-let mode = "", cart = [], stream = null, tickT = 0, detector = null, lastText = "", lastAt = 0;
+let frameN = 0, hitOpen = null, mode = "", cart = [], stream = null, tickT = 0, detector = null, lastText = "", lastAt = 0;
 async function openScanner(m){
   if(!sync || !sync.url){ toast("Hãy kết nối với sổ dụng cụ trước."); go("vHome"); return; }
   if(!data.items.length && !err){ await syncNow(); }
@@ -398,6 +409,8 @@ async function startCam(){
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ $("scanTip").textContent = "Máy này không mở được camera trong trình duyệt. Hãy gõ mã số bên dưới."; return; }
   try { stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: "environment"}, width: {ideal: 1280}, height: {ideal: 720}}, audio: false}); }
   catch(e){ $("scanTip").textContent = "Chưa cho phép dùng camera. Bấm vào biểu tượng ổ khoá trên thanh địa chỉ để cho phép, hoặc gõ mã số."; return; }
+  try { const tr = stream.getVideoTracks()[0], cap = tr.getCapabilities ? tr.getCapabilities() : {};
+    if(cap.focusMode && cap.focusMode.includes("continuous")) await tr.applyConstraints({advanced: [{focusMode: "continuous"}]}); } catch(e){}
   const v = $("video"); v.srcObject = stream; await v.play().catch(() => {});
   $("scanTip").textContent = mode === "conn" ? "Đưa mã QR kết nối vào khung" : "Đưa tem QR trên dụng cụ vào khung";
   try { if("BarcodeDetector" in window && (await BarcodeDetector.getSupportedFormats()).includes("qr_code")) detector = new BarcodeDetector({formats: ["qr_code"]}); } catch(e){ detector = null; }
@@ -409,22 +422,26 @@ async function startCam(){
       try {
         if(detector){ const r = await detector.detect(v); if(r.length) text = r[0].rawValue; }
         else {
-          const s = Math.min(1, 960 / Math.max(v.videoWidth, v.videoHeight));
-          cv.width = Math.round(v.videoWidth * s); cv.height = Math.round(v.videoHeight * s);
-          ctx.drawImage(v, 0, 0, cv.width, cv.height);
-          const r = jsQR(ctx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, {inversionAttempts: "dontInvert"});
+          // Chỉ đọc phần giữa khung hình, thu nhỏ: nhanh hơn nhiều lần
+          const side = Math.round(Math.min(v.videoWidth, v.videoHeight) * .8), N = Math.min(side, 520);
+          const sx = (v.videoWidth - side) / 2, sy = (v.videoHeight - side) / 2;
+          if(cv.width !== N){ cv.width = N; cv.height = N; }
+          ctx.drawImage(v, sx, sy, side, side, 0, 0, N, N);
+          let r = jsQR(ctx.getImageData(0, 0, N, N).data, N, N, {inversionAttempts: "dontInvert"});
+          if(!r && (++frameN % 4 === 0)){ ctx.drawImage(v, 0, 0, N, Math.round(N * v.videoHeight / v.videoWidth)); r = jsQR(ctx.getImageData(0, 0, N, N).data, N, N, {inversionAttempts: "dontInvert"}); }
           if(r) text = r.data;
         }
       } catch(e){}
     }
-    if(text && !(text === lastText && Date.now() - lastAt < 2500)){ lastText = text; lastAt = Date.now(); onScan(text); }
+    if(hitOpen) text = null;
+    if(text && !(text === lastText && Date.now() - lastAt < 1500)){ lastText = text; lastAt = Date.now(); onScan(text); }
     else if(text) lastAt = Date.now();
-    tickT = setTimeout(tick, 150);
+    tickT = setTimeout(tick, detector ? 60 : 30);
   };
   tick();
 }
 function stopCam(){ clearTimeout(tickT); if(stream){ stream.getTracks().forEach(t => t.stop()); stream = null; } $("video").srcObject = null; }
-function closeScanner(){ stopCam(); $("scanner").className = ""; mode = ""; }
+function closeScanner(){ if(hitOpen) closeHit(); stopCam(); $("scanner").className = ""; mode = ""; }
 function beep(ok){
   try { navigator.vibrate && navigator.vibrate(ok ? 80 : [60, 60, 60]); } catch(e){}
   try {
@@ -443,20 +460,36 @@ function onScan(text){
   }
   if(p.sync){ beep(false); $("scanTip").textContent = "Đây là mã kết nối, không phải tem dụng cụ."; return; }
   if(p.error){ beep(false); $("scanTip").textContent = p.error; return; }
-  addToCart(p.item, p.fromTag);
+  showHit(p.item, p.fromTag);
 }
-function addToCart(it, fromTag){
-  if(cart.some(c => c.it.id === it.id)){ beep(false); $("scanTip").textContent = label(it) + " đã có trong danh sách."; return; }
+function makeEntry(it, fromTag){
   const s = status(it), loans = openLoans().filter(r => r.i === it.id);
   const c = {it, s, loans, fromTag, block: ""};
-  if(mode === "muon"){
-    if(s.st === "bad") c.block = "Quá hạn thí nghiệm – KHÔNG cho mượn";
-  } else {
-    if(!loans.length) c.block = "Không có trong danh sách đang mượn";
-  }
-  cart.unshift(c); beep(!c.block);
-  $("scanTip").textContent = (c.block ? "⚠ " : "✓ ") + label(it) + (c.block ? ": " + c.block : ". Quét tiếp dụng cụ khác hoặc bấm Xong.");
-  drawCart();
+  if(cart.some(x => x.it.id === it.id)) c.block = "Đã có trong danh sách";
+  else if(mode === "muon"){ if(s.st === "bad") c.block = "Quá hạn thí nghiệm – KHÔNG cho mượn"; }
+  else if(!loans.length) c.block = "Không có trong danh sách đang mượn";
+  return c;
+}
+// Quét được tem: hiện dụng cụ, bấm Thêm (hoặc Bỏ qua) rồi tự quét tiếp
+function showHit(it, fromTag){
+  const c = makeEntry(it, fromTag);
+  hitOpen = c; beep(!c.block);
+  const h = $("hit"); h.className = c.block ? "bad" : "";
+  h.innerHTML = cartRow(c, 0, false) + (c.block
+    ? `<div class="row"><button type="button" class="btn" data-hit="skip">Quét tiếp</button></div>`
+    : `<div class="row"><button type="button" class="btn" data-hit="skip">Bỏ qua</button><button type="button" class="btn ${mode === "tra" ? "ret" : "pri"}" data-hit="add">＋ Thêm</button></div>`);
+  $("scanTip").textContent = "";
+}
+function closeHit(){ hitOpen = null; $("hit").className = "hide"; $("scanTip").textContent = cart.length ? `Đã thêm ${cart.length}. Quét tiếp dụng cụ khác, hoặc bấm nút xanh bên dưới.` : "Đưa tem QR trên dụng cụ vào khung"; lastText = ""; }
+$("hit").onclick = e => {
+  const b = e.target.closest("[data-hit]"); if(!b || !hitOpen) return;
+  if(b.dataset.hit === "add" && !hitOpen.block){ cart.unshift(hitOpen); drawCart(); toast("✓ Đã thêm " + label(hitOpen.it)); }
+  closeHit();
+};
+function addToCart(it, fromTag){
+  const c = makeEntry(it, fromTag);
+  if(c.block){ beep(false); $("scanTip").textContent = "⚠ " + label(it) + ": " + c.block; return; }
+  cart.unshift(c); beep(true); $("scanTip").textContent = "✓ Đã thêm " + label(it); drawCart();
 }
 function cartRow(c, k, removable){
   let note = "";
@@ -470,9 +503,9 @@ function cartRow(c, k, removable){
 }
 function drawCart(){
   const ok = cart.filter(c => !c.block).length;
-  $("cart").innerHTML = cart.length ? cart.map((c, k) => cartRow(c, k, true)).join("") : (mode === "conn" ? "" : `<p class="muted" style="margin:6px 0">Quét lần lượt từng dụng cụ. Quét xong tất cả thì bấm <b>Xong</b>.</p>`);
+  $("cart").innerHTML = cart.length ? `<p class="muted" style="margin:4px 0 0;font-size:14px">Danh sách ${mode === "tra" ? "trả" : "mượn"} (${cart.length}):</p>` + cart.map((c, k) => cartRow(c, k, true)).join("") : (mode === "conn" ? "" : `<p class="muted" style="margin:6px 0">Quét tem từng dụng cụ, bấm <b>＋ Thêm</b>. Thêm đủ rồi bấm nút bên dưới để ${mode === "tra" ? "trả" : "mượn"}.</p>`);
   $("btnCartOk").disabled = !ok;
-  $("btnCartOk").textContent = ok ? (mode === "muon" ? `Xong – mượn ${ok} dụng cụ` : `Xong – trả ${ok} dụng cụ`) : "Xong";
+  $("btnCartOk").textContent = ok ? (mode === "muon" ? `Chuyển sang mượn (${ok}) ›` : `Chuyển sang trả (${ok}) ›`) : (mode === "tra" ? "Chưa có dụng cụ để trả" : "Chưa có dụng cụ để mượn");
   document.querySelector("#scanner .sbar").classList.toggle("hide", mode === "conn");
 }
 $("cart").onclick = e => { const b = e.target.closest("[data-rm]"); if(b){ cart.splice(+b.dataset.rm, 1); drawCart(); } };
@@ -482,7 +515,7 @@ $("btnManual").onclick = manual;
 $("manualCode").addEventListener("keydown", e => { if(e.key === "Enter") manual(); });
 $("btnMuon").onclick = () => openScanner("muon");
 $("btnTra").onclick = () => openScanner("tra");
-$("btnCartOk").onclick = () => { const list = cart.filter(c => !c.block); if(!list.length) return; stopCam(); confirmDlg(mode, list); };
+$("btnCartOk").onclick = () => { if(hitOpen) closeHit(); const list = cart.filter(c => !c.block); if(!list.length) return; stopCam(); confirmDlg(mode, list); };
 
 /* ============ Xác nhận mượn / trả ============ */
 let dlgCtx = null;
@@ -501,16 +534,19 @@ function confirmDlg(kind, list){
   $("dlgForm").innerHTML = kind === "muon"
     ? `<label class="f"><span>Người mượn</span><input id="dName" list="people" value="${esc(me.n)}" placeholder="Họ và tên"></label>
        <label class="f"><span>Tổ / đơn vị</span><input id="dUnit" value="${esc(me.dv)}"></label>
-       <label class="f"><span>Mượn để làm gì (không bắt buộc)</span><input id="dNote" placeholder="VD: Cắt điện tuyến 471 Lai Vung"></label>`
+       <label class="f"><span>Mượn để làm gì (không bắt buộc)</span><input id="dNote" placeholder="VD: Cắt điện tuyến 471 Lai Vung"></label>
+       <div class="f" style="margin:10px 0"><span style="display:flex;align-items:center;font-size:14px;font-weight:600;margin-bottom:4px"><span style="flex:1">Người mượn ký tên</span><button type="button" class="btn sm" id="sigClear">Ký lại</button></span>
+       <div class="sigbox" id="sigBox"><canvas id="sigPad"></canvas><div class="ph" id="sigPh">Ký tên vào đây bằng ngón tay</div></div></div>`
     : `<label class="f"><span>Người trả</span><input id="dName" list="people" value="${esc(me.n)}" placeholder="Họ và tên"></label>
        <label class="f"><span>Tình trạng khi trả</span><select id="dCond"><option>Bình thường</option><option>Bẩn, cần vệ sinh</option><option>Hư hỏng</option></select></label>
        <label class="f"><span>Ghi chú (không bắt buộc)</span><input id="dNote"></label>`;
   $("dlgOk").className = "btn " + (kind === "muon" ? "pri" : "ret");
   $("dlgOk").textContent = kind === "muon" ? "Xác nhận mượn" : "Xác nhận trả";
   $("dlg").classList.add("on");
+  if(kind === "muon") sigInit();
   setTimeout(() => { const n = $("dName"); if(!n.value) n.focus(); }, 50);
 }
-$("dlgCancel").onclick = () => { $("dlg").classList.remove("on"); if($("scanner").classList.contains("on")) startCam(); dlgCtx = null; };
+$("dlgCancel").onclick = () => { $("dlg").classList.remove("on"); if($("scanner").classList.contains("on")){ startCam(); closeHit(); } dlgCtx = null; };
 $("dlgOk").onclick = () => {
   if(!dlgCtx) return;
   const n = $("dName").value.trim();
@@ -519,11 +555,17 @@ $("dlgOk").onclick = () => {
   const now = Date.now(); let cnt = 0;
   if(dlgCtx.kind === "muon"){
     const dv = $("dUnit").value.trim();
+    const sg = sigEncode();
+    if(!sg){ $("sigBox").classList.add("bad"); $("sigBox").scrollIntoView({block: "center"}); toast("Người mượn ký tên trước khi xác nhận."); return; }
+    let first = "";
     if(!me.n){ me = {n, dv}; ls.set(K.me, me); $("meName").value = n; $("meUnit").value = dv; }
     for(const c of dlgCtx.list){
       // Dụng cụ còn ghi đang mượn (quên bấm trả): khép lại, coi như chuyển cho người mới
       for(const old of openLoans().filter(r => r.i === c.it.id)){ const {id, ...r} = old; putRec(id, {...r, r: now, rn: n, rg: "Chuyển cho " + n + " (lượt trước chưa bấm trả)"}); }
-      putRec(newId(), {k: "mt", d: 1, x: 1, i: c.it.id, c: c.it.code || "", y: c.it.type || "", nm: c.it.name && c.it.name !== c.it.type ? c.it.name : "", n, dv, b: now, g: note, by: devId});
+      const rid = newId() + cnt;
+      // Chữ ký lưu một lần ở lượt đầu, các dụng cụ khác cùng phiếu trỏ tới đó
+      putRec(rid, {k: "mt", d: 1, x: 1, i: c.it.id, c: c.it.code || "", y: c.it.type || "", nm: c.it.name && c.it.name !== c.it.type ? c.it.name : "", n, dv, b: now, g: note, by: devId, ...(first ? {sr: first} : {s: sg})});
+      if(!first) first = rid;
       cnt++;
     }
     toast(`✓ Đã ghi ${n} mượn ${cnt} dụng cụ`);
@@ -537,6 +579,56 @@ $("dlgOk").onclick = () => {
   $("dlg").classList.remove("on"); dlgCtx = null; closeScanner(); go("vHome");
   renderAll(); soon();
 };
+
+/* ============ Chữ ký ============
+   Lưu dạng nét vẽ gọn (mỗi điểm 2 byte, base64) thay vì ảnh: vài trăm ký tự mỗi chữ ký. */
+let sigStrokes = [];
+function sigInit(){
+  const cv = $("sigPad"), box = $("sigBox"); sigStrokes = [];
+  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr); ctx.lineWidth = 2.6; ctx.lineCap = ctx.lineJoin = "round"; ctx.strokeStyle = "#0b2a6b";
+  let cur = null;
+  const pt = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height, e.clientX - b.left, e.clientY - b.top]; };
+  cv.onpointerdown = e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); const p = pt(e); cur = [p]; sigStrokes.push(cur); ctx.beginPath(); ctx.moveTo(p[2], p[3]); ctx.lineTo(p[2] + .1, p[3] + .1); ctx.stroke(); $("sigPh").hidden = true; box.classList.remove("bad"); };
+  cv.onpointermove = e => { if(!cur) return; e.preventDefault(); const p = pt(e), q = cur[cur.length - 1]; ctx.beginPath(); ctx.moveTo(q[2], q[3]); ctx.lineTo(p[2], p[3]); ctx.stroke(); cur.push(p); };
+  cv.onpointerup = cv.onpointercancel = () => { cur = null; };
+  $("sigPh").hidden = false;
+  $("sigClear").onclick = () => { sigStrokes = []; ctx.clearRect(0, 0, cv.width, cv.height); $("sigPh").hidden = false; };
+}
+function sigEncode(){
+  const pts = sigStrokes.reduce((n, s) => n + s.length, 0);
+  if(!sigStrokes.length || pts < 4) return "";
+  const out = [];
+  for(const s of sigStrokes){
+    let lx = -9, ly = -9;
+    for(const [x, y] of s){
+      const X = Math.max(0, Math.min(254, Math.round(x * 254))), Y = Math.max(0, Math.min(255, Math.round(y * 255)));
+      if(Math.abs(X - lx) + Math.abs(Y - ly) < 2) continue;
+      out.push(X, Y); lx = X; ly = Y;
+    }
+    out.push(255, 0);
+  }
+  let bin = ""; out.forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin);
+}
+function sigSvg(code){
+  if(!code) return "";
+  let bytes; try { bytes = atob(code); } catch(e){ return ""; }
+  const lines = []; let cur = [];
+  for(let i = 0; i + 1 < bytes.length; i += 2){
+    const x = bytes.charCodeAt(i), y = bytes.charCodeAt(i + 1);
+    if(x === 255){ if(cur.length) lines.push(cur); cur = []; continue; }
+    cur.push(x + "," + (y * 100 / 255).toFixed(1));
+  }
+  if(cur.length) lines.push(cur);
+  return `<svg class="sig" viewBox="-4 -4 263 108" preserveAspectRatio="xMidYMid meet" aria-label="Chữ ký">${lines.map(l => `<polyline points="${l.length === 1 ? l[0] + " " + l[0] : l.join(" ")}"/>`).join("")}</svg>`;
+}
+function sigOf(r){
+  if(r.s) return r.s;
+  if(r.sr){ const f = records().find(x => x.id === r.sr); return f ? f.s || "" : ""; }
+  return "";
+}
 
 /* ============ Hiển thị ============ */
 function loanRow(r, btn){
@@ -574,7 +666,7 @@ function renderHist(){
   const R = histRows();
   $("histCount").textContent = R.length + " lượt";
   $("histBody").innerHTML = R.length ? R.map(r => `<tr><td><b>${esc((r.y || "Dụng cụ") + (r.c ? " – " + r.c : ""))}</b><br>
-      <span class="muted">Mượn: ${esc(r.n)}${r.dv ? " (" + esc(r.dv) + ")" : ""} · ${esc(fmtT(r.b))}${r.g ? " · " + esc(r.g) : ""}</span>
+      <span class="muted">Mượn: ${esc(r.n)}${r.dv ? " (" + esc(r.dv) + ")" : ""} · ${esc(fmtT(r.b))}${r.g ? " · " + esc(r.g) : ""}</span>${sigOf(r) ? sigSvg(sigOf(r)) : ""}
       ${r.r ? `<br><span class="muted">Trả: ${esc(r.rn || "")} · ${esc(fmtT(r.r))}${r.rc ? " · <b style=\"color:var(--bad)\">" + esc(r.rc) + "</b>" : ""}${r.rg ? " · " + esc(r.rg) : ""}</span>` : ""}</td>
       <td>${r.r ? `<span class="badge b-ok">Đã trả</span><br><small class="muted">${esc(dur(r.r - r.b))}</small>` : `<span class="badge b-loan">Đang mượn</span>`}</td></tr>`).join("")
     : `<tr><td class="empty" colspan="2">Chưa có lượt mượn trả nào.</td></tr>`;
@@ -585,8 +677,8 @@ $("histSearch").oninput = renderHist;
 $("histRange").onchange = renderHist;
 $("btnCsv").onclick = () => {
   const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const head = ["Loại", "Mã số", "Tên", "Người mượn", "Tổ / đơn vị", "Thời gian mượn", "Mượn để", "Người trả", "Thời gian trả", "Tình trạng khi trả", "Ghi chú trả"];
-  const lines = histRows().map(r => [r.y, r.c, r.nm, r.n, r.dv, fmtT(r.b), r.g, r.rn, r.r ? fmtT(r.r) : "Đang mượn", r.r ? (r.rc || "Bình thường") : "", r.rg].map(q).join(","));
+  const head = ["Loại", "Mã số", "Tên", "Người mượn", "Tổ / đơn vị", "Thời gian mượn", "Mượn để", "Người trả", "Thời gian trả", "Tình trạng khi trả", "Ghi chú trả", "Đã ký"];
+  const lines = histRows().map(r => [r.y, r.c, r.nm, r.n, r.dv, fmtT(r.b), r.g, r.rn, r.r ? fmtT(r.r) : "Đang mượn", r.r ? (r.rc || "Bình thường") : "", r.rg, sigOf(r) ? "Có" : ""].map(q).join(","));
   const blob = new Blob(["﻿" + [head.map(q).join(","), ...lines].join("\r\n")], {type: "text/csv"});
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "lich-su-muon-tra-dcat-" + fmtD(new Date()).replace(/\//g, "-") + ".csv";
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
