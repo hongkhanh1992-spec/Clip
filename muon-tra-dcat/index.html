@@ -89,12 +89,18 @@ label.f span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
 #scanner .top{color:#fff;padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px}
 #scanner .top b{flex:1;font-size:18px}
 #scanner.muon .top{background:#0f7a5a}#scanner.tra .top{background:#1f5fbf}
-.vwrap{position:relative;flex:1 1 auto;min-height:200px;overflow:hidden}
+.vwrap{position:relative;flex:0 0 auto;height:min(34vh,280px);overflow:hidden}
+#scanner .cart{flex:1 1 auto;max-height:none}
+.other{padding:8px 16px;background:var(--card);border-top:1px solid var(--line)}
+.other summary{font-weight:700;cursor:pointer;color:var(--accent);padding:4px 0}
+.other .sug{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.other .sug button{border:1px solid var(--line);background:var(--soft);color:var(--text);border-radius:999px;padding:6px 10px;font:inherit;font-size:13.5px;cursor:pointer;text-align:left}
+.other .row input[type=number]{flex:0 0 76px}
 .vwrap video{width:100%;height:100%;object-fit:cover;display:block}
-.frame{position:absolute;left:50%;top:50%;width:min(64vw,300px);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid rgba(255,255,255,.9);border-radius:18px;box-shadow:0 0 0 9999px rgba(0,0,0,.35)}
+.frame{position:absolute;left:50%;top:50%;width:min(52vw,200px);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid rgba(255,255,255,.9);border-radius:18px;box-shadow:0 0 0 9999px rgba(0,0,0,.35)}
 .flash{position:absolute;inset:0;background:rgba(255,255,255,.55);opacity:0;transition:opacity .25s;pointer-events:none}
 .flash.go{opacity:1;transition:none}
-#hit{position:absolute;left:12px;right:12px;bottom:12px;background:var(--card);color:var(--text);border-radius:16px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+#hit{position:absolute;left:8px;right:8px;bottom:8px;background:var(--card);color:var(--text);border-radius:16px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
 #hit .tool{border:0;padding:0 0 10px}
 #hit .row button{flex:1 1 0;min-height:52px;font-size:17px}
 #hit.bad{outline:3px solid var(--bad)}
@@ -242,6 +248,11 @@ label.f span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
   <div class="top"><b id="scanTitle">Mượn DCAT</b><button type="button" class="chip" id="btnScanClose">Đóng</button></div>
   <div class="vwrap"><video id="video" playsinline muted></video><div class="frame"></div><div class="flash" id="flash"></div><div id="scanTip">Đưa tem QR trên dụng cụ vào khung</div><div id="hit" class="hide"></div></div>
   <div class="manual"><input id="manualCode" placeholder="Hoặc gõ mã số dụng cụ (VD: GT-1-LV-0105)"><button type="button" class="btn sm" id="btnManual">Thêm</button></div>
+  <details class="other" id="otherBox"><summary>＋ Dụng cụ khác không có tem (biển báo, máng che…)</summary>
+    <div id="otherMuon"><div class="sug" id="otherSug"></div>
+      <div class="row"><input id="otherName" placeholder="Tên dụng cụ (gõ tay hoặc bấm gợi ý)"><input id="otherQty" type="number" min="1" max="99" value="1" aria-label="Số lượng"><button type="button" class="btn sm pri" id="btnOther">Thêm</button></div></div>
+    <div id="otherTra"></div>
+  </details>
   <div class="cart" id="cart"></div>
   <div class="sbar"><button type="button" class="btn pri" id="btnCartOk" disabled>Xong</button></div>
 </div>
@@ -422,6 +433,10 @@ function parse(text){
   return {error: "Không tìm thấy dụng cụ \"" + text.slice(0, 40) + "\" trong sổ."};
 }
 const label = it => (it.type || it.name || "Dụng cụ") + (it.code ? " – " + it.code : "");
+// Tên một lượt mượn; dụng cụ khác (không tem) có số lượng sl
+const recLabel = r => (r.y || "Dụng cụ") + (r.c ? " – " + r.c : "") + (r.sl > 1 ? " × " + r.sl : "");
+// Dụng cụ khác không có tem QR: gõ tay hoặc chọn gợi ý
+const OTHER_SUGGEST = ["Biển \"Đã nối đất\"", "Biển \"Cấm đóng điện! Có người đang làm việc\"", "Biển \"Chú ý! Phía trên có điện\"", "Máng che cách điện hạ thế"];
 const sub = it => [it.name && it.name !== it.type ? it.name : "", it.volt, it.owner].filter(Boolean).join(" · ");
 
 /* ============ Quét camera ============ */
@@ -434,6 +449,7 @@ async function openScanner(m){
   $("scanTitle").textContent = m === "muon" ? "Mượn DCAT" : m === "tra" ? "Trả DCAT" : "Quét mã QR kết nối";
   $("btnCartOk").className = "btn " + (m === "tra" ? "ret" : "pri");
   document.querySelector("#scanner .manual").classList.toggle("hide", m === "conn");
+  otherUi(m);
   drawCart(); startCam();
 }
 // Camera quét: một vòng đọc duy nhất (camGen), tự giãn nhịp theo tốc độ máy để không đứng màn hình,
@@ -561,11 +577,12 @@ function addToCart(it, fromTag){
 function cartRow(c, k, removable){
   let note = "";
   if(c.block) note = `<span class="badge b-bad">${esc(c.block)}</span>`;
+  else if(c.other && mode === "muon") note = `<span class="badge b-loan">Dụng cụ khác · số lượng ${c.qty}</span>`;
   else if(mode === "muon"){
     note = `<span class="badge ${c.s.st === "warn" ? "b-warn" : c.s.st === "ok" ? "b-ok" : "b-warn"}">${esc(c.s.txt)}</span>`;
   } else note = `<span class="badge b-loan">${esc(c.loans[0].n)} mượn ${esc(fmtT(c.loans[0].b))} · ${esc(dur(Date.now() - c.loans[0].b))}</span>`;
   if(c.fromTag && !c.block) note += ` <span class="badge b-warn">Chưa có trong sổ, theo thông tin trên tem</span>`;
-  return `<div class="tool${c.block ? " blocked" : ""}"><div class="t"><b>${esc(label(c.it))}</b>${sub(c.it) ? `<small>${esc(sub(c.it))}</small>` : ""}<div>${note}</div></div>${removable ? `<button type="button" class="x" data-rm="${k}" aria-label="Bỏ">×</button>` : ""}</div>`;
+  return `<div class="tool${c.block ? " blocked" : ""}"><div class="t"><b>${esc(label(c.it))}${c.qty > 1 ? " × " + c.qty : ""}</b>${sub(c.it) ? `<small>${esc(sub(c.it))}</small>` : ""}<div>${note}</div></div>${removable ? `<button type="button" class="x" data-rm="${k}" aria-label="Bỏ">×</button>` : ""}</div>`;
 }
 function drawCart(){
   const ok = cart.filter(c => !c.block).length;
@@ -582,6 +599,34 @@ $("manualCode").addEventListener("keydown", e => { if(e.key === "Enter") manual(
 $("btnMuon").onclick = () => openScanner("muon");
 $("btnTra").onclick = () => openScanner("tra");
 $("btnCartOk").onclick = () => { if(hitOpen) closeHit(); const list = cart.filter(c => !c.block); if(!list.length) return; stopCam(); confirmDlg(mode, list); };
+
+/* ============ Dụng cụ khác (không có tem) ============ */
+function otherUi(m){
+  const box = $("otherBox"); box.classList.toggle("hide", m === "conn"); box.open = false;
+  $("otherMuon").classList.toggle("hide", m !== "muon");
+  $("otherSug").innerHTML = OTHER_SUGGEST.map(t => `<button type="button" data-sug="${esc(t)}">${esc(t)}</button>`).join("");
+  if(m === "tra"){
+    // Không có tem để quét: chọn trong danh sách đang mượn
+    const L = openLoans().filter(r => r.o);
+    $("otherTra").innerHTML = L.length ? L.map(r => `<div class="tool"><div class="t"><b>${esc(recLabel(r))}</b><small>${esc(r.n + " mượn " + fmtT(r.b))}</small></div><button type="button" class="btn sm ret" data-oret="${esc(r.id)}">Thêm</button></div>`).join("")
+      : `<p class="muted" style="margin:4px 0">Không có dụng cụ khác nào đang mượn.</p>`;
+  } else $("otherTra").innerHTML = "";
+}
+$("otherSug").onclick = e => { const b = e.target.closest("[data-sug]"); if(b){ $("otherName").value = b.dataset.sug; $("otherQty").focus(); $("otherQty").select(); } };
+$("btnOther").onclick = () => {
+  const name = $("otherName").value.trim(), qty = Math.max(1, Math.min(99, parseInt($("otherQty").value, 10) || 1));
+  if(!name){ $("otherName").focus(); toast("Gõ tên dụng cụ hoặc bấm một gợi ý."); return; }
+  // Mỗi lần thêm là một mục riêng (không có tem nên không chặn người khác mượn cùng loại)
+  cart.unshift({it: {id: "o-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type: name, name, code: ""}, s: {st: "ok", txt: ""}, loans: [], other: true, qty, block: ""});
+  $("otherName").value = ""; $("otherQty").value = 1; drawCart(); beep(true); toast("✓ Đã thêm " + name + (qty > 1 ? " × " + qty : ""));
+};
+$("otherTra").onclick = e => {
+  const b = e.target.closest("[data-oret]"); if(!b) return;
+  const r = openLoans().find(x => x.id === b.dataset.oret); if(!r) return;
+  if(cart.some(c => c.it.id === r.i)){ toast("Đã có trong danh sách."); return; }
+  cart.unshift({it: {id: r.i, type: r.y, name: r.y, code: ""}, s: {st: "ok", txt: ""}, loans: [r], other: true, qty: r.sl || 1, block: ""});
+  b.disabled = true; b.textContent = "Đã thêm"; drawCart(); beep(true);
+};
 
 /* ============ Xác nhận mượn / trả ============ */
 let dlgCtx = null;
@@ -630,7 +675,7 @@ $("dlgOk").onclick = () => {
     for(const c of dlgCtx.list){
       const rid = newId() + cnt;
       // Chữ ký lưu một lần ở lượt đầu, các dụng cụ khác cùng phiếu trỏ tới đó
-      putRec(rid, {k: "mt", d: 1, x: 1, i: c.it.id, c: c.it.code || "", y: c.it.type || "", nm: c.it.name && c.it.name !== c.it.type ? c.it.name : "", n, dv, b: now, g: note, by: devId, a: 1, ...(first ? {sr: first} : {s: sg})});
+      putRec(rid, {k: "mt", d: 1, x: 1, i: c.it.id, c: c.it.code || "", y: c.it.type || "", nm: c.it.name && c.it.name !== c.it.type ? c.it.name : "", ...(c.other ? {o: 1, sl: c.qty} : {}), n, dv, b: now, g: note, by: devId, a: 1, ...(first ? {sr: first} : {s: sg})});
       if(!first) first = rid;
       cnt++;
     }
@@ -718,7 +763,7 @@ function sigOf(r){
 /* ============ Hiển thị ============ */
 function loanRow(r, btn){
   const late = Date.now() - r.b > 86400000;
-  return `<div class="tool"><div class="t"><b>${esc((r.y || "Dụng cụ") + (r.c ? " – " + r.c : ""))}</b><small>${esc([r.nm, "mượn lúc " + fmtT(r.b), r.g].filter(Boolean).join(" · "))}</small>
+  return `<div class="tool"><div class="t"><b>${esc(recLabel(r))}</b><small>${esc([r.nm, "mượn lúc " + fmtT(r.b), r.g].filter(Boolean).join(" · "))}</small>
     <span class="badge ${late ? "b-warn" : "b-loan"}">${late ? "Đã mượn " : ""}${esc(dur(Date.now() - r.b))}</span></div>${btn ? `<button type="button" class="btn sm ret" data-ret="${esc(r.id)}">Trả</button>` : ""}</div>`;
 }
 function renderLoans(){
@@ -730,10 +775,10 @@ function renderLoans(){
     : `<p class="empty">${q ? "Không tìm thấy." : "Không có dụng cụ nào đang cho mượn."}</p>`;
   const A = apprRecs().filter(r => !q || [r.n, r.dv, r.c, r.y, r.nm, r.g].join(" ").toLowerCase().includes(q));
   $("apprCard").classList.toggle("hide", !A.length);
-  $("apprList").innerHTML = A.map(r => `<div class="tool"><div class="t"><b>${esc((r.y || "Dụng cụ") + (r.c ? " – " + r.c : ""))}</b><small>${esc([r.nm, r.n + (r.dv ? " (" + r.dv + ")" : ""), "xin mượn lúc " + fmtT(r.b), r.g].filter(Boolean).join(" · "))}</small><span class="badge b-warn">Chờ Quản trị viên duyệt</span></div></div>`).join("");
+  $("apprList").innerHTML = A.map(r => `<div class="tool"><div class="t"><b>${esc(recLabel(r))}</b><small>${esc([r.nm, r.n + (r.dv ? " (" + r.dv + ")" : ""), "xin mượn lúc " + fmtT(r.b), r.g].filter(Boolean).join(" · "))}</small><span class="badge b-warn">Chờ Quản trị viên duyệt</span></div></div>`).join("");
   const W = waitRecs().filter(r => !q || [r.n, r.rn, r.dv, r.c, r.y, r.nm].join(" ").toLowerCase().includes(q));
   $("waitCard").classList.toggle("hide", !W.length);
-  $("waitList").innerHTML = W.map(r => `<div class="tool"><div class="t"><b>${esc((r.y || "Dụng cụ") + (r.c ? " – " + r.c : ""))}</b><small>${esc([r.nm, "Mượn: " + r.n, "Trả: " + (r.rn || "") + " lúc " + fmtT(r.r), r.rc].filter(Boolean).join(" · "))}</small><span class="badge b-warn">Chờ NV Quản lý xác nhận</span></div></div>`).join("");
+  $("waitList").innerHTML = W.map(r => `<div class="tool"><div class="t"><b>${esc(recLabel(r))}</b><small>${esc([r.nm, "Mượn: " + r.n, "Trả: " + (r.rn || "") + " lúc " + fmtT(r.r), r.rc].filter(Boolean).join(" · "))}</small><span class="badge b-warn">Chờ NV Quản lý xác nhận</span></div></div>`).join("");
 }
 function renderHome(){
   const L = openLoans(), t0 = new Date(); t0.setHours(0, 0, 0, 0);
@@ -747,8 +792,8 @@ function renderHome(){
   const day = 86400000 * 2, myDen = records().filter(r => isMe(r) && isDenied(r) && Date.now() - r.mx < day);
   $("myLoans").innerHTML = !me.n ? `<p class="muted" style="margin:0">Nhập tên của bạn ở mục <b>Cài đặt</b> để xem dụng cụ bạn đang mượn.</p>`
     : (mine.length || myAp.length || myDen.length) ? mine.map(r => loanRow(r, true)).join("")
-      + myAp.map(r => `<div class="tool"><div class="t"><b>${esc((r.y || "Dụng cụ") + (r.c ? " – " + r.c : ""))}</b><small>xin mượn lúc ${esc(fmtT(r.b))}</small><span class="badge b-warn">Chờ Quản trị viên duyệt</span></div></div>`).join("")
-      + myDen.map(r => `<div class="tool"><div class="t"><b>${esc((r.y || "Dụng cụ") + (r.c ? " – " + r.c : ""))}</b><small>xin mượn lúc ${esc(fmtT(r.b))}</small><span class="badge b-bad">Không được duyệt${apName(r) ? " (" + esc(apName(r)) + ")" : ""}</span></div></div>`).join("")
+      + myAp.map(r => `<div class="tool"><div class="t"><b>${esc(recLabel(r))}</b><small>xin mượn lúc ${esc(fmtT(r.b))}</small><span class="badge b-warn">Chờ Quản trị viên duyệt</span></div></div>`).join("")
+      + myDen.map(r => `<div class="tool"><div class="t"><b>${esc(recLabel(r))}</b><small>xin mượn lúc ${esc(fmtT(r.b))}</small><span class="badge b-bad">Không được duyệt${apName(r) ? " (" + esc(apName(r)) + ")" : ""}</span></div></div>`).join("")
     : `<p class="muted" style="margin:0">${esc(me.n)} không mượn dụng cụ nào.</p>`;
   $("needConn").classList.toggle("hide", !!(sync && sync.url));
   $("hdrSub").textContent = me.n ? "👤 " + me.n + (me.dv ? " · " + me.dv : "") : (data.items.length ? data.items.length + " dụng cụ trong sổ" : "Dụng cụ an toàn điện");
@@ -768,7 +813,7 @@ function step(title, name, t, sig, extra){
 function renderHist(){
   const R = histRows();
   $("histCount").textContent = R.length + " lượt";
-  $("histBody").innerHTML = R.length ? R.map(r => `<tr><td colspan="2"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><b>${esc((r.y || "Dụng cụ") + (r.c ? " – " + r.c : ""))}</b>${r.g ? `<br><span class="muted">Mượn để: ${esc(r.g)}</span>` : ""}</div>
+  $("histBody").innerHTML = R.length ? R.map(r => `<tr><td colspan="2"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><b>${esc(recLabel(r))}</b>${r.g ? `<br><span class="muted">Mượn để: ${esc(r.g)}</span>` : ""}</div>
       <div style="text-align:right">${isDenied(r) ? `<span class="badge b-bad">Không được duyệt</span>` : isAppr(r) ? `<span class="badge b-warn">Chờ duyệt mượn</span>` : isWait(r) ? `<span class="badge b-warn">Chờ xác nhận trả</span>` : r.r ? `<span class="badge b-ok">Đã trả</span><br><small class="muted">${esc(dur(r.r - r.b))}</small>` : `<span class="badge b-loan">Đang mượn</span>`}</div></div>
       <div class="steps">
         ${step("Người mượn", r.n + (r.dv ? " (" + r.dv + ")" : ""), r.b, sigBy(r, "s"))}
@@ -784,8 +829,8 @@ $("histSearch").oninput = renderHist;
 $("histRange").onchange = renderHist;
 $("btnCsv").onclick = () => {
   const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const head = ["Loại", "Mã số", "Tên", "Người mượn", "Tổ / đơn vị", "Thời gian mượn", "Mượn để", "Người trả", "Thời gian trả", "Tình trạng khi trả", "Ghi chú trả", "Người mượn đã ký", "Người trả đã ký", "Trạng thái", "NV Quản lý xác nhận", "Lúc xác nhận", "Quản trị viên duyệt mượn", "Quản trị viên đã ký"];
-  const lines = histRows().map(r => [r.y, r.c, r.nm, r.n, r.dv, fmtT(r.b), r.g, r.rn, r.r ? fmtT(r.r) : "Đang mượn", r.r ? (r.rc || "Bình thường") : "", r.rg, sigOf(r) ? "Có" : "", rsigOf(r) ? "Có" : "", isDenied(r) ? "Không được duyệt" : isAppr(r) ? "Chờ duyệt mượn" : !r.r ? "Đang mượn" : isWait(r) ? "Chờ xác nhận" : "Đã trả", r.qn || "", qAt(r) ? fmtT(qAt(r)) : "", apName(r), apSig(r) ? "Có" : ""].map(q).join(","));
+  const head = ["Loại", "Số lượng", "Mã số", "Tên", "Người mượn", "Tổ / đơn vị", "Thời gian mượn", "Mượn để", "Người trả", "Thời gian trả", "Tình trạng khi trả", "Ghi chú trả", "Người mượn đã ký", "Người trả đã ký", "Trạng thái", "NV Quản lý xác nhận", "Lúc xác nhận", "Quản trị viên duyệt mượn", "Quản trị viên đã ký"];
+  const lines = histRows().map(r => [r.y, r.sl || 1, r.c, r.nm, r.n, r.dv, fmtT(r.b), r.g, r.rn, r.r ? fmtT(r.r) : "Đang mượn", r.r ? (r.rc || "Bình thường") : "", r.rg, sigOf(r) ? "Có" : "", rsigOf(r) ? "Có" : "", isDenied(r) ? "Không được duyệt" : isAppr(r) ? "Chờ duyệt mượn" : !r.r ? "Đang mượn" : isWait(r) ? "Chờ xác nhận" : "Đã trả", r.qn || "", qAt(r) ? fmtT(qAt(r)) : "", apName(r), apSig(r) ? "Có" : ""].map(q).join(","));
   const blob = new Blob(["﻿" + [head.map(q).join(","), ...lines].join("\r\n")], {type: "text/csv"});
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "lich-su-muon-tra-dcat-" + fmtD(new Date()).replace(/\//g, "-") + ".csv";
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -798,7 +843,7 @@ document.addEventListener("click", e => {
   if(!L.length) return;
   const list = L.map(r => {
     const it = data.items.find(x => x.id === r.i) || {id: r.i, type: r.y, name: r.nm || r.y, code: r.c};
-    return {it, s: status(it), loans: [r], block: ""};
+    return {it, s: status(it), loans: [r], block: "", other: !!r.o, qty: r.sl || 1};
   });
   confirmDlg("tra", list);
 });
@@ -813,7 +858,7 @@ async function connect(url, key){
   ls.set(K.sync, sync); renderAll(); go("vHome");
   toast(`✓ Đã kết nối. Sổ có ${data.items.length} dụng cụ.`);
 }
-$("btnConnScan").onclick = () => { mode = "conn"; cart = []; $("scanner").className = "on"; $("scanTitle").textContent = "Quét mã QR kết nối"; document.querySelector("#scanner .manual").classList.add("hide"); drawCart(); startCam(); };
+$("btnConnScan").onclick = () => { mode = "conn"; cart = []; $("scanner").className = "on"; otherUi("conn"); $("scanTitle").textContent = "Quét mã QR kết nối"; document.querySelector("#scanner .manual").classList.add("hide"); drawCart(); startCam(); };
 $("btnReconn").onclick = () => $("btnConnScan").click();
 $("btnConnUrl").onclick = () => connect($("connUrl").value, $("connKey").value);
 $("btnSyncNow").onclick = () => syncNow().then(() => toast(err ? "Lỗi: " + err : "✓ Đã đồng bộ"));
