@@ -2138,7 +2138,7 @@ function viewAllowed(){
   if(state.pw && state.pw.h && isUnlocked()) return true;      // người quản lý đã mở khoá
   const a = readAcct(), u = a.id && (state.users || {})[a.id];
   if(u && u.x) return false;                                      // đã bị thu hồi
-  if(!state.acc) return state.items.length > 0 || !!syncCfg.url;  // chưa bật bắt buộc đăng ký
+  if(!state.acc) return state.items.length > 0 || !!syncCfg.url || !!(a.ok && a.n);  // chưa bật bắt buộc đăng ký
   return !!(a.ok && u && (a.rem !== false || sessOk(a.id)));
 }
 // Không "ghi nhớ": chỉ đăng nhập cho lần mở app này (đóng app là phải đăng nhập lại)
@@ -2233,7 +2233,7 @@ function gateUi(){
       $("gName").value = a.n || ""; $("gUnit").value = a.dv || ""; $("gPhone").value = a.sdt || "";
       $("gRemember").checked = a.rem !== false;
       const u = a.id && (state.users || {})[a.id];
-      gateMsg(u && u.x ? "Quyền xem của máy này đã bị người quản lý thu hồi. Liên hệ người quản lý để được cấp lại." : "");
+      gateMsg(u && u.d ? "Bạn đã bị người quản lý xoá khỏi danh sách thành viên. Hãy đăng ký lại." : u && u.x ? "Quyền xem của máy này đã bị người quản lý thu hồi. Liên hệ người quản lý để được cấp lại." : "");
     }
     $("btnGateBack").classList.toggle("hide", !canQuickLogin());
     const free = !state.acc;   // chưa bật bắt buộc: đăng ký không cần quét mã
@@ -2290,7 +2290,7 @@ function joinLink(){ return appBase().replace(/[?#].*$/, "") + "#join=" + b64url
 function newAccCode(){ return Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4); }
 function accUi(){
   if(!$("accInfo")) return;
-  const on = !!state.acc, users = state.users || {}, ids = Object.keys(users).sort((x, y) => (users[y].t || 0) - (users[x].t || 0));
+  const on = !!state.acc, users = state.users || {}, ids = Object.keys(users).filter(id => !users[id].d).sort((x, y) => (users[y].t || 0) - (users[x].t || 0));
   $("accInfo").textContent = !REQUIRE_LOGIN ? "Bản này không dùng đăng ký người xem."
     : on ? "Đang bật: người mới phải nhập họ tên và quét mã QR cho phép xem. Người đã đăng ký vẫn xem được khi đổi mã mới; muốn chặn ai thì bấm Thu hồi."
     : "Đang tắt: ai mở app cũng xem được. Bật để người mới phải đăng ký và quét mã QR cho phép xem (cần đặt mật khẩu chỉnh sửa trước, và nên kết nối đồng bộ để máy khác tự nhận dữ liệu).";
@@ -2303,7 +2303,7 @@ function accUi(){
   $("accList").innerHTML = ids.map((id, k) => { const u = users[id];
     return `<tr class="${u.x ? "revoked" : ""}"><td>${k + 1}</td><td><b>${esc(u.n)}</b></td><td>${esc(u.dv || "—")}</td><td>${u.sdt ? `<a href="tel:${esc(u.sdt.replace(/\s+/g, ""))}">${esc(u.sdt)}</a>` : "—"}</td>
       <td class="muted">${u.t ? fmt(new Date(u.t)) + " " + hhmm(u.t).slice(0, 5) : ""}</td><td>${u.x ? `<span class="badge b-bad">Đã thu hồi</span>` : `<span class="badge b-ok">Được xem</span>`}</td><td class="act" style="text-align:right">${u.x
-        ? `<button type="button" data-uon="${esc(id)}">Cho xem lại</button>` : `<button type="button" class="danger" data-uoff="${esc(id)}">Thu hồi</button>`}</td></tr>`; }).join("");
+        ? `<button type="button" data-uon="${esc(id)}">Cho xem lại</button>` : `<button type="button" class="danger" data-uoff="${esc(id)}">Thu hồi</button>`} <button type="button" class="danger" data-udel="${esc(id)}" title="Xoá hẳn khỏi danh sách">Xoá</button></td></tr>`; }).join("");
 }
 function showAccQr(){
   const box = $("accQrBox"), link = joinLink();
@@ -2342,8 +2342,13 @@ $("btnAccOff").onclick = () => {
   state.acc = null; save(); accUi(); gateUi();
 };
 $("accList").onclick = e => {
-  const b = e.target.closest("button[data-uoff],button[data-uon]"); if(!b || !guardEdit()) return;
-  const id = b.dataset.uoff || b.dataset.uon, u = (state.users || {})[id]; if(!u) return;
+  const b = e.target.closest("button[data-uoff],button[data-uon],button[data-udel]"); if(!b || !guardEdit()) return;
+  const id = b.dataset.uoff || b.dataset.uon || b.dataset.udel, u = (state.users || {})[id]; if(!u) return;
+  if(b.dataset.udel){
+    if(!confirm(`Xoá ${u.n} khỏi danh sách thành viên? Máy của người này sẽ không xem được nữa (muốn xem lại phải đăng ký lại).`)) return;
+    state.users[id] = {d: 1, x: 1, t: Date.now()};   // giữ dấu xoá để đồng bộ sang máy khác
+    save(); accUi(); return;
+  }
   if(b.dataset.uoff && !confirm(`Thu hồi quyền xem của ${u.n}?`)) return;
   state.users[id] = {...u, x: b.dataset.uoff ? 1 : 0, t: Date.now()};
   if(!state.users[id].x) delete state.users[id].x;
