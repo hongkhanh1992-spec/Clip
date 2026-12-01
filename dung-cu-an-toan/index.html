@@ -235,6 +235,13 @@ body[data-tab=me] main{padding-top:0}
 body.gated nav.tabs,body.gated .chips,body.gated .seldock,body.gated #labelView{display:none!important}
 body.gated .view{display:none!important}
 body.gated #viewGate{display:block!important}
+/* Quét tem QR bằng camera điện thoại: xem thông tin một dụng cụ mà không cần đăng ký */
+body.gated.tagonly #viewGate{display:none!important}
+body.gated.tagonly #viewScan{display:block!important}
+body.tagonly #viewScan .scanbig,body.tagonly #viewScan .codebar,body.tagonly #scanMsg,body.tagonly #viewScan .cols2>section:not(#scanCard),body.tagonly #scanResult [data-chk]:not([data-chk=login]){display:none!important}
+body.tagonly #viewScan .cols2{grid-template-columns:1fr}
+[data-chk=login]{display:none}
+body.tagonly [data-chk=login]{display:inline-flex}
 .gate{max-width:560px;margin:10px auto}
 .gate .scanbig{margin-top:14px}
 .gate ol{margin:0 0 12px;padding-left:20px;color:var(--muted);font-size:15px}
@@ -1274,7 +1281,7 @@ function showCheck(parsed){
   const out = $("scanResult");
   if(parsed.join){ handleJoin(parsed.join); return; }
   if(document.body.classList.contains("gated") && parsed.sync){ handleJoin({u: parsed.sync.u, k: parsed.sync.k || "", a: ""}); return; }
-  if(document.body.classList.contains("gated")){ gateMsg(parsed.error ? "Không đọc được mã QR này." : "Đây là tem dụng cụ, không phải mã QR cho phép xem. Hãy quét mã do người quản lý đưa."); return; }
+  if(document.body.classList.contains("gated") && !document.body.classList.contains("tagonly")){ gateMsg(parsed.error ? "Không đọc được mã QR này." : "Đây là tem dụng cụ, không phải mã QR cho phép xem. Hãy quét mã do người quản lý đưa."); return; }
   lastCheck = parsed;
   if(parsed.error){ out.innerHTML = `<div class="check st-bad"><p class="verdict">Không đọc được tem</p>Mã QR này không phải tem của sổ dụng cụ hoặc bị hỏng.</div>`; return; }
   if(parsed.sync){ out.innerHTML = ""; syncFromQr(parsed.sync); return; }
@@ -1283,7 +1290,8 @@ function showCheck(parsed){
     fromTag = fromPayload(parsed.data);
     it = state.items.find(x => x.id === fromTag.id) || (fromTag.code && state.items.find(x => x.code.toLowerCase() === fromTag.code.toLowerCase()));
     if(it && it.date !== fromTag.date) note = `Tem in theo ngày thí nghiệm ${fmt(parseDate(fromTag.date))}; trong sổ đã cập nhật ${fmt(parseDate(it.date))}. Nên in lại tem.`;
-    if(!it) note = "Dụng cụ này chưa có trong sổ của máy này. Kết quả tính theo thông tin in trên tem.";
+    if(!it && document.body.classList.contains("tagonly")) note = "Thông tin đọc từ tem QR dán trên dụng cụ.";
+    else if(!it) note = "Dụng cụ này chưa có trong sổ của máy này. Kết quả tính theo thông tin in trên tem.";
   } else {
     const code = parsed.code.toLowerCase();
     it = code && state.items.find(x => x.code.toLowerCase() === code);
@@ -1297,7 +1305,7 @@ function showCheck(parsed){
     <p class="verdict">${verdict}</p>
     <p style="margin:0 0 10px">${badge(i)}</p>
     <dl class="kv">
-      <dt>Dụng cụ</dt><dd>${esc(x.type)}${x.name?` – ${esc(x.name)}`:""}</dd>
+      <dt>Dụng cụ</dt><dd>${esc(x.type)}${x.name && x.name !== x.type?` – ${esc(x.name)}`:""}</dd>
       ${x.code?`<dt>Mã số</dt><dd>${esc(x.code)}</dd>`:""}
       ${x.volt?`<dt>Cấp điện áp</dt><dd>${esc(x.volt)}</dd>`:""}
       ${x.owner?`<dt>Đơn vị</dt><dd>${esc(x.owner)}</dd>`:""}
@@ -1308,9 +1316,11 @@ function showCheck(parsed){
     <div class="row" style="margin-top:10px">
       ${it?`<button type="button" data-chk="renew" class="edit-only">Đã thí nghiệm lại</button><button type="button" data-chk="qr">Xem tem QR</button>`
           :`<button type="button" class="primary edit-only" data-chk="add">Thêm vào sổ của máy này</button>`}
+      <button type="button" data-chk="login">Đăng nhập để xem cả sổ</button>
     </div></div>`;
   out.querySelectorAll("[data-chk]").forEach(b => b.onclick = () => {
-    if(b.dataset.chk === "add"){ state.items.push(fromTag); save(); render(); showCheck(parsed); }
+    if(b.dataset.chk === "login"){ document.body.classList.remove("tagonly"); $("scanResult").innerHTML = ""; lastCheck = null; gateUi(); window.scrollTo(0, 0); }
+    else if(b.dataset.chk === "add"){ state.items.push(fromTag); save(); render(); showCheck(parsed); }
     else if(b.dataset.chk === "qr") openQr(it);
     else { if(guardEdit()) openRenew(it); }
   });
@@ -1693,6 +1703,7 @@ function checkHash(){
   }
   const src = location.hash.startsWith("#qr=") ? location.hash : /[?&]qr=/.test(location.search) ? location.search : "";
   if(src){
+    if(document.body.classList.contains("gated")) document.body.classList.add("tagonly");
     setTab("scan");
     showCheck(parseScanned(src));
   }
@@ -2252,7 +2263,8 @@ function gateUi(){
     $("gateSteps").innerHTML = free ? "<li>Nhập họ tên, đơn vị, số điện thoại của bạn.</li><li>Bấm <b>Đăng ký</b>. Tên bạn sẽ hiện ở đầu trang và trong danh sách thành viên.</li>"
       : "<li>Nhập họ tên, đơn vị, số điện thoại của bạn.</li><li>Quét <b>mã QR cho phép xem</b> do người quản lý đưa (hoặc chọn ảnh chụp mã đó). Quét xong là máy được liên kết với dữ liệu chung.</li>";
     if(canQuickLogin()) $("btnGateBack").textContent = "Đăng nhập lại: " + readAcct().n;
-  } else if(cam.parentNode === $("gateCam")){
+  } else if(cam.parentNode === $("gateCam") || document.body.classList.contains("tagonly")){
+    document.body.classList.remove("tagonly");
     $("scanResult").before(cam, bar);
     if(was){ markTab("list"); render(); }
   }
