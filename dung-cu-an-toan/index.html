@@ -70,6 +70,7 @@ main{max-width:1180px;margin:0 auto;padding:16px;padding-left:calc(16px + env(sa
 body[data-tab=list] #viewList,body[data-tab=scan] #viewScan,body[data-tab=add] #viewAdd,body[data-tab=settings] #viewSettings,body[data-tab=me] #viewMe{display:block}
 body[data-tab=settings] #tabs button[data-tab=me]{color:var(--accent)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card{scroll-margin-top:64px}
 .card h2{margin:0 0 4px;font-size:17px}
 .card > .sub{margin:0 0 12px;color:var(--muted);font-size:14px}
 .cols2{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
@@ -239,6 +240,7 @@ body.gated #viewGate{display:block!important}
 .gate ol{margin:0 0 12px;padding-left:20px;color:var(--muted);font-size:15px}
 #gateMsg:empty{display:none}
 .ulist td{font-size:14px;padding:8px 6px}
+.ulist td:nth-child(2),.ulist td:nth-child(5){white-space:nowrap}
 .ulist tr.revoked td{opacity:.55;text-decoration:line-through}
 .ulist tr.revoked td.act{text-decoration:none;opacity:1}
 .imp-sample{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:10px;text-align:left}
@@ -313,6 +315,9 @@ body.labels #labelView{display:block}
   .listcard{background:none;border:0;box-shadow:none;border-radius:0}
   thead{display:none}
   table,tbody{display:block;width:100%}
+  table.ulist{display:table!important;min-width:560px}
+  .ulist thead{display:table-header-group!important}
+  .ulist tbody{display:table-row-group!important}
   tbody tr.it{display:grid;grid-template-columns:34px 1fr auto;grid-template-areas:"sel main st" "sel owner owner" "sel dates dates" "sel act act";
     column-gap:8px;background:var(--card);border:1px solid var(--line);border-left-width:6px;border-radius:12px;margin-bottom:10px;padding:10px 12px 10px 6px;box-shadow:var(--shadow)}
   tbody tr.it td{display:block;border:0;padding:1px 0;background:none!important;font-size:15px}
@@ -550,7 +555,6 @@ body.labels #labelView{display:block}
       <div class="me-sec">
         <button type="button" class="me-row" data-go="scan"><svg class="ico"><use href="#i-scan"/></svg><span>Quét kiểm tra tem QR</span><svg class="ico chev"><use href="#i-chev"/></svg></button>
         <button type="button" class="me-row" data-go="labels"><svg class="ico"><use href="#i-qr"/></svg><span>Tạo và in tem QR</span><svg class="ico chev"><use href="#i-chev"/></svg></button>
-        <button type="button" class="me-row edit-only" data-go="excel"><svg class="ico"><use href="#i-xls"/></svg><span>Nhập dữ liệu từ Excel</span><svg class="ico chev"><use href="#i-chev"/></svg></button>
         <button type="button" class="me-row" data-go="sync"><svg class="ico"><use href="#i-sync"/></svg><span>Đồng bộ giữa các máy<br><small id="meSync"></small></span><svg class="ico chev"><use href="#i-chev"/></svg></button>
       </div>
       <div class="me-sec">
@@ -565,7 +569,9 @@ body.labels #labelView{display:block}
       <div class="me-sec">
         <div class="hd">Quản lý</div>
         <button type="button" class="me-row" data-go="pw"><svg class="ico"><use href="#i-lock"/></svg><span>Mật khẩu chỉnh sửa<br><small id="mePw"></small></span><svg class="ico chev"><use href="#i-chev"/></svg></button>
-        <button type="button" class="me-row edit-only" data-go="acc"><svg class="ico"><use href="#i-users"/></svg><span>Đăng ký người xem<br><small id="meAcc"></small></span><svg class="ico chev"><use href="#i-chev"/></svg></button>
+        <button type="button" class="me-row" data-go="acc"><svg class="ico"><use href="#i-users"/></svg><span>Thành viên đăng ký<br><small id="meAcc"></small></span><svg class="ico chev"><use href="#i-chev"/></svg></button>
+        <button type="button" class="me-row" data-go="excel"><svg class="ico"><use href="#i-xls"/></svg><span>Nhập dữ liệu từ file Excel<br><small>Xoá dữ liệu cũ, nhập dữ liệu mới</small></span><svg class="ico chev"><use href="#i-chev"/></svg></button>
+        <button type="button" class="me-row" data-do="wipe" style="color:var(--bad)"><svg class="ico" style="color:var(--bad)"><use href="#i-alert"/></svg><span>Xoá tất cả dữ liệu dụng cụ<br><small>Tự lưu file sao lưu trước khi xoá</small></span><svg class="ico chev"><use href="#i-chev"/></svg></button>
         <button type="button" class="me-row" data-go="settings"><svg class="ico"><use href="#i-gear"/></svg><span>Cài đặt khác</span><svg class="ico chev"><use href="#i-chev"/></svg></button>
       </div>
     </div>
@@ -622,19 +628,6 @@ body.labels #labelView{display:block}
           </div>
           <p class="result" id="syncStatus">Chưa kết nối. Dữ liệu chỉ lưu trên máy này.</p>
         </section>
-        <section class="card set edit-only" id="accCard">
-          <h2>Đăng ký người xem</h2>
-          <p class="sub" id="accInfo"></p>
-          <div class="row">
-            <button type="button" class="primary" id="btnAccOn">Bật: bắt buộc đăng ký để xem</button>
-            <button type="button" id="btnAccQr">Mã QR cho phép xem</button>
-            <button type="button" id="btnAccNew">Đổi mã QR mới</button>
-            <button type="button" class="danger" id="btnAccOff">Tắt bắt buộc đăng ký</button>
-          </div>
-          <div id="accQrBox" class="hide" style="max-width:280px;margin-top:10px;text-align:center"></div>
-          <h3 id="accListHead">Người đã đăng ký</h3>
-          <table class="ulist"><tbody id="accList"></tbody></table>
-        </section>
         <section class="card set" id="pwCard">
           <h2>Mật khẩu chỉnh sửa</h2>
           <p class="sub" id="pwInfo"></p>
@@ -676,6 +669,20 @@ body.labels #labelView{display:block}
         </section>
       </div>
     </div>
+    <section class="card set edit-only" id="accCard">
+          <h2>Thành viên đăng ký</h2>
+          <p class="sub" id="accInfo"></p>
+          <div class="row">
+            <button type="button" class="primary" id="btnAccOn">Bật: bắt buộc đăng ký để xem</button>
+            <button type="button" id="btnAccQr">Mã QR cho phép xem</button>
+            <button type="button" id="btnAccNew">Đổi mã QR mới</button>
+            <button type="button" class="danger" id="btnAccOff">Tắt bắt buộc đăng ký</button>
+          </div>
+          <div id="accQrBox" class="hide" style="max-width:280px;margin-top:10px;text-align:center"></div>
+          <h3 id="accListHead">Danh sách thành viên đã đăng ký</h3>
+          <div style="overflow-x:auto"><table class="ulist"><thead><tr><th>#</th><th>Họ và tên</th><th>Đơn vị / tổ</th><th>Số điện thoại</th><th>Ngày đăng ký</th><th>Trạng thái</th><th></th></tr></thead><tbody id="accList"></tbody></table></div>
+          <p class="muted hide" id="accEmpty" style="margin:8px 0 0">Chưa có ai đăng ký.</p>
+        </section>
   </section>
 </main>
 
@@ -2171,7 +2178,8 @@ function meUi(){
   $("meBad").textContent = c.bad; $("meWarn").textContent = c.warn; $("meAll").textContent = state.items.length;
   $("meSync").textContent = syncCfg.url ? (syncCfg.last ? "Đã đồng bộ lúc " + hhmm(syncCfg.last) : "Đã kết nối") : "Chưa kết nối";
   $("mePw").textContent = !(state.pw && state.pw.h) ? "Chưa đặt" : isUnlocked() ? "Đang mở khoá" : "Đang khoá (chỉ xem)";
-  $("meAcc").textContent = state.acc ? `Đang bật · ${Object.values(state.users || {}).filter(u => !u.x).length} người` : "Đang tắt";
+  const nu = Object.values(state.users || {}).filter(u => !u.x).length;
+  $("meAcc").textContent = `${nu} người đang được xem · bắt buộc đăng ký: ${state.acc ? "bật" : "tắt"}${isUnlocked() ? "" : " · cần mở khoá"}`;
 }
 $("viewMe").addEventListener("click", e => {
   const t = e.target.closest("[data-st],[data-go],[data-do],#meOut,#meLogin,#meLock,#meUnlock"); if(!t) return;
@@ -2181,6 +2189,8 @@ $("viewMe").addEventListener("click", e => {
   if(t.id === "meLogin"){ gateVoluntary = true; gateUi(); window.scrollTo(0, 0); return; }
   if(t.dataset.st !== undefined){ statFilter = t.dataset.st; $("filterStatus").value = statFilter; $("filterType").value = ""; setTab("list"); render(); return; }
   const go = t.dataset.go, d = t.dataset.do;
+  if((go === "acc" || go === "excel" || d === "wipe") && !guardEdit()) return;
+  if(d === "wipe") return $("btnWipe").click();
   if(d === "xlsx") return exportXlsxSelected();
   if(d === "json") return $("btnJson").click();
   if(d === "print"){ setTab("list"); return setTimeout(printList, 100); }
@@ -2272,10 +2282,12 @@ function accUi(){
   $("btnAccOn").classList.toggle("hide", on || !REQUIRE_LOGIN);
   for(const id of ["btnAccQr","btnAccNew","btnAccOff"]) $(id).classList.toggle("hide", !on);
   if(!on) $("accQrBox").classList.add("hide");
-  $("accListHead").classList.toggle("hide", !ids.length);
-  $("accList").innerHTML = ids.map(id => { const u = users[id];
-    return `<tr class="${u.x ? "revoked" : ""}"><td><b>${esc(u.n)}</b>${u.dv ? `<br><span class="muted">${esc(u.dv)}</span>` : ""}</td><td>${esc(u.sdt || "")}</td>
-      <td class="muted">${u.t ? fmt(new Date(u.t)) : ""}</td><td class="act" style="text-align:right">${u.x
+  $("accListHead").classList.remove("hide");
+  $("accList").closest("table").classList.toggle("hide", !ids.length);
+  $("accEmpty").classList.toggle("hide", !!ids.length);
+  $("accList").innerHTML = ids.map((id, k) => { const u = users[id];
+    return `<tr class="${u.x ? "revoked" : ""}"><td>${k + 1}</td><td><b>${esc(u.n)}</b></td><td>${esc(u.dv || "—")}</td><td>${u.sdt ? `<a href="tel:${esc(u.sdt.replace(/\s+/g, ""))}">${esc(u.sdt)}</a>` : "—"}</td>
+      <td class="muted">${u.t ? fmt(new Date(u.t)) + " " + hhmm(u.t).slice(0, 5) : ""}</td><td>${u.x ? `<span class="badge b-bad">Đã thu hồi</span>` : `<span class="badge b-ok">Được xem</span>`}</td><td class="act" style="text-align:right">${u.x
         ? `<button type="button" data-uon="${esc(id)}">Cho xem lại</button>` : `<button type="button" class="danger" data-uoff="${esc(id)}">Thu hồi</button>`}</td></tr>`; }).join("");
 }
 function showAccQr(){
