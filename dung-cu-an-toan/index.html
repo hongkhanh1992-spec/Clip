@@ -2220,6 +2220,7 @@ $("btnGateBack").onclick = () => {
 let gateVoluntary = false;   // tự mở màn hình đăng nhập từ mục Cá nhân
 function gateMsg(t){ $("gateMsg").textContent = t || ""; }
 const scanMsgEl = () => document.body.classList.contains("gated") ? $("gateMsg") : $("scanMsg");
+let gateAdmin = false;   // đang ở bước "Tôi là người quản lý" trên máy chưa nối dữ liệu
 function gateUi(){
   if(gateVoluntary && viewAllowed() && readAcct().ok) gateVoluntary = false;
   const g = !viewAllowed() || gateVoluntary, was = document.body.classList.contains("gated");
@@ -2241,7 +2242,7 @@ function gateUi(){
     // Máy mới (chưa nối dữ liệu): luôn phải quét mã QR cho phép xem để liên kết.
     const free = !state.acc && (!!syncCfg.url || state.items.length > 0);
     $("btnGateReg").classList.toggle("hide", !free);
-    $("gateScanBox").classList.toggle("hide", free);
+    $("gateScanBox").classList.toggle("hide", free && !gateAdmin);
     $("gateSteps").innerHTML = free ? "<li>Nhập họ tên, đơn vị, số điện thoại của bạn.</li><li>Bấm <b>Đăng ký</b>. Tên bạn sẽ hiện ở đầu trang và trong danh sách thành viên.</li>"
       : "<li>Nhập họ tên, đơn vị, số điện thoại của bạn.</li><li>Quét <b>mã QR cho phép xem</b> do người quản lý đưa (hoặc chọn ảnh chụp mã đó). Quét xong là máy được liên kết với dữ liệu chung.</li>";
     if(canQuickLogin()) $("btnGateBack").textContent = "Đăng nhập lại: " + readAcct().n;
@@ -2259,18 +2260,21 @@ function gateSaveForm(){
   if(!a.n){ gateMsg("Hãy nhập họ và tên trước."); $("gName").focus(); return false; }
   return true;
 }
-$("btnGateScan").onclick = () => { if(!gateSaveForm()) return; $("btnScan").click(); };
-$("btnGatePhoto").onclick = () => { if(!gateSaveForm()) return; $("photoInput").click(); };
+$("btnGateScan").onclick = () => { if(!gateAdmin && !gateSaveForm()) return; $("btnScan").click(); };
+$("btnGatePhoto").onclick = () => { if(!gateAdmin && !gateSaveForm()) return; $("photoInput").click(); };
+// Người quản lý trên máy mới: máy chưa biết mật khẩu (mật khẩu nằm trong dữ liệu chung),
+// nên quét mã QR kết nối / cho phép xem để lấy dữ liệu, rồi tự hiện ô nhập mật khẩu.
 $("btnGateAdmin").onclick = () => {
-  if(!state.pw || !state.pw.h){ gateMsg("Máy này chưa có dữ liệu chung nên chưa nhận được mật khẩu. Hãy quét mã QR cho phép xem (hoặc mã QR kết nối) trước."); return; }
-  askUnlock();
+  if(state.pw && state.pw.h){ askUnlock(); return; }
+  gateAdmin = true; gateUi();
+  gateMsg("Máy này chưa nối với dữ liệu chung nên chưa biết mật khẩu. Hãy quét \"Mã QR để kết nối máy khác\" (trên máy Windows: Cá nhân › Đồng bộ giữa các máy) hoặc \"Mã QR cho phép xem\". Quét xong sẽ hiện ô nhập mật khẩu.");
 };
 async function handleJoin(j){
   if(!j || (!j.a && !j.u)){ alert("Mã QR cho phép xem không hợp lệ."); return; }
   if(!document.body.classList.contains("gated")){ alert("Máy này đã xem được sổ dụng cụ rồi, không cần đăng ký."); return; }
-  if(!gateSaveForm()) return;
+  if(!gateAdmin && !gateSaveForm()) return;
   const a = readAcct();
-  if(!a.n){
+  if(!gateAdmin && !a.n){
     // Mở từ link khi chưa nhập tên: giữ mã lại, nhập tên xong quét lại
     gateMsg("Hãy nhập họ và tên, rồi quét lại mã QR cho phép xem."); return;
   }
@@ -2280,7 +2284,13 @@ async function handleJoin(j){
     await syncNow();
     if(syncErr){ const m = syncErr; syncCfg = {}; syncErr = ""; saveSyncCfg(); syncUi(); gateMsg("Chưa kết nối được: " + m + " Kiểm tra mạng rồi quét lại."); return; }
   } else if(syncCfg.url){ gateMsg("Đang kiểm tra…"); await syncNow(); }
-  if(state.acc && !j.a){ gateMsg("Người quản lý đã bật bắt buộc đăng ký. Hãy quét Mã QR cho phép xem (trong Cài đặt › Thành viên đăng ký của người quản lý)."); gateUi(); return; }
+  if(gateAdmin){
+    gateAdmin = false; gateUi();
+    if(state.pw && state.pw.h){ gateMsg("Đã kết nối dữ liệu chung. Nhập mật khẩu quản lý."); askUnlock(); }
+    else gateMsg("Đã kết nối dữ liệu chung, nhưng dữ liệu chưa đặt mật khẩu quản lý.");
+    return;
+  }
+  if(state.acc && !j.a){ gateMsg("Người quản lý đã bật bắt buộc đăng ký. Hãy quét Mã QR cho phép xem (trong Cài đặt › Thành viên đăng ký của người quản lý). Nếu bạn là người quản lý, bấm \"Tôi là người quản lý\" để nhập mật khẩu."); gateUi(); return; }
   if(state.acc && state.acc.c !== j.a){ gateMsg("Mã QR này đã hết hiệu lực (người quản lý đã đổi mã). Xin người quản lý mã mới."); gateUi(); return; }
   a.ok = 1; writeAcct(a); sessSet(a.rem ? "" : a.id);
   if(!state.users) state.users = {};
