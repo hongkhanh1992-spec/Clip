@@ -2138,7 +2138,7 @@ function viewAllowed(){
   if(state.pw && state.pw.h && isUnlocked()) return true;      // người quản lý đã mở khoá
   const a = readAcct(), u = a.id && (state.users || {})[a.id];
   if(u && u.x) return false;                                      // đã bị thu hồi
-  if(!state.acc) return state.items.length > 0 || !!syncCfg.url;  // chưa bật bắt buộc đăng ký
+  if(!state.acc) return state.items.length > 0 || !!syncCfg.url || !!(a.ok && a.n);  // chưa bật bắt buộc đăng ký
   return !!(a.ok && u && (a.rem !== false || sessOk(a.id)));
 }
 // Không "ghi nhớ": chỉ đăng nhập cho lần mở app này (đóng app là phải đăng nhập lại)
