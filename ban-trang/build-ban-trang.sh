@@ -35,6 +35,8 @@ assert not re.search(r"[\x22\x27\x60]dcat-", h), "Còn khoá dcat- chưa đổi"
 sub("https://hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan/", url)
 sub('const PRESET_SYNC_URL = "";', 'const PRESET_SYNC_URL = "";', 1)   # phải để trống
 sub('const PRESET_REPORT = null;', 'const PRESET_REPORT = null;', 1)  # phải để trống
+# Bản trắng: tắt bắt buộc đăng nhập (máy mới cài chưa có người quản lý nên sẽ bị kẹt ở màn hình đăng ký).
+if "const REQUIRE_LOGIN = true;" in h: sub("const REQUIRE_LOGIN = true;", "const REQUIRE_LOGIN = false;", 1)
 assert not re.search(r"macros/s/[A-Za-z0-9_-]{20,}", h), "Có địa chỉ đồng bộ trong mã!"
 open(f"{web}/index.html", "w", encoding="utf-8").write(h)
 m = open(f"{src}/manifest.webmanifest", encoding="utf-8").read()
