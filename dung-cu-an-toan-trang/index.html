@@ -409,9 +409,9 @@ body.labels #labelView{display:block}
   <!-- ============ ĐĂNG KÝ XEM ============ -->
   <section class="view" id="viewGate">
     <section class="card gate">
-      <h2>Đăng ký để xem sổ dụng cụ</h2>
+      <h2>Đăng nhập / Đăng ký thành viên</h2>
       <p class="sub">Sổ dụng cụ an toàn chỉ dành cho người được cho phép.</p>
-      <ol>
+      <ol id="gateSteps">
         <li>Nhập họ tên, đơn vị, số điện thoại của bạn.</li>
         <li>Quét <b>mã QR cho phép xem</b> do người quản lý đưa (hoặc chọn ảnh chụp mã đó).</li>
       </ol>
@@ -423,7 +423,8 @@ body.labels #labelView{display:block}
       <label class="chk" style="margin-top:12px"><input type="checkbox" id="gRemember" checked> Ghi nhớ đăng nhập trên máy này</label>
       <p class="muted" style="margin:4px 0 0;font-size:13px">Bỏ chọn nếu dùng máy chung: đóng app là phải đăng nhập lại.</p>
       <button type="button" class="primary big hide" id="btnGateBack" style="width:100%;margin-top:12px"></button>
-      <div class="scanbig">
+      <button type="button" class="primary big hide" id="btnGateReg" style="width:100%;margin-top:12px">Đăng ký</button>
+      <div class="scanbig" id="gateScanBox">
         <button type="button" class="primary big" id="btnGateScan"><svg class="ico"><use href="#i-cam"/></svg>Quét mã QR cho phép xem</button>
         <button type="button" class="big" id="btnGatePhoto"><svg class="ico"><use href="#i-img"/></svg>Chọn ảnh mã QR</button>
       </div>
@@ -2154,16 +2155,26 @@ function userUi(){
   $("userChip").textContent = on ? "👤 " + a.n : "";
   $("userChip").title = on ? [a.n, a.dv, a.sdt].filter(Boolean).join(" · ") : "";
   $("userChip").classList.toggle("hide", !on);
-  $("btnLogout").classList.toggle("hide", !on);
+  $("btnLogout").classList.remove("hide");
+  $("btnLogout").textContent = on ? "Đăng xuất" : "👤 Đăng nhập";
   meUi();
 }
 $("btnLogout").onclick = () => {
   const a = readAcct();
+  if(!(a.ok && a.n)){ gateVoluntary = true; gateUi(); window.scrollTo(0, 0); return; }
   if(!confirm(`Đăng xuất ${a.n || ""} khỏi máy này?${a.rem !== false ? "\nLần sau bấm \"Đăng nhập lại\" là vào được, không cần quét mã." : "\nLần sau phải quét lại mã QR cho phép xem."}`)) return;
   if(a.rem !== false){ a.ok = 0; writeAcct(a); } else { try { localStorage.removeItem(ACCT_KEY); } catch(e){} }
   sessSet("");
   if(isUnlocked() && state.pw && state.pw.h) setUnlocked(false);
   lockUi(); gateUi(); render();
+};
+$("btnGateReg").onclick = () => {
+  if(!gateSaveForm()) return;
+  const a = readAcct(); a.ok = 1; writeAcct(a); sessSet(a.rem === false ? a.id : "");
+  if(!state.users) state.users = {};
+  state.users[a.id] = {n: a.n, dv: a.dv || "", sdt: a.sdt || "", t: Date.now()};
+  gateVoluntary = false; save(); gateMsg(""); gateUi(); markTab("me"); render();
+  alert(`Đăng ký xong. Chào ${a.n}!`);
 };
 $("btnGateClose").onclick = () => { gateVoluntary = false; gateUi(); markTab("me"); };
 function meUi(){
@@ -2171,9 +2182,8 @@ function meUi(){
   const ini = s => (String(s).trim().split(/\s+/).pop() || "?").charAt(0).toUpperCase();
   $("meWho").innerHTML = on
     ? `<div class="who"><span class="ava">${esc(ini(a.n))}</span><div><b>${esc(a.n)}</b><small>${esc([a.dv, a.sdt].filter(Boolean).join(" · ") || "Người xem đã đăng ký")}${admin ? " · đang mở khoá chỉnh sửa" : ""}</small></div><button type="button" class="out" id="meOut">Đăng xuất</button></div>`
-    : admin ? `<div class="who"><span class="ava">QL</span><div><b>Người quản lý</b><small>Đang mở khoá chỉnh sửa</small></div><button type="button" class="out" id="meLock">Khoá lại</button></div>`
-    : state.acc ? `<button type="button" class="login" id="meLogin">Đăng nhập / Đăng ký</button>`
-    : `<p style="margin:0;opacity:.9;font-size:14px">Đang xem không cần đăng ký.</p>${state.pw && state.pw.h ? `<button type="button" class="login" id="meUnlock" style="margin-top:8px">Mở khoá quản lý</button>` : ""}`;
+    : `<div class="who"><span class="ava">${admin ? "QL" : `<svg class="ico" style="width:26px;height:26px"><use href="#i-user"/></svg>`}</span><div><b>${admin ? "Người quản lý" : "Chưa đăng nhập"}</b><small>${admin ? "Đang mở khoá chỉnh sửa" : "Đăng nhập để hiện tên của bạn"}</small></div>${admin ? `<button type="button" class="out" id="meLock">Khoá lại</button>` : ""}</div>
+       <div class="row" style="margin-top:12px"><button type="button" class="login" id="meLogin">Đăng nhập / Đăng ký</button>${!admin && state.pw && state.pw.h ? `<button type="button" class="out" id="meUnlock" style="margin-left:0">Mở khoá quản lý</button>` : ""}</div>`;
   const c = {bad:0, warn:0, ok:0}; state.items.forEach(it => c[info(it.date, it.cycle).st]++);
   $("meBad").textContent = c.bad; $("meWarn").textContent = c.warn; $("meAll").textContent = state.items.length;
   $("meSync").textContent = syncCfg.url ? (syncCfg.last ? "Đã đồng bộ lúc " + hhmm(syncCfg.last) : "Đã kết nối") : "Chưa kết nối";
@@ -2226,6 +2236,11 @@ function gateUi(){
       gateMsg(u && u.x ? "Quyền xem của máy này đã bị người quản lý thu hồi. Liên hệ người quản lý để được cấp lại." : "");
     }
     $("btnGateBack").classList.toggle("hide", !canQuickLogin());
+    const free = !state.acc;   // chưa bật bắt buộc: đăng ký không cần quét mã
+    $("btnGateReg").classList.toggle("hide", !free);
+    $("gateScanBox").classList.toggle("hide", free);
+    $("gateSteps").innerHTML = free ? "<li>Nhập họ tên, đơn vị, số điện thoại của bạn.</li><li>Bấm <b>Đăng ký</b>. Tên bạn sẽ hiện ở đầu trang và trong danh sách thành viên.</li>"
+      : "<li>Nhập họ tên, đơn vị, số điện thoại của bạn.</li><li>Quét <b>mã QR cho phép xem</b> do người quản lý đưa (hoặc chọn ảnh chụp mã đó).</li>";
     if(canQuickLogin()) $("btnGateBack").textContent = "Đăng nhập lại: " + readAcct().n;
   } else if(cam.parentNode === $("gateCam")){
     $("scanResult").before(cam, bar);
