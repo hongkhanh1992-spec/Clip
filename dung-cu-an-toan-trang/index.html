@@ -1102,6 +1102,8 @@ let loanView = "";
 // Trả xong (p/w = 1) mà NV quản lý chưa ký xác nhận (q/qt) thì còn "Chờ xác nhận"; bản ghi cũ không có w coi như đã trả.
 const loanWaiting = r => !!(r.r && (r.p || r.w) && !(r.q || r.qt));
 // Duyệt mượn: web Mượn trả ghi a = 1; NV quản lý duyệt sau trong Sổ (mq, mqn, mqs/mqsr) hoặc không cho mượn (mx). Đọc cả kiểu ma/man/mas.
+// Dụng cụ không có tem (o = 1): không có mã, i không có trong sổ, sl = số lượng
+const loanQty = r => Number(r.sl) > 1 ? " × " + Number(r.sl) : "";
 const loanApproved = r => !!(r.mq || r.ma);
 const loanRejected = r => !!r.mx;
 const loanPending = r => !!(r.a && !r.r && !loanApproved(r) && !loanRejected(r));
@@ -1148,9 +1150,9 @@ function sigSvg(code){
   return `<svg class="sig" viewBox="-4 -4 263 108" preserveAspectRatio="xMidYMid meet" aria-label="Chữ ký">${lines.map(l => `<polyline points="${l.length === 1 ? l[0] + " " + l[0] : l.join(" ")}"/>`).join("")}</svg>`;
 }
 const CF = {
-  ret: {ok: loanWaiting, title: n => `Xác nhận đã trả ${n} dụng cụ`, chk: "Tôi đã kiểm tra và nhận lại đủ dụng cụ", btn: "Xác nhận đã trả", line: r => `${esc(r.c || r.y || "")} · ${esc(r.rn || r.n || "")} trả lúc ${fmt(new Date(r.r))} ${hhmm(r.r).slice(0, 5)}`},
-  ok: {ok: loanPending, title: n => `Cho mượn ${n} dụng cụ`, chk: "Tôi đồng ý cho mượn các dụng cụ trên", btn: "Cho mượn", line: r => `${esc(r.c || r.y || "")} · ${esc(r.n || "")} mượn lúc ${fmt(new Date(r.b))} ${hhmm(r.b).slice(0, 5)}`},
-  no: {ok: loanPending, title: n => `Không cho mượn ${n} dụng cụ`, chk: "Tôi không cho mượn các dụng cụ trên", btn: "Không cho mượn", line: r => `${esc(r.c || r.y || "")} · ${esc(r.n || "")} mượn lúc ${fmt(new Date(r.b))} ${hhmm(r.b).slice(0, 5)}`}
+  ret: {ok: loanWaiting, title: n => `Xác nhận đã trả ${n} dụng cụ`, chk: "Tôi đã kiểm tra và nhận lại đủ dụng cụ", btn: "Xác nhận đã trả", line: r => `${esc(r.c || r.y || "")}${loanQty(r)} · ${esc(r.rn || r.n || "")} trả lúc ${fmt(new Date(r.r))} ${hhmm(r.r).slice(0, 5)}`},
+  ok: {ok: loanPending, title: n => `Cho mượn ${n} dụng cụ`, chk: "Tôi đồng ý cho mượn các dụng cụ trên", btn: "Cho mượn", line: r => `${esc(r.c || r.y || "")}${loanQty(r)} · ${esc(r.n || "")} mượn lúc ${fmt(new Date(r.b))} ${hhmm(r.b).slice(0, 5)}`},
+  no: {ok: loanPending, title: n => `Không cho mượn ${n} dụng cụ`, chk: "Tôi không cho mượn các dụng cụ trên", btn: "Không cho mượn", line: r => `${esc(r.c || r.y || "")}${loanQty(r)} · ${esc(r.n || "")} mượn lúc ${fmt(new Date(r.b))} ${hhmm(r.b).slice(0, 5)}`}
 };
 function openConfirm(ids, mode){
   if(!guardEdit()) return;
@@ -1228,7 +1230,7 @@ function quick(){
       : loanView === "wait"
       ? `<span class="badge b-warn">Chờ NV quản lý xác nhận</span><br>Khi trả: ${cond}${r.rg ? `<br><small class="muted">${esc(r.rg)}</small>` : ""}<br><button type="button" data-cf="${esc(r.id)}" style="margin-top:6px">Xác nhận</button>`
       : `<span class="badge b-ok">Đã trả</span><br>Khi trả: ${cond}${r.rg ? `<br><small class="muted">${esc(r.rg)}</small>` : ""}`;
-    return `<tr>${ap ? `<td><input type="checkbox" data-sel="${esc(r.id)}" ${loanSel.has(r.id) ? "checked" : ""} aria-label="Tích để cho mượn"></td>` : ""}<td><b style="white-space:nowrap">${esc(r.c || "—")}</b><br><small class="muted">${esc(r.y || "")}${r.nm ? " · " + esc(r.nm) : ""}</small>${r.g ? `<br><small class="muted">${esc(r.g)}</small>` : ""}</td>
+    return `<tr>${ap ? `<td><input type="checkbox" data-sel="${esc(r.id)}" ${loanSel.has(r.id) ? "checked" : ""} aria-label="Tích để cho mượn"></td>` : ""}<td>${r.c ? `<b style="white-space:nowrap">${esc(r.c)}</b><br><small class="muted">${esc(r.y || "")}${loanQty(r)}${r.nm ? " · " + esc(r.nm) : ""}</small>` : `<b>${esc(r.y || "—")}${loanQty(r)}</b><br><small class="muted">không có tem${r.nm ? " · " + esc(r.nm) : ""}</small>`}${r.g ? `<br><small class="muted">${esc(r.g)}</small>` : ""}</td>
       <td>${step(r.n, r.b, sigOfKey(r, "s"), esc(r.dv || ""))}</td>
       ${ap ? "" : `<td>${step(r.mqn || r.man, r.mq || r.ma || r.mx || (r.mqn ? r.b : 0), sigOfKey(r, "mqs") || sigOfKey(r, "mas"), r.mx ? "không cho mượn" : "")}</td>`}
       ${noRet ? "" : `<td>${step(r.rn, r.r, sigOfKey(r, "rs"))}</td>`}
