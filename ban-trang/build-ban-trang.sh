@@ -27,6 +27,30 @@ def sub(old, new, count=None):
     n = h.count(old)
     if n == 0 or (count and n != count): sys.exit(f"Không thấy (hoặc số lần khác) '{old}': {n}")
     h = h.replace(old, new)
+# Bản trắng giữ nguyên đăng nhập như bản chính, chỉ thêm lối "Lần đầu dùng" cho máy đầu tiên
+# của đơn vị (chưa có người quản lý, chưa có dữ liệu chung) để khỏi kẹt ở màn hình đăng ký.
+sub("if(!state.acc) return state.items.length > 0 ||",
+    'if(!state.acc) return (function(){ try { return localStorage.getItem("dcat-setup") === "1"; } catch(e){ return false; } })() || state.items.length > 0 ||', 1)
+sub('id="btnGateAdmin"', 'id="btnGateAdmin"', 1)
+h = re.sub(r'(<p[^>]*><button type="button" id="btnGateAdmin"[^\n]*?</p>)',
+    lambda m: m.group(1) + '\n      <p id="gateSetupRow" style="margin:6px 0 0;text-align:center"><button type="button" id="btnGateSetup" style="border:0;background:none;color:var(--accent);min-height:0;padding:4px">Lần đầu dùng: thiết lập sổ mới cho đơn vị</button></p>', h, count=1)
+assert 'id="btnGateSetup"' in h
+setup_js = """
+// Bản trắng: máy đầu tiên của đơn vị vào thẳng để nhập dữ liệu, đặt mật khẩu quản lý, bật đồng bộ và bắt buộc đăng ký.
+(function(){
+  const row = $("gateSetupRow"), b = $("btnGateSetup");
+  const fresh = () => !state.acc && !syncCfg.url && !(state.pw && state.pw.h) && !state.items.length;
+  if(row && !fresh()) row.hidden = true;
+  if(b) b.onclick = () => {
+    if(!fresh()){ row.hidden = true; return; }
+    if(!confirm("Thiết lập sổ mới cho đơn vị trên máy này?\\nSau khi vào: nhập dụng cụ, đặt Mật khẩu chỉnh sửa (người quản lý), bật đồng bộ Google Sheet và bật bắt buộc đăng ký trong Cài đặt.")) return;
+    try { localStorage.setItem("dcat-setup", "1"); } catch(e){}
+    location.reload();
+  };
+})();
+"""
+i = h.rindex("</script>")
+h = h[:i] + setup_js + h[i:]
 # Khoá lưu trữ riêng: cùng tên miền với bản đang dùng nên phải khác khoá.
 # Mọi khoá dạng "dcat-..." (kể cả khoá mới thêm sau này) đều đổi sang "dcatw-...".
 h, n = re.subn(r"([\x22\x27\x60])dcat-([A-Za-z0-9_-]+)\1", r"\1dcatw-\2\1", h)
@@ -35,8 +59,6 @@ assert not re.search(r"[\x22\x27\x60]dcat-", h), "Còn khoá dcat- chưa đổi"
 sub("https://hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan/", url)
 sub('const PRESET_SYNC_URL = "";', 'const PRESET_SYNC_URL = "";', 1)   # phải để trống
 sub('const PRESET_REPORT = null;', 'const PRESET_REPORT = null;', 1)  # phải để trống
-# Bản trắng: tắt bắt buộc đăng nhập (máy mới cài chưa có người quản lý nên sẽ bị kẹt ở màn hình đăng ký).
-if "const REQUIRE_LOGIN = true;" in h: sub("const REQUIRE_LOGIN = true;", "const REQUIRE_LOGIN = false;", 1)
 assert not re.search(r"macros/s/[A-Za-z0-9_-]{20,}", h), "Có địa chỉ đồng bộ trong mã!"
 open(f"{web}/index.html", "w", encoding="utf-8").write(h)
 m = open(f"{src}/manifest.webmanifest", encoding="utf-8").read()

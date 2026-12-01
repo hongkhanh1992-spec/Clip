@@ -14,11 +14,15 @@ CÁC FILE
 - Địa chỉ web: https://hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan-trang/
 - ma-apps-script-dong-bo.txt + HUONG-DAN-DONG-BO.txt : để tự bật đồng bộ giữa các máy.
 
-BẮT ĐẦU DÙNG
-1. Mở app -> kéo xuống cuối -> "Thêm dụng cụ" để nhập từng dụng cụ
-   (hoặc "Cài đặt chu kỳ & sao lưu dữ liệu" -> "Nhập từ file sao lưu" nếu đã có file .json).
-2. Muốn khoá chỉnh sửa: trong Cài đặt đặt "Mật khẩu chỉnh sửa" của riêng đơn vị mình.
-3. Xuất Excel "Bản ghi kết quả kiểm tra, thử nghiệm": khi xuất, tự điền tên đơn vị,
+BẮT ĐẦU DÙNG (người quản lý, làm trên máy đầu tiên của đơn vị)
+1. Mở app -> màn hình "Đăng nhập / Đăng ký" hiện ra -> bấm
+   "Lần đầu dùng: thiết lập sổ mới cho đơn vị" -> đồng ý.
+2. Nhập dụng cụ: mục "Thêm", hoặc Cài đặt -> nhập dữ liệu từ file Excel / file sao lưu.
+3. Cài đặt -> "Mật khẩu chỉnh sửa": đặt mật khẩu của người quản lý.
+4. Bật đồng bộ Google Sheet (xem mục dưới) để các máy khác dùng chung dữ liệu.
+5. Cài đặt -> "Thành viên đăng ký": bật bắt buộc đăng ký và đưa "Mã QR cho phép xem"
+   cho thành viên. Thành viên mở app, nhập họ tên, quét mã đó là vào xem được.
+6. Xuất Excel "Bản ghi kết quả kiểm tra, thử nghiệm": tự điền tên đơn vị,
    địa điểm, thành viên... của đơn vị mình (app nhớ cho lần sau).
 
 ĐỒNG BỘ GIỮA CÁC MÁY (không bắt buộc)
