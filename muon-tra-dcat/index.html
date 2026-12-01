@@ -158,7 +158,7 @@ label.f span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
     </div>
     <div class="stats">
       <div class="stat" data-go="vLoans"><b id="stOut">0</b><span>đang cho mượn</span></div>
-      <div class="stat" data-go="vLoans"><b id="stLate">0</b><span>mượn quá 1 ngày</span></div>
+      <div class="stat" data-go="vLoans"><b id="stWait">0</b><span>chờ xác nhận trả</span></div>
       <div class="stat" data-go="vHist"><b id="stToday">0</b><span>lượt hôm nay</span></div>
     </div>
     <div class="card" style="margin-top:14px">
@@ -173,6 +173,11 @@ label.f span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
       <h2>Dụng cụ đang cho mượn</h2>
       <input id="loanSearch" type="search" placeholder="Tìm theo tên người, mã dụng cụ…">
       <div id="loanList" style="margin-top:12px"></div>
+    </div>
+    <div class="card hide" id="waitCard">
+      <h2>Đã trả, chờ NV Quản lý xác nhận</h2>
+      <p class="muted" style="margin-top:0;font-size:14px">NV Quản lý ghi họ tên và ký xác nhận trong app Sổ dụng cụ. Chưa xác nhận thì dụng cụ chưa cho mượn lại được.</p>
+      <div id="waitList"></div>
     </div>
   </section>
 
@@ -292,6 +297,10 @@ function records(){
   return Object.entries(all).map(([id, r]) => ({id, ...r}));
 }
 const openLoans = () => records().filter(r => !r.r && !r.z).sort((a, b) => b.b - a.b);
+// Đã trả nhưng NV Quản lý chưa ký xác nhận (quy ước chung với app Sổ: p = chờ, q = lúc xác nhận)
+const qAt = r => r.q || r.qt || 0;
+const isWait = r => !!(r.r && (r.p || r.w) && !qAt(r) && !r.z);
+const waitRecs = () => records().filter(isWait).sort((a, b) => b.r - a.r);
 function putRec(id, r){ r.t = Date.now(); pending[id] = r; ls.set(K.pend, pending); }
 const newId = () => "mt" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -493,10 +502,15 @@ function onScan(text){
   showHit(p.item, p.fromTag);
 }
 function makeEntry(it, fromTag){
-  const s = status(it), loans = openLoans().filter(r => r.i === it.id);
+  const s = status(it), loans = openLoans().filter(r => r.i === it.id), wait = waitRecs().find(r => r.i === it.id);
   const c = {it, s, loans, fromTag, block: ""};
   if(cart.some(x => x.it.id === it.id)) c.block = "Đã có trong danh sách";
-  else if(mode === "muon"){ if(s.st === "bad") c.block = "Quá hạn thí nghiệm – KHÔNG cho mượn"; }
+  else if(mode === "muon"){
+    if(loans.length) c.block = `Đang do ${loans[0].n} mượn (từ ${fmtT(loans[0].b)}) – KHÔNG cho mượn tiếp`;
+    else if(wait) c.block = `${wait.rn || wait.n} đã trả lúc ${fmtT(wait.r)}, đang chờ NV Quản lý ký xác nhận – chưa cho mượn`;
+    else if(s.st === "bad") c.block = "Quá hạn thí nghiệm – KHÔNG cho mượn";
+  }
+  else if(!loans.length) c.block = wait ? "Đã trả rồi, đang chờ NV Quản lý xác nhận" : "Không có trong danh sách đang mượn";
   else if(!loans.length) c.block = "Không có trong danh sách đang mượn";
   return c;
 }
@@ -526,7 +540,6 @@ function cartRow(c, k, removable){
   if(c.block) note = `<span class="badge b-bad">${esc(c.block)}</span>`;
   else if(mode === "muon"){
     note = `<span class="badge ${c.s.st === "warn" ? "b-warn" : c.s.st === "ok" ? "b-ok" : "b-warn"}">${esc(c.s.txt)}</span>`;
-    if(c.loans.length) note += ` <span class="badge b-warn">Đang ghi ${esc(c.loans[0].n)} mượn từ ${esc(fmtT(c.loans[0].b))}</span>`;
   } else note = `<span class="badge b-loan">${esc(c.loans[0].n)} mượn ${esc(fmtT(c.loans[0].b))} · ${esc(dur(Date.now() - c.loans[0].b))}</span>`;
   if(c.fromTag && !c.block) note += ` <span class="badge b-warn">Chưa có trong sổ, theo thông tin trên tem</span>`;
   return `<div class="tool${c.block ? " blocked" : ""}"><div class="t"><b>${esc(label(c.it))}</b>${sub(c.it) ? `<small>${esc(sub(c.it))}</small>` : ""}<div>${note}</div></div>${removable ? `<button type="button" class="x" data-rm="${k}" aria-label="Bỏ">×</button>` : ""}</div>`;
@@ -592,7 +605,6 @@ $("dlgOk").onclick = () => {
     if(!me.n){ me = {n, dv}; ls.set(K.me, me); $("meName").value = n; $("meUnit").value = dv; }
     for(const c of dlgCtx.list){
       // Dụng cụ còn ghi đang mượn (quên bấm trả): khép lại, coi như chuyển cho người mới
-      for(const old of openLoans().filter(r => r.i === c.it.id)){ const {id, ...r} = old; putRec(id, {...r, r: now, rn: n, rg: "Chuyển cho " + n + " (lượt trước chưa bấm trả)"}); }
       const rid = newId() + cnt;
       // Chữ ký lưu một lần ở lượt đầu, các dụng cụ khác cùng phiếu trỏ tới đó
       putRec(rid, {k: "mt", d: 1, x: 1, i: c.it.id, c: c.it.code || "", y: c.it.type || "", nm: c.it.name && c.it.name !== c.it.type ? c.it.name : "", n, dv, b: now, g: note, by: devId, ...(first ? {sr: first} : {s: sg})});
@@ -609,11 +621,11 @@ $("dlgOk").onclick = () => {
       for(const old of openLoans().filter(r => r.i === c.it.id)){
         const {id, ...r} = old;
         // Chữ ký trả lưu một lần ở lượt đầu (rs), các lượt khác trỏ tới (rsr)
-        putRec(id, {...r, r: now, rn: n, rc: cond === "Bình thường" ? "" : cond, rg: note, ...(first ? {rsr: first} : {rs: sg})});
+        putRec(id, {...r, r: now, rn: n, rc: cond === "Bình thường" ? "" : cond, rg: note, p: 1, w: 1, ...(first ? {rsr: first} : {rs: sg})});
         if(!first) first = id; cnt++;
       }
     }
-    toast(`✓ Đã ghi trả ${dlgCtx.list.length} dụng cụ`);
+    toast(`✓ Đã ghi trả ${dlgCtx.list.length} dụng cụ – chờ NV Quản lý ký xác nhận`);
   }
   $("dlg").classList.remove("on"); dlgCtx = null; closeScanner(); go("vHome");
   renderAll(); soon();
@@ -663,6 +675,11 @@ function sigSvg(code){
   if(cur.length) lines.push(cur);
   return `<svg class="sig" viewBox="-4 -4 263 108" preserveAspectRatio="xMidYMid meet" aria-label="Chữ ký">${lines.map(l => `<polyline points="${l.length === 1 ? l[0] + " " + l[0] : l.join(" ")}"/>`).join("")}</svg>`;
 }
+function qsigOf(r){
+  if(r.qs) return r.qs;
+  if(r.qsr){ const f = records().find(x => x.id === r.qsr); return f ? f.qs || "" : ""; }
+  return "";
+}
 function rsigOf(r){
   if(r.rs) return r.rs;
   if(r.rsr){ const f = records().find(x => x.id === r.rsr); return f ? f.rs || "" : ""; }
@@ -687,11 +704,14 @@ function renderLoans(){
   for(const r of L){ const k = r.n + "|" + (r.dv || ""); if(!by.has(k)) by.set(k, []); by.get(k).push(r); }
   $("loanList").innerHTML = L.length ? [...by.values()].map(rs => `<div class="person"><h3><span>${esc(rs[0].n)}${rs[0].dv ? ` <small class="muted" style="font-weight:400">· ${esc(rs[0].dv)}</small>` : ""}</span><button type="button" class="btn sm" data-retall="${esc(rs.map(r => r.id).join(","))}">Trả hết (${rs.length})</button></h3>${rs.map(r => loanRow(r, true)).join("")}</div>`).join("")
     : `<p class="empty">${q ? "Không tìm thấy." : "Không có dụng cụ nào đang cho mượn."}</p>`;
+  const W = waitRecs().filter(r => !q || [r.n, r.rn, r.dv, r.c, r.y, r.nm].join(" ").toLowerCase().includes(q));
+  $("waitCard").classList.toggle("hide", !W.length);
+  $("waitList").innerHTML = W.map(r => `<div class="tool"><div class="t"><b>${esc((r.y || "Dụng cụ") + (r.c ? " – " + r.c : ""))}</b><small>${esc([r.nm, "Mượn: " + r.n, "Trả: " + (r.rn || "") + " lúc " + fmtT(r.r), r.rc].filter(Boolean).join(" · "))}</small><span class="badge b-warn">Chờ NV Quản lý xác nhận</span></div></div>`).join("");
 }
 function renderHome(){
   const L = openLoans(), t0 = new Date(); t0.setHours(0, 0, 0, 0);
   $("stOut").textContent = L.length;
-  $("stLate").textContent = L.filter(r => Date.now() - r.b > 86400000).length;
+  $("stWait").textContent = waitRecs().length;
   $("stToday").textContent = records().filter(r => r.b >= +t0 || (r.r || 0) >= +t0).length;
   const n = $("navN"); n.textContent = L.length; n.classList.toggle("hide", !L.length);
   const mine = me.n ? L.filter(r => r.n.toLowerCase() === me.n.toLowerCase()) : [];
@@ -703,7 +723,7 @@ function renderHome(){
 function histRows(){
   const q = $("histSearch").value.trim().toLowerCase(), days = +$("histRange").value;
   const from = days ? Date.now() - days * 86400000 : 0;
-  return records().filter(r => !r.z && (r.b >= from || (r.r || 0) >= from) && (!q || [r.n, r.dv, r.c, r.y, r.nm, r.g, r.rn, r.rg].join(" ").toLowerCase().includes(q)))
+  return records().filter(r => !r.z && (r.b >= from || (r.r || 0) >= from) && (!q || [r.n, r.dv, r.c, r.y, r.nm, r.g, r.rn, r.rg, r.qn].join(" ").toLowerCase().includes(q)))
     .sort((a, b) => Math.max(b.b, b.r || 0) - Math.max(a.b, a.r || 0));
 }
 function renderHist(){
@@ -711,8 +731,9 @@ function renderHist(){
   $("histCount").textContent = R.length + " lượt";
   $("histBody").innerHTML = R.length ? R.map(r => `<tr><td><b>${esc((r.y || "Dụng cụ") + (r.c ? " – " + r.c : ""))}</b><br>
       <span class="muted">Mượn: ${esc(r.n)}${r.dv ? " (" + esc(r.dv) + ")" : ""} · ${esc(fmtT(r.b))}${r.g ? " · " + esc(r.g) : ""}</span>${sigOf(r) ? sigSvg(sigOf(r)) : ""}
-      ${r.r ? `<br><span class="muted">Trả: ${esc(r.rn || "")} · ${esc(fmtT(r.r))}${r.rc ? " · <b style=\"color:var(--bad)\">" + esc(r.rc) + "</b>" : ""}${r.rg ? " · " + esc(r.rg) : ""}</span>${rsigOf(r) ? sigSvg(rsigOf(r)) : ""}` : ""}</td>
-      <td>${r.r ? `<span class="badge b-ok">Đã trả</span><br><small class="muted">${esc(dur(r.r - r.b))}</small>` : `<span class="badge b-loan">Đang mượn</span>`}</td></tr>`).join("")
+      ${r.r ? `<br><span class="muted">Trả: ${esc(r.rn || "")} · ${esc(fmtT(r.r))}${r.rc ? " · <b style=\"color:var(--bad)\">" + esc(r.rc) + "</b>" : ""}${r.rg ? " · " + esc(r.rg) : ""}</span>${rsigOf(r) ? sigSvg(rsigOf(r)) : ""}` : ""}
+      ${qAt(r) ? `<br><span class="muted">NV Quản lý xác nhận: <b>${esc(r.qn || "")}</b> · ${esc(fmtT(qAt(r)))}</span>${qsigOf(r) ? sigSvg(qsigOf(r)) : ""}` : ""}</td>
+      <td>${isWait(r) ? `<span class="badge b-warn">Chờ xác nhận</span>` : r.r ? `<span class="badge b-ok">Đã trả</span><br><small class="muted">${esc(dur(r.r - r.b))}</small>` : `<span class="badge b-loan">Đang mượn</span>`}</td></tr>`).join("")
     : `<tr><td class="empty" colspan="2">Chưa có lượt mượn trả nào.</td></tr>`;
 }
 function renderAll(){ renderHome(); renderLoans(); renderHist(); chip(); }
@@ -721,8 +742,8 @@ $("histSearch").oninput = renderHist;
 $("histRange").onchange = renderHist;
 $("btnCsv").onclick = () => {
   const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const head = ["Loại", "Mã số", "Tên", "Người mượn", "Tổ / đơn vị", "Thời gian mượn", "Mượn để", "Người trả", "Thời gian trả", "Tình trạng khi trả", "Ghi chú trả", "Người mượn đã ký", "Người trả đã ký"];
-  const lines = histRows().map(r => [r.y, r.c, r.nm, r.n, r.dv, fmtT(r.b), r.g, r.rn, r.r ? fmtT(r.r) : "Đang mượn", r.r ? (r.rc || "Bình thường") : "", r.rg, sigOf(r) ? "Có" : "", rsigOf(r) ? "Có" : ""].map(q).join(","));
+  const head = ["Loại", "Mã số", "Tên", "Người mượn", "Tổ / đơn vị", "Thời gian mượn", "Mượn để", "Người trả", "Thời gian trả", "Tình trạng khi trả", "Ghi chú trả", "Người mượn đã ký", "Người trả đã ký", "Trạng thái", "NV Quản lý xác nhận", "Lúc xác nhận"];
+  const lines = histRows().map(r => [r.y, r.c, r.nm, r.n, r.dv, fmtT(r.b), r.g, r.rn, r.r ? fmtT(r.r) : "Đang mượn", r.r ? (r.rc || "Bình thường") : "", r.rg, sigOf(r) ? "Có" : "", rsigOf(r) ? "Có" : "", !r.r ? "Đang mượn" : isWait(r) ? "Chờ xác nhận" : "Đã trả", r.qn || "", qAt(r) ? fmtT(qAt(r)) : ""].map(q).join(","));
   const blob = new Blob(["﻿" + [head.map(q).join(","), ...lines].join("\r\n")], {type: "text/csv"});
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "lich-su-muon-tra-dcat-" + fmtD(new Date()).replace(/\//g, "-") + ".csv";
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
