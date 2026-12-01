@@ -68,14 +68,19 @@ function gopDuLieu(a, b) {
   });
   const items = order.map(function (id) { return map[id]; }).filter(function (it) { return !(del[it.id] >= (it.u || 0)); });
   const s = (b.su || 0) > (a.su || 0) ? b : a;
-  return { items: items, deleted: del, types: s.types || a.types || b.types || null, warnDays: s.warnDays || 30, qrBase: s.qrBase || "", pw: s.pw || null, su: s.su || 0 };
+  const users = {};
+  [a.users || {}, b.users || {}].forEach(function (m) {
+    Object.keys(m).forEach(function (id) { const x = m[id]; if (x && (!users[id] || (x.t || 0) > (users[id].t || 0))) users[id] = x; });
+  });
+  return { items: items, deleted: del, types: s.types || a.types || b.types || null, warnDays: s.warnDays || 30, qrBase: s.qrBase || "", pw: s.pw || null, acc: s.acc || null, users: users, su: s.su || 0 };
 }
 
 function chuan(d) {
   d = d || {};
   const items = (d.items || []).slice().sort(function (x, y) { return x.id < y.id ? -1 : x.id > y.id ? 1 : 0; });
   const del = Object.keys(d.deleted || {}).sort().map(function (k) { return [k, d.deleted[k]]; });
-  return JSON.stringify([items, del, d.types || null, d.warnDays || 30, d.qrBase || "", d.su || 0, d.pw || null]);
+  const us = Object.keys(d.users || {}).sort().map(function (k) { return [k, d.users[k]]; });
+  return JSON.stringify([items, del, d.types || null, d.warnDays || 30, d.qrBase || "", d.su || 0, d.pw || null, d.acc || null, us]);
 }
 
 // ---- Lưu trữ: trang ẩn, ô A1 = số phiên bản, A2… = các đoạn JSON ----
