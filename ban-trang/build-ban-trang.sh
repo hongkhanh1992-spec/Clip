@@ -73,6 +73,32 @@ assert "dcatw-" in s and 'startsWith("dcatw-")' in s
 open(f"{web}/sw.js", "w", encoding="utf-8").write(s)
 PY
 
+# ---------- 1b. Trang Mượn trả DCAT riêng cho bản trắng ----------
+if [ -d ../muon-tra-dcat ]; then
+  MT=../muon-tra-dcat-trang
+  rm -rf "$MT"; mkdir -p "$MT"; cp ../muon-tra-dcat/* "$MT"/
+  python3 - "$MT" "$WEB" <<'PY2'
+import sys, re
+mt, web = sys.argv[1:]
+h = open(f"{mt}/index.html", encoding="utf-8").read()
+h, n = re.subn(r'(["\x27\x60])mtdc-', r'\1mtdcw-', h)
+assert n >= 4, n
+h = h.replace('["dcat", "dcatw"]', '["dcatw"]')
+assert '"dcat"' not in h
+assert not re.search(r"macros/s/[A-Za-z0-9_-]{20,}", h)
+h = h.replace("/Clip/dung-cu-an-toan/", "/Clip/dung-cu-an-toan-trang/")
+open(f"{mt}/index.html", "w", encoding="utf-8").write(h)
+s = open(f"{mt}/sw.js", encoding="utf-8").read()
+s = re.sub(r'"mtdc-v(\d+)"', r'"mtdcw-v\1"', s)
+s = s.replace("ks.filter(k => k !== VERSION)", 'ks.filter(k => k !== VERSION && k.startsWith("mtdcw-"))')
+assert 'startsWith("mtdcw-")' in s
+open(f"{mt}/sw.js", "w", encoding="utf-8").write(s)
+w = open(f"{web}/index.html", encoding="utf-8").read()
+w = w.replace("/Clip/muon-tra-dcat/", "/Clip/muon-tra-dcat-trang/")
+open(f"{web}/index.html", "w", encoding="utf-8").write(w)
+PY2
+fi
+
 # ---------- 2. Windows ----------
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/windows" "$T/dung-cu-an-toan"
