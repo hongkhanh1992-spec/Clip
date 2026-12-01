@@ -1,0 +1,27 @@
+SỔ DỤNG CỤ AN TOÀN ĐIỆN - BẢN TRẮNG (dành cho đơn vị / người mới tự dùng)
+==========================================================================
+
+Bản này giống hệt bản đang dùng (bản 1.8) nhưng KHÔNG có sẵn dữ liệu, KHÔNG có địa chỉ
+đồng bộ, KHÔNG có mật khẩu, KHÔNG có tên đơn vị hay tên người. Ai dùng thì tự nhập.
+Bản trắng lưu dữ liệu ở chỗ riêng: cài/chạy cùng máy với bản đang dùng cũng không lẫn dữ liệu.
+
+CÁC FILE
+- SoDungCuAnToan-BanTrang.exe : cho máy Windows 10/11. Bấm đúp để mở (cần Edge hoặc Chrome).
+  Nếu Windows hiện "Windows đã bảo vệ máy tính": bấm "Thông tin thêm" -> "Vẫn chạy".
+- SoDungCuAnToan-BanTrang.apk : cho điện thoại Android. Chép vào máy, mở để cài
+  (cho phép "Cài ứng dụng không rõ nguồn gốc" nếu máy hỏi). Tên trên màn hình: "Sổ DC an toàn".
+- iPhone: mở Safari vào địa chỉ web bên dưới -> nút Chia sẻ -> "Thêm vào MH chính".
+- Địa chỉ web: https://hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan-trang/
+- ma-apps-script-dong-bo.txt + HUONG-DAN-DONG-BO.txt : để tự bật đồng bộ giữa các máy.
+
+BẮT ĐẦU DÙNG
+1. Mở app -> kéo xuống cuối -> "Thêm dụng cụ" để nhập từng dụng cụ
+   (hoặc "Cài đặt chu kỳ & sao lưu dữ liệu" -> "Nhập từ file sao lưu" nếu đã có file .json).
+2. Muốn khoá chỉnh sửa: trong Cài đặt đặt "Mật khẩu chỉnh sửa" của riêng đơn vị mình.
+3. Xuất Excel "Bản ghi kết quả kiểm tra, thử nghiệm": khi xuất, tự điền tên đơn vị,
+   địa điểm, thành viên... của đơn vị mình (app nhớ cho lần sau).
+
+ĐỒNG BỘ GIỮA CÁC MÁY (không bắt buộc)
+Mỗi đơn vị dùng Google Sheet CỦA RIÊNG MÌNH (tài khoản Gmail của đơn vị).
+Làm theo file HUONG-DAN-DONG-BO.txt (khoảng 5 phút). Chỗ nào ghi "DungCuAnToanDien.exe"
+thì mở "SoDungCuAnToan-BanTrang.exe" thay thế. Không dùng chung địa chỉ đồng bộ với đơn vị khác.
