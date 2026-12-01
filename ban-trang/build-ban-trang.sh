@@ -28,11 +28,15 @@ def sub(old, new, count=None):
     if n == 0 or (count and n != count): sys.exit(f"Không thấy (hoặc số lần khác) '{old}': {n}")
     h = h.replace(old, new)
 # Khoá lưu trữ riêng: cùng tên miền với bản đang dùng nên phải khác khoá.
-for k in ["dcat-v1", "dcat-collapsed", "dcat-report2", "dcat-sync", "dcat-unlock"]:
-    sub(f'"{k}"', '"' + k.replace("dcat-", "dcatw-") + '"', 1)
+# Mọi khoá dạng "dcat-..." (kể cả khoá mới thêm sau này) đều đổi sang "dcatw-...".
+h, n = re.subn(r"([\x22\x27\x60])dcat-([A-Za-z0-9_-]+)\1", r"\1dcatw-\2\1", h)
+if n < 5: sys.exit(f"Chỉ thấy {n} khoá lưu trữ dcat-")
+assert not re.search(r"[\x22\x27\x60]dcat-", h), "Còn khoá dcat- chưa đổi"
 sub("https://hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan/", url)
 sub('const PRESET_SYNC_URL = "";', 'const PRESET_SYNC_URL = "";', 1)   # phải để trống
 sub('const PRESET_REPORT = null;', 'const PRESET_REPORT = null;', 1)  # phải để trống
+# Bản trắng: tắt bắt buộc đăng nhập (máy mới cài chưa có người quản lý nên sẽ bị kẹt ở màn hình đăng ký).
+if "const REQUIRE_LOGIN = true;" in h: sub("const REQUIRE_LOGIN = true;", "const REQUIRE_LOGIN = false;", 1)
 assert not re.search(r"macros/s/[A-Za-z0-9_-]{20,}", h), "Có địa chỉ đồng bộ trong mã!"
 open(f"{web}/index.html", "w", encoding="utf-8").write(h)
 m = open(f"{src}/manifest.webmanifest", encoding="utf-8").read()

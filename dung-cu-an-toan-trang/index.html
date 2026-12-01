@@ -15,110 +15,231 @@
 <link rel="icon" href="icon-192.png">
 <style>
 :root{
-  --bg:#f5f6f8;--card:#fff;--text:#1d2430;--muted:#5d6878;--line:#dfe3ea;
-  --accent:#1f5fbf;--accent-ink:#fff;
-  --ok:#1b7a3d;--ok-bg:#e3f4e8;--warn:#9a5b00;--warn-bg:#fff1d6;--bad:#b3261e;--bad-bg:#fde4e2;
+  --bg:#eef1f5;--card:#fff;--text:#16202c;--muted:#5b6676;--line:#d9dfe7;--soft:#f5f7fa;
+  --accent:#1f5fbf;--accent-ink:#fff;--accent-bg:#e6efff;
+  --ok:#17793a;--ok-bg:#e2f5e8;--warn:#9a5400;--warn-bg:#fff0d2;--bad:#b3261e;--bad-bg:#fde3e0;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+  --nav-h:0px;
 }
 @media (prefers-color-scheme: dark){
-  :root{--bg:#12161c;--card:#1b2129;--text:#e6e9ee;--muted:#9aa5b4;--line:#2c3440;
-    --accent:#6ea3ff;--accent-ink:#0b1220;
-    --ok:#6fd394;--ok-bg:#16301f;--warn:#f0b65a;--warn-bg:#3a2a10;--bad:#ff8a80;--bad-bg:#3d1714;}
+  :root{--bg:#0f141a;--card:#19202a;--text:#e8ecf1;--muted:#9ba7b6;--line:#2b3441;--soft:#141a22;
+    --accent:#76a8ff;--accent-ink:#0b1220;--accent-bg:#1b2a44;
+    --ok:#6fd394;--ok-bg:#15301f;--warn:#f2b660;--warn-bg:#3a2a10;--bad:#ff8a80;--bad-bg:#3d1714;
+    --shadow:none;}
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 16px;padding-top:calc(14px + env(safe-area-inset-top));padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right))}
 html{-webkit-text-size-adjust:100%}
-header h1{margin:0;font-size:20px}
-header p{margin:2px 0 0;color:var(--muted);font-size:13px}
-main{max-width:1100px;margin:0 auto;padding:16px;padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right));padding-bottom:calc(16px + env(safe-area-inset-bottom))}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
-.card h2{margin:0 0 10px;font-size:16px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.ico{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+
+/* ---------- Đầu trang + thanh chọn mục ---------- */
+header.appbar{background:var(--accent);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;
+  padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top));padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right))}
+@media (prefers-color-scheme: dark){ header.appbar{background:#173a74} }
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;min-width:0}
+.brand img{width:36px;height:36px;border-radius:8px;background:#fff}
+.brand h1{margin:0;font-size:19px;line-height:1.2}
+.brand p{margin:0;font-size:13px;opacity:.85}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.sync-chip,.lock-chip{border:0;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;background:rgba(255,255,255,.18);color:#fff;cursor:pointer}
+.sync-chip.ok{background:rgba(255,255,255,.18)}
+.sync-chip.err{background:#ffd27a;color:#4a2b00}
+.lock-chip{background:#fff;color:#1f3b6b}
+.lock-chip.on{background:#d9f5e2;color:#145c2c}
+
+nav.tabs{background:var(--card);border-bottom:1px solid var(--line);display:flex;justify-content:center;gap:4px;padding:0 12px;position:sticky;top:0;z-index:20;box-shadow:var(--shadow)}
+nav.tabs button{border:0;background:none;color:var(--muted);font:inherit;font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:3px solid transparent;border-radius:0;cursor:pointer}
+nav.tabs button:hover{color:var(--text)}
+nav.tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+@media (max-width:700px){
+  :root{--nav-h:64px}
+  nav.tabs{position:fixed;top:auto;bottom:0;left:0;right:0;border-top:1px solid var(--line);border-bottom:0;justify-content:space-around;gap:0;padding:0 4px calc(env(safe-area-inset-bottom));box-shadow:0 -2px 8px rgba(0,0,0,.06)}
+  nav.tabs button{flex:1 1 0;flex-direction:column;gap:2px;font-size:11.5px;padding:8px 2px 7px;border-bottom:0;border-top:3px solid transparent;min-width:0}
+  nav.tabs button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  nav.tabs button.on{border-top-color:var(--accent);border-bottom-color:transparent}
+  nav.tabs .ico{width:24px;height:24px}
+  .brand p{display:none}
+}
+
+main{max-width:1180px;margin:0 auto;padding:16px;padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right));padding-bottom:calc(24px + var(--nav-h) + env(safe-area-inset-bottom))}
+.view{display:none}
+body[data-tab=list] #viewList,body[data-tab=scan] #viewScan,body[data-tab=add] #viewAdd,body[data-tab=settings] #viewSettings{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card h2{margin:0 0 4px;font-size:17px}
+.card > .sub{margin:0 0 12px;color:var(--muted);font-size:14px}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+@media (max-width:900px){ .cols2{grid-template-columns:1fr} }
+
+/* ---------- Ô số liệu ---------- */
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;text-align:left;color:inherit;font:inherit}
-.stat b{display:block;font-size:24px}
-.stat span{color:var(--muted);font-size:13px}
-.stat.active{outline:2px solid var(--accent)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
-label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:4px}
-input,select,textarea{font:inherit;font-size:16px;min-height:40px;-webkit-appearance:none;appearance:none;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;width:100%}
-textarea{min-height:40px;resize:vertical}
+.stat{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--muted);border-radius:12px;padding:10px 14px;cursor:pointer;text-align:left;color:inherit;font:inherit;box-shadow:var(--shadow)}
+.stat b{display:block;font-size:28px;line-height:1.15}
+.stat span{color:var(--muted);font-size:14px;font-weight:600}
+.stat[data-k=""]{border-left-color:var(--accent)}
+.stat[data-k=bad]{border-left-color:var(--bad)}.stat[data-k=bad] b{color:var(--bad)}
+.stat[data-k=warn]{border-left-color:var(--warn)}.stat[data-k=warn] b{color:var(--warn)}
+.stat[data-k=ok]{border-left-color:var(--ok)}.stat[data-k=ok] b{color:var(--ok)}
+.stat.active{outline:3px solid var(--accent);outline-offset:-1px}
+
+/* ---------- Ô nhập ---------- */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+label{display:flex;flex-direction:column;font-size:14px;color:var(--muted);gap:4px;font-weight:600}
+input,select,textarea{font:inherit;font-size:16px;min-height:44px;-webkit-appearance:none;appearance:none;color:var(--text);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%;font-weight:400}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent);background:var(--card)}
+textarea{resize:vertical}
 select{-webkit-appearance:auto;appearance:auto}
-button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:8px 12px;cursor:pointer}
+button{font:inherit;font-size:15px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:9px 14px;cursor:pointer;min-height:42px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:hover{border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
 button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.big{min-height:52px;font-size:16px;padding:10px 18px}
 button.danger{color:var(--bad)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.row.end{justify-content:flex-end;margin-top:10px}
-.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
-.toolbar input{flex:1 1 220px;width:auto}
-.toolbar select{flex:0 1 200px;width:auto}
-.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.row.end{justify-content:flex-end;margin-top:12px}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
 .b-ok{color:var(--ok);background:var(--ok-bg)}.b-warn{color:var(--warn);background:var(--warn-bg)}.b-bad{color:var(--bad);background:var(--bad-bg)}
-table{width:100%;border-collapse:collapse}
-th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:14px}
-th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase}
-td.act{white-space:nowrap;text-align:right}
-th.sel,td.sel{width:34px;text-align:center}
-.sel input,.selbar input{width:20px;height:20px;margin:0;cursor:pointer;accent-color:var(--accent,#1f5fbf)}
-.selbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0 4px}
-.selbar label{display:flex;flex-direction:row;align-items:center;gap:6px;font-weight:600;cursor:pointer;margin:0;font-size:14px;color:inherit}
-tr.picked td{background:rgba(31,95,191,.08)}
-tr.grp td{background:var(--bg);border-top:2px solid var(--line);padding:8px 10px}
-tr.grp .tog{border:0;background:none;padding:0;font-weight:700;font-size:15px;color:inherit;cursor:pointer;text-align:left}
-tr.grp .cnt{margin-left:8px;font-size:13px}
-tr.grp .cnt b{font-weight:600}
-body.locked .edit-only{display:none!important}
-.lock-chip{margin:6px 0 0 6px;padding:3px 10px;border-radius:999px;font-size:12px}
-.lock-chip.on{color:var(--ok);background:var(--ok-bg);border-color:transparent}
-td.act button{padding:4px 8px;font-size:13px}
 .muted{color:var(--muted)}
-.sync-chip{margin-top:6px;padding:3px 10px;border-radius:999px;font-size:12px;color:var(--muted);background:var(--bg)}
-.sync-chip.ok{color:var(--ok);background:var(--ok-bg);border-color:transparent}
-.sync-chip.err{color:var(--warn);background:var(--warn-bg);border-color:transparent}
-.result{margin-top:10px;padding:10px;border-radius:8px;background:var(--bg)}
-.hide{display:none}
+.result{margin-top:12px;padding:12px;border-radius:10px;background:var(--soft);font-size:15px}
+.hide{display:none!important}
 [hidden]{display:none!important}
-details summary{cursor:pointer;font-weight:600}
-/* --- Kiểm tra bằng mã QR --- */
-.scanbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.scanbar input{flex:1 1 160px;width:auto}
-.cam{position:relative;margin-top:10px;max-width:480px;border-radius:10px;overflow:hidden;background:#000}
+input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:20px;height:20px;min-height:0;padding:0;margin:0;accent-color:var(--accent);flex:0 0 auto;cursor:pointer}
+
+/* ---------- Tra cứu ---------- */
+.finder{position:sticky;top:49px;z-index:10;background:var(--bg);padding:2px 0 10px;margin-top:-2px}
+@media (max-width:700px){ .finder{top:0} }
+.searchbox{position:relative;display:flex;gap:8px;flex-wrap:wrap}
+.searchbox .sb{position:relative;flex:1 1 280px}
+.searchbox .sb .ico{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);width:22px;height:22px;pointer-events:none}
+#search{min-height:52px;font-size:17px;padding-left:46px;padding-right:44px;background:var(--card);border-width:2px;border-radius:12px}
+#btnClearSearch{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:36px;width:36px;padding:0;border:0;background:none;color:var(--muted);font-size:22px}
+#filterStatus{flex:0 1 210px;width:auto;min-height:52px;background:var(--card);border-radius:12px}
+.typechips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:thin}
+.typechips button{flex:0 0 auto;min-height:36px;padding:5px 12px;border-radius:999px;font-size:14px;background:var(--card)}
+.typechips button small{color:var(--muted);font-weight:600;margin-left:2px}
+.typechips button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.typechips button.on small{color:inherit;opacity:.85}
+.listbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:4px 0 8px}
+.listbar .chk{display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--text);font-size:15px;cursor:pointer}
+.listbar .count{color:var(--muted);font-size:14px;margin-right:auto}
+.listbar button{min-height:36px;padding:5px 12px;font-size:14px}
+mark{background:#ffe066;color:#000;border-radius:3px;padding:0 1px}
+
+/* ---------- Danh sách ---------- */
+.listcard{padding:0;overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;font-size:15px}
+th{color:var(--muted);font-weight:700;font-size:12.5px;text-transform:uppercase;letter-spacing:.02em;background:var(--soft)}
+th.sel,td.sel{width:44px;text-align:center}
+tbody tr.it{border-left:5px solid transparent}
+tbody tr.it.st-bad{border-left-color:var(--bad)}
+tbody tr.it.st-warn{border-left-color:var(--warn)}
+tbody tr.it.st-ok{border-left-color:var(--ok)}
+tbody tr.it:hover td{background:var(--soft)}
+tr.picked td,tr.picked:hover td{background:var(--accent-bg)!important}
+td .code{font-weight:800;font-size:16px;letter-spacing:.01em;white-space:nowrap}
+td.c-date,td.c-due,td.c-owner{white-space:nowrap}
+td.c-owner{white-space:normal;min-width:110px}
+td .nm{color:var(--muted);font-size:14px}
+td .note{color:var(--muted);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+td.due b{font-size:16px}
+td.act{white-space:nowrap;text-align:right}
+td.act button{min-height:36px;padding:5px 10px;font-size:14px}
+td.act button.qrb{color:var(--accent);border-color:var(--accent)}
+tr.grp td{background:var(--soft);border-top:2px solid var(--line);padding:6px 10px}
+tr.grp .gwrap{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+tr.grp .tog{border:0;background:none;padding:4px 0;font-weight:800;font-size:16px;color:inherit;cursor:pointer;text-align:left;min-height:34px}
+tr.grp .cnt{font-size:14px;margin-right:auto}
+tr.grp .cnt b{font-weight:700}
+tr.grp .gl{min-height:32px;padding:3px 10px;font-size:13px}
+body.locked .edit-only{display:none!important}
+#empty{padding:24px 16px;margin:0;text-align:center}
+
+/* Thanh thao tác khi đã tích chọn */
+.seldock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--nav-h) + env(safe-area-inset-bottom));z-index:30;
+  background:#14243d;color:#fff;border-radius:16px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;
+  box-shadow:0 8px 24px rgba(0,0,0,.3);width:max-content;max-width:calc(100% - 20px)}
+.seldock #selCount{font-weight:700;padding:0 6px}
+.seldock button{min-height:40px;font-size:14px;background:#2a3d5c;color:#fff;border-color:#2a3d5c}
+.seldock button.primary{background:#fff;color:#14243d;border-color:#fff}
+@media (max-width:700px){ .seldock{left:8px;right:8px;transform:none;width:auto} .seldock button{flex:1 1 auto} }
+body.has-sel main{padding-bottom:calc(120px + var(--nav-h) + env(safe-area-inset-bottom))}
+
+/* ---------- Quét QR ---------- */
+.scanbig{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.scanbig button{min-height:64px;font-size:17px}
+.scanbig .ico{width:26px;height:26px}
+.codebar{display:flex;gap:8px;margin-top:10px}
+.codebar input{flex:1;min-height:52px;font-size:17px}
+.codebar button{min-height:52px}
+.cam{position:relative;margin-top:12px;max-width:520px;border-radius:12px;overflow:hidden;background:#000}
 .cam video{display:block;width:100%;max-height:60vh;object-fit:cover}
 .cam .aim{position:absolute;inset:18%;border:3px solid rgba(255,255,255,.85);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.25);pointer-events:none}
-.cam .hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;color:#fff;font-size:13px;text-shadow:0 1px 2px #000}
-.check{margin-top:12px;border:2px solid var(--line);border-radius:12px;padding:14px}
-.check.st-ok{border-color:var(--ok)}.check.st-warn{border-color:var(--warn)}.check.st-bad{border-color:var(--bad)}
-.verdict{font-size:22px;font-weight:800;margin:0 0 6px}
+.cam .hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;color:#fff;font-size:14px;text-shadow:0 1px 2px #000}
+.check{margin-top:14px;border:3px solid var(--line);border-radius:14px;padding:16px}
+.check.st-ok{border-color:var(--ok);background:var(--ok-bg)}.check.st-warn{border-color:var(--warn);background:var(--warn-bg)}.check.st-bad{border-color:var(--bad);background:var(--bad-bg)}
+.verdict{font-size:24px;font-weight:900;margin:0 0 6px;line-height:1.25}
 .st-ok .verdict{color:var(--ok)}.st-warn .verdict{color:var(--warn)}.st-bad .verdict{color:var(--bad)}
-.kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;font-size:14px}
-.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:600}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:5px 14px;font-size:15px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:700}
+
+/* ---------- Hộp thoại ---------- */
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
 .overlay[hidden]{display:none}
-.dialog{background:var(--card);color:var(--text);border-radius:12px;padding:16px;width:min(360px,100%);max-height:100%;overflow:auto;text-align:center}
-.dialog .qr{background:#fff;padding:8px;border-radius:8px;max-width:260px;margin:0 auto}
+.dialog{background:var(--card);color:var(--text);border-radius:16px;padding:18px;width:min(400px,100%);max-height:100%;overflow:auto;text-align:center}
+.dialog .qr{background:#fff;padding:10px;border-radius:10px;max-width:280px;margin:0 auto}
 .qr svg{display:block;width:100%;height:auto}
-/* ===== Công cụ in tem QR ===== */
+.dialog .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.dialog .acts .wide{grid-column:1/-1}
+
+/* ---------- Màn hình đăng ký xem ---------- */
+#viewGate{display:none}
+body.gated nav.tabs,body.gated .chips,body.gated .seldock,body.gated #labelView{display:none!important}
+body.gated .view{display:none!important}
+body.gated #viewGate{display:block!important}
+.gate{max-width:560px;margin:10px auto}
+.gate .scanbig{margin-top:14px}
+.gate ol{margin:0 0 12px;padding-left:20px;color:var(--muted);font-size:15px}
+#gateMsg:empty{display:none}
+.ulist td{font-size:14px;padding:8px 6px}
+.ulist tr.revoked td{opacity:.55;text-decoration:line-through}
+.ulist tr.revoked td.act{text-decoration:none;opacity:1}
+.imp-sample{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:10px;text-align:left}
+.imp-sample td,.imp-sample th{font-size:13px;padding:5px 6px;white-space:nowrap}
+/* ---------- Cài đặt ---------- */
+.set h3{margin:18px 0 6px;font-size:15px}
+#cycleTable td{padding:6px 8px}
+#cycleTable input{max-width:110px;min-height:38px}
+
+/* ===== Công cụ tạo / in tem QR ===== */
 #labelView{display:none}
-body.labels > header, body.labels > main{display:none}
+body.labels main{display:none}
 body.labels #labelView{display:block}
-.lt-head{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center;
-  padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top));padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right))}
-.lt-head h1{font-size:18px;margin:0 auto 0 0}
-.lt-body{display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:14px;padding:14px 16px;
-  padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right));padding-bottom:calc(16px + env(safe-area-inset-bottom));max-width:1400px;margin:0 auto}
+.lt-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:1400px;margin:0 auto;
+  padding:14px 16px 0;padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right))}
+.lt-head h1{font-size:20px;margin:0 auto 0 0}
+.lt-head p{flex:1 1 100%;margin:0;color:var(--muted);font-size:14px}
+.lt-body{display:grid;grid-template-columns:minmax(320px,420px) 1fr;gap:14px;padding:14px 16px;
+  padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right));padding-bottom:calc(24px + var(--nav-h) + env(safe-area-inset-bottom));max-width:1400px;margin:0 auto}
 .lt-body > *{min-width:0}
-.lt-body .card h2{font-size:15px}
+.lt-body .card h2{font-size:16px;display:flex;align-items:center;gap:8px}
+.step{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:14px;flex:0 0 auto}
 .fields{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .fields.four{grid-template-columns:repeat(4,1fr)}
-.checks{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 12px;font-size:14px}
-.checks label,.chk{flex-direction:row;align-items:center;gap:8px;color:var(--text);font-size:14px}
-input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:18px;min-height:0;padding:0;margin:0;accent-color:var(--accent);flex:0 0 auto}
-.pick{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:8px}
-.pick label{display:flex;flex-direction:row;align-items:center;gap:10px;padding:7px 10px;border-bottom:1px solid var(--line);color:var(--text);font-size:14px;cursor:pointer}
+.checks{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 12px;font-size:15px}
+.checks label,.chk{flex-direction:row;align-items:center;gap:8px;color:var(--text);font-size:15px;font-weight:400}
+.lt-find{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.lt-find #ltSearch{grid-column:1/-1}
+.pick{max-height:380px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.pick label{display:flex;flex-direction:row;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--text);font-size:15px;font-weight:400;cursor:pointer}
+.pick label:hover{background:var(--soft)}
 .pick label:last-child{border-bottom:0}
 .pick .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pick .nm small{color:var(--muted)}
-.summary{font-size:14px;font-weight:600;margin:8px 0 0}
-.preview{background:#c9ced6;border-radius:10px;padding:14px;overflow:auto}
+.summary{font-size:15px;font-weight:700;margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--accent-bg);color:var(--text)}
+.lt-print{position:sticky;bottom:calc(var(--nav-h) + 10px);margin-top:12px;z-index:5}
+.lt-print button{width:100%;min-height:54px;font-size:17px;box-shadow:0 6px 16px rgba(31,95,191,.35)}
+.preview{background:#c9ced6;border-radius:14px;padding:14px;overflow:auto;position:sticky;top:62px;max-height:calc(100vh - 80px)}
+@media (max-width:860px){ .preview{position:static;max-height:none} }
 .pages{display:flex;flex-direction:column;align-items:center;gap:14px;zoom:var(--z,1)}
 .page{position:relative;background:#fff;color:#000;box-shadow:0 2px 10px rgba(0,0,0,.25);overflow:hidden;flex:0 0 auto}
 .page .slot{position:absolute;border:1px dashed #d6d9de;box-sizing:border-box}
@@ -144,24 +265,52 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:1
 @media (max-width:860px){
   .lt-body{grid-template-columns:1fr}
 }
+
+/* ---------- Điện thoại: danh sách dạng thẻ ---------- */
 @media (max-width:700px){
-  .stats{grid-template-columns:repeat(2,1fr)}
+  main{padding:12px}
+  .stats{grid-template-columns:repeat(2,1fr);gap:8px}
+  .stat{padding:8px 12px}.stat b{font-size:24px}
+  #filterStatus{flex:1 1 100%;min-height:44px}
+  .listcard{background:none;border:0;box-shadow:none;border-radius:0}
   thead{display:none}
-  table,tbody,tr,td{display:block;width:100%}
-  tr{border:1px solid var(--line);border-radius:8px;margin-bottom:10px;padding:6px 10px}
-  td{border:0;padding:3px 0}
-  td[data-l]::before{content:attr(data-l) ": ";color:var(--muted);font-size:12px}
-  td.act{text-align:left;padding-top:6px}
-  td.sel{width:auto;text-align:left;padding-bottom:4px}
-  tr.grp{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg)}
-  tr.grp td{display:inline;width:auto;border:0;padding:0;background:none}
+  table,tbody{display:block;width:100%}
+  tbody tr.it{display:grid;grid-template-columns:34px 1fr auto;grid-template-areas:"sel main st" "sel owner owner" "sel dates dates" "sel act act";
+    column-gap:8px;background:var(--card);border:1px solid var(--line);border-left-width:6px;border-radius:12px;margin-bottom:10px;padding:10px 12px 10px 6px;box-shadow:var(--shadow)}
+  tbody tr.it td{display:block;border:0;padding:1px 0;background:none!important;font-size:15px}
+  tbody tr.it:hover td{background:none}
+  tr.picked{background:var(--accent-bg)!important}
+  td.sel{grid-area:sel;width:auto;padding-top:3px!important}
+  td.c-main{grid-area:main}
+  td.c-st{grid-area:st;text-align:right}
+  td.c-owner{grid-area:owner;color:var(--muted)}
+  td.c-code,td.c-date,td.c-due{display:none!important}
+  .mcode{display:block!important}
+  td.c-dates{grid-area:dates}
+  td.act{grid-area:act;text-align:left;white-space:normal;padding-top:8px!important;display:flex!important;flex-wrap:wrap;gap:6px}
+  td.act button{flex:1 1 auto}
+  td[data-l]::before{content:attr(data-l) ": ";color:var(--muted);font-size:13px}
+  td.c-main::before,td.c-st::before{content:none}
+  tr.grp{display:flex;align-items:flex-start;gap:8px;margin:14px 0 8px}
+  tr.grp td{display:block;border:0;background:none;padding:0}
+  tr.grp td.sel{width:auto;flex:0 0 auto;padding:9px 0 0 8px}
+  tr.grp td:last-child{flex:1;min-width:0}
+  tr.grp .tog{font-size:17px}
 }
+@media (min-width:701px){ td.c-dates{display:none} }
+.mcode{display:none}
+@media (max-width:420px){ .scanbig{grid-template-columns:1fr} }
+
 @media print{
-  header p,.no-print,.stats,td.act,th.act,td.sel,th.sel,.overlay{display:none!important}
-  body{background:#fff;color:#000}.card{border:0;padding:0}
+  nav.tabs,header.appbar,.no-print,.stats,.finder,.listbar,td.act,th.act,td.sel,th.sel,.overlay,.seldock{display:none!important}
+  body{background:#fff;color:#000}.card{border:0;padding:0;box-shadow:none}
+  body:not(.labels) .view{display:none!important}
+  body:not(.labels) #viewList{display:block!important}
+  tbody tr.it{border-left:0}
+  mark{background:none}
   body.labels .lt-head,body.labels .lt-side{display:none!important}
   body.labels .lt-body{display:block;padding:0;max-width:none}
-  body.labels .preview{background:none;padding:0;border-radius:0;overflow:visible}
+  body.labels .preview{background:none;padding:0;border-radius:0;overflow:visible;position:static;max-height:none}
   body.labels .pages{zoom:1!important;gap:0;display:block}
   body.labels .page{box-shadow:none;break-after:page;page-break-after:always}
   body.labels .page:last-child{break-after:auto;page-break-after:auto}
@@ -169,172 +318,281 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:1
 }
 </style>
 </head>
-<body>
-<header>
-  <h1>Sổ theo dõi dụng cụ an toàn điện</h1>
-  <p>Tra ngày thí nghiệm định kỳ, ngày hết hạn sử dụng và cảnh báo dụng cụ sắp/đã quá hạn.</p>
-  <button type="button" class="sync-chip hide no-print" id="syncChip" title="Đồng bộ ngay"></button>
-  <button type="button" class="lock-chip hide no-print" id="lockChip"></button>
+<body data-tab="list">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <symbol id="i-img" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></symbol>
+</svg>
+<header class="appbar">
+  <div class="brand">
+    <img src="icon-192.png" alt="">
+    <div><h1>Sổ dụng cụ an toàn điện</h1><p>Tra hạn thí nghiệm · Quét và in tem QR</p></div>
+  </div>
+  <div class="chips no-print">
+    <button type="button" class="sync-chip hide" id="syncChip" title="Đồng bộ ngay"></button>
+    <button type="button" class="lock-chip hide" id="lockChip"></button>
+  </div>
 </header>
+<nav class="tabs no-print" id="tabs">
+  <button type="button" data-tab="list"><svg class="ico"><use href="#i-list"/></svg><span>Danh sách</span></button>
+  <button type="button" data-tab="scan"><svg class="ico"><use href="#i-scan"/></svg><span>Quét QR</span></button>
+  <button type="button" data-tab="labels"><svg class="ico"><use href="#i-qr"/></svg><span>Tạo tem QR</span></button>
+  <button type="button" data-tab="add" class="edit-only"><svg class="ico"><use href="#i-plus"/></svg><span>Thêm</span></button>
+  <button type="button" data-tab="settings"><svg class="ico"><use href="#i-gear"/></svg><span>Cài đặt</span></button>
+</nav>
 <main>
 
-  <div class="stats no-print" id="stats"></div>
-
-  <section class="card no-print" id="scanCard">
-    <h2>Kiểm tra bằng mã QR</h2>
-    <div class="scanbar">
-      <button type="button" class="primary" id="btnScan">Quét bằng camera</button>
-      <button type="button" id="btnPhoto">Chọn ảnh tem QR</button>
-      <input type="file" id="photoInput" accept="image/*" hidden>
-      <input id="codeInput" placeholder="Hoặc gõ mã số, VD: GT-001" enterkeyhint="search">
-      <button type="button" id="btnCode">Tra</button>
-    </div>
-    <div class="cam" id="cam" hidden>
-      <video id="video" playsinline muted autoplay></video>
-      <div class="aim"></div>
-      <div class="hint">Đưa tem QR vào giữa khung</div>
-    </div>
-    <div class="row" id="camBar" hidden style="margin-top:8px"><button type="button" id="btnStop">Dừng quét</button></div>
-    <p class="muted" id="scanMsg" style="margin:8px 0 0">Quét tem QR dán trên dụng cụ để biết ngay dụng cụ còn được phép sử dụng hay không.</p>
-    <div id="scanResult"></div>
-  </section>
-
-  <section class="card no-print">
-    <h2>Tra cứu nhanh</h2>
-    <div class="grid">
-      <label>Loại dụng cụ<select id="qType"></select></label>
-      <label>Ngày thí nghiệm gần nhất<input type="date" id="qDate"></label>
-    </div>
-    <div class="result" id="qResult">Chọn loại dụng cụ và ngày thí nghiệm để xem hạn sử dụng.</div>
-  </section>
-
-  <section class="card">
-    <h2>Danh sách dụng cụ</h2>
-    <div class="toolbar no-print">
-      <input id="search" placeholder="Tìm theo tên, mã số, đơn vị…">
-      <select id="filterType"><option value="">Tất cả loại</option></select>
-      <select id="filterStatus">
-        <option value="">Tất cả trạng thái</option>
-        <option value="bad">Quá hạn</option>
-        <option value="warn">Sắp hết hạn</option>
-        <option value="ok">Còn hạn</option>
-      </select>
-      <button type="button" id="btnLabels">Công cụ in tem QR</button>
-    </div>
-    <div class="selbar no-print">
-      <label><input type="checkbox" id="selAll"> Chọn tất cả</label>
-      <span class="muted" id="selCount">Tích chọn dụng cụ để ghi "Đã TN lại" một lần cho nhiều cái.</span>
-      <button type="button" class="primary hide edit-only" id="btnRenewSel">Đã TN lại các dụng cụ đã chọn</button>
-      <button type="button" class="hide" id="btnLabelsSel">In tem QR các dụng cụ đã chọn</button>
-      <button type="button" class="hide" id="btnXlsxSel">Xuất Excel các dụng cụ đã chọn</button>
-      <button type="button" class="hide" id="btnSelClear">Bỏ chọn</button>
-    </div>
-    <table>
-      <thead><tr>
-        <th class="sel"></th><th>Dụng cụ</th><th>Mã số</th><th>Đơn vị</th><th>Thí nghiệm</th><th>Hết hạn</th><th>Trạng thái</th><th class="act"></th>
-      </tr></thead>
-      <tbody id="list"></tbody>
-    </table>
-    <p class="muted hide" id="empty">Chưa có dụng cụ nào. Thêm dụng cụ ở phần phía trên.</p>
-  </section>
-
-  <section class="card no-print">
-    <details>
-      <summary>Cài đặt chu kỳ & sao lưu dữ liệu</summary>
-      <div class="edit-only">
-      <p class="muted">Chu kỳ dưới đây chỉ là giá trị mặc định tham khảo. Hãy đối chiếu và sửa theo quy trình an toàn điện / quy định của đơn vị bạn. Thay đổi chỉ áp dụng cho dụng cụ thêm mới.</p>
-      <label style="max-width:260px">Cảnh báo "sắp hết hạn" trước (ngày)<input type="number" id="warnDays" min="1" max="365"></label>
-      <table style="margin-top:10px"><thead><tr><th>Loại dụng cụ</th><th>Chu kỳ (tháng)</th></tr></thead><tbody id="cycleTable"></tbody></table>
-      <div class="row" style="margin-top:8px">
-        <input id="newType" placeholder="Thêm loại dụng cụ mới" style="flex:1 1 200px;width:auto">
-        <input id="newCycle" type="number" min="1" placeholder="Tháng" style="width:90px">
-        <button type="button" id="btnAddType">Thêm loại</button>
-      </div>
-      <h2 style="margin-top:16px">Tem mã QR</h2>
-      <label>Địa chỉ web của ứng dụng (để quét tem bằng camera thường của điện thoại)
-        <input id="qrBase" type="url" placeholder="https://…/dung-cu-an-toan/"></label>
-      <p class="muted" style="margin:6px 0 0">Khi có địa chỉ này, quét tem bằng camera thường sẽ mở thẳng trang kết quả. Để trống thì chỉ quét được trong ứng dụng. Tem đã in vẫn đọc được trong ứng dụng dù đổi địa chỉ.</p>
-      </div>
-      <h2 style="margin-top:16px">Mật khẩu chỉnh sửa</h2>
-      <p class="muted" style="margin:0 0 8px" id="pwInfo"></p>
-      <div id="pwSet" class="row">
-        <input type="password" id="pwNew" placeholder="Mật khẩu mới" autocomplete="new-password" style="flex:1 1 160px;width:auto">
-        <input type="password" id="pwNew2" placeholder="Nhập lại mật khẩu" autocomplete="new-password" style="flex:1 1 160px;width:auto">
-        <button type="button" class="primary" id="btnPwSet">Đặt mật khẩu</button>
-        <button type="button" class="danger hide" id="btnPwOff">Bỏ mật khẩu</button>
-      </div>
-      <h2 style="margin-top:16px" id="syncHead">Đồng bộ giữa các máy</h2>
-      <p class="muted" style="margin:0 0 8px">Kết nối mọi máy (Windows, điện thoại…) với cùng một dữ liệu chung trên Google Sheets: thêm, sửa, xoá ở máy nào thì các máy khác tự cập nhật khi có mạng. Không có mạng app vẫn dùng bình thường và sẽ tự gửi khi có mạng lại.</p>
-      <div id="syncOff">
-        <label>Địa chỉ dữ liệu chung (URL ứng dụng web Google Apps Script, kết thúc bằng /exec)
-          <input id="syncUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
-        <label style="margin-top:8px;max-width:260px">Mã bảo vệ (nếu có đặt trong Apps Script)
-          <input id="syncKey" autocomplete="off"></label>
-        <div class="row" style="margin-top:8px">
-          <button type="button" class="primary" id="btnSyncOn">Kết nối</button>
-        </div>
-        <p class="muted" style="margin:8px 0 0">Máy thứ hai trở đi: không cần gõ địa chỉ, chỉ cần dùng ô <b>Kiểm tra bằng mã QR</b> ở đầu trang quét mã QR kết nối hiện trên máy đã kết nối.</p>
-      </div>
-      <div id="syncOn" class="hide">
-        <p style="margin:0 0 8px">Đang kết nối: <span class="muted" id="syncWhere"></span></p>
-        <div class="row">
-          <button type="button" class="primary" id="btnSyncNow">Đồng bộ ngay</button>
-          <button type="button" id="btnSyncQr">Mã QR để kết nối máy khác</button>
-          <button type="button" class="danger" id="btnSyncOff">Ngắt kết nối</button>
-        </div>
-        <div id="syncQrBox" class="hide" style="max-width:260px;margin-top:10px;text-align:center"></div>
-      </div>
-      <p class="result" id="syncStatus" style="margin-top:8px">Chưa kết nối. Dữ liệu chỉ lưu trên máy này.</p>
-      <h2 style="margin-top:16px">Mẫu xuất Excel (Bản ghi kết quả kiểm tra, thử nghiệm)</h2>
-      <p class="muted" style="margin:0 0 8px">Nút "Xuất Excel" xuất các dụng cụ đang hiện trong danh sách (theo ô tìm kiếm / bộ lọc), mỗi dụng cụ một khối 3 dòng kèm tem QR.</p>
-      <div class="row" style="margin-top:8px">
-        <label style="flex:1 1 100%">Tên bảng (dòng 2, có thể để trống)<input id="rpTitle2" placeholder="VD: ĐỊNH KỲ GĂNG TAY CÁCH ĐIỆN TRUNG THẾ"></label>
-        <label style="flex:1 1 100%">Địa điểm<input id="rpPlace"></label>
-        <label style="flex:1 1 100%">Thành viên (mỗi dòng: Họ tên | Chức vụ)<textarea id="rpMembers" rows="4"></textarea></label>
-        <label style="flex:1 1 220px">Đơn vị (khi dụng cụ chưa ghi đơn vị)<input id="rpDv"></label>
-      </div>
-      <h2 style="margin-top:16px">Sao lưu</h2>
-      <p class="muted">Nên xuất file sao lưu thường xuyên.</p>
-      <div class="row">
-        <button type="button" class="primary" id="btnXlsx">Xuất Excel các dụng cụ đã chọn (bản ghi kết quả + tem QR)</button>
-        <button type="button" id="btnCsv">Xuất CSV</button>
-        <button type="button" id="btnJson">Xuất file sao lưu (JSON)</button>
-        <label class="row edit-only" style="flex-direction:row"><span class="muted">Nhập file sao lưu:</span><input type="file" id="fileImport" accept=".json" style="width:auto"></label>
-        <button type="button" onclick="printList()">In danh sách</button>
-      </div>
-    </details>
-  </section>
-
-  <section class="card no-print edit-only">
-    <h2 id="formTitle">Thêm dụng cụ</h2>
-    <form id="form" autocomplete="off">
-      <input type="hidden" id="fId">
+  <!-- ============ ĐĂNG KÝ XEM ============ -->
+  <section class="view" id="viewGate">
+    <section class="card gate">
+      <h2>Đăng ký để xem sổ dụng cụ</h2>
+      <p class="sub">Sổ dụng cụ an toàn chỉ dành cho người được cho phép.</p>
+      <ol>
+        <li>Nhập họ tên, đơn vị, số điện thoại của bạn.</li>
+        <li>Quét <b>mã QR cho phép xem</b> do người quản lý đưa (hoặc chọn ảnh chụp mã đó).</li>
+      </ol>
       <div class="grid">
-        <label>Loại dụng cụ *<select id="fType" required></select></label>
-        <label>Tên / mô tả<input id="fName" placeholder="VD: Găng tay cách điện 22kV"></label>
-        <label>Mã số / số hiệu<input id="fCode" placeholder="VD: GT-001"></label>
-        <label>Cấp điện áp<input id="fVolt" placeholder="VD: 22kV"></label>
-        <label>Đơn vị / người quản lý<input id="fOwner" placeholder="VD: Tổ Đội 1"></label>
-        <label>Ngày thí nghiệm gần nhất *<input type="date" id="fDate" required></label>
-        <label>Chu kỳ thí nghiệm (tháng) *<input type="number" id="fCycle" min="1" max="120" required></label>
-        <label>Ghi chú<textarea id="fNote" rows="1"></textarea></label>
+        <label>Họ và tên *<input id="gName" autocomplete="name" placeholder="VD: Nguyễn Văn A"></label>
+        <label>Đơn vị / tổ<input id="gUnit" placeholder="VD: Tổ QLVH"></label>
+        <label>Số điện thoại<input id="gPhone" type="tel" autocomplete="tel" placeholder="VD: 0912 345 678"></label>
       </div>
-      <p class="muted" id="fPreview" style="margin:10px 0 0"></p>
-      <div class="row end">
-        <button type="button" id="btnCancel" class="hide">Huỷ sửa</button>
-        <button type="submit" class="primary" id="btnSave">Thêm vào sổ</button>
+      <div class="scanbig">
+        <button type="button" class="primary big" id="btnGateScan"><svg class="ico"><use href="#i-cam"/></svg>Quét mã QR cho phép xem</button>
+        <button type="button" class="big" id="btnGatePhoto"><svg class="ico"><use href="#i-img"/></svg>Chọn ảnh mã QR</button>
       </div>
-    </form>
+      <div id="gateCam"></div>
+      <p class="result" id="gateMsg"></p>
+      <p style="margin:14px 0 0;text-align:center"><button type="button" id="btnGateAdmin" style="border:0;background:none;color:var(--accent);min-height:0;padding:4px">Tôi là người quản lý (nhập mật khẩu)</button></p>
+    </section>
+  </section>
+
+  <!-- ============ DANH SÁCH ============ -->
+  <section class="view" id="viewList">
+    <div class="stats no-print" id="stats"></div>
+    <div class="finder no-print">
+      <div class="searchbox">
+        <div class="sb">
+          <svg class="ico"><use href="#i-search"/></svg>
+          <input id="search" type="text" placeholder="Tìm mã số, tên, đơn vị, người dùng… (gõ không dấu cũng được)" enterkeyhint="search" autocomplete="off">
+          <button type="button" id="btnClearSearch" class="hide" title="Xoá ô tìm" aria-label="Xoá ô tìm">×</button>
+        </div>
+        <select id="filterStatus" aria-label="Trạng thái">
+          <option value="">Mọi trạng thái</option>
+          <option value="bad">Quá hạn</option>
+          <option value="warn">Sắp hết hạn</option>
+          <option value="ok">Còn hạn</option>
+        </select>
+        <select id="filterType" hidden><option value="">Tất cả loại</option></select>
+      </div>
+      <div class="typechips" id="typeChips"></div>
+    </div>
+    <div class="listbar no-print">
+      <label class="chk"><input type="checkbox" id="selAll"> Chọn tất cả</label>
+      <span class="count" id="listCount"></span>
+      <button type="button" id="btnFoldAll">Thu gọn các nhóm</button>
+    </div>
+    <section class="card listcard">
+      <table>
+        <thead><tr>
+          <th class="sel"></th><th>Dụng cụ</th><th>Mã số</th><th>Đơn vị</th><th>Ngày TN</th><th>Hạn TN</th><th>Trạng thái</th><th class="act"></th>
+        </tr></thead>
+        <tbody id="list"></tbody>
+      </table>
+      <p class="muted hide" id="empty">Chưa có dụng cụ nào. Bấm "Thêm" để thêm dụng cụ.</p>
+    </section>
+  </section>
+
+  <!-- ============ QUÉT QR ============ -->
+  <section class="view" id="viewScan">
+    <div class="cols2">
+      <section class="card" id="scanCard">
+        <h2>Kiểm tra dụng cụ bằng tem QR</h2>
+        <p class="sub" id="scanMsg">Quét tem QR dán trên dụng cụ để biết ngay dụng cụ còn được phép sử dụng hay không.</p>
+        <div class="scanbig">
+          <button type="button" class="primary big" id="btnScan"><svg class="ico"><use href="#i-cam"/></svg>Quét bằng camera</button>
+          <button type="button" class="big" id="btnPhoto"><svg class="ico"><use href="#i-img"/></svg>Chọn ảnh tem QR</button>
+        </div>
+        <input type="file" id="photoInput" accept="image/*" hidden>
+        <div class="codebar">
+          <input id="codeInput" placeholder="Hoặc gõ mã số, VD: GT-1-LV-0105" enterkeyhint="search" autocomplete="off">
+          <button type="button" id="btnCode">Tra</button>
+        </div>
+        <div class="cam" id="cam" hidden>
+          <video id="video" playsinline muted autoplay></video>
+          <div class="aim"></div>
+          <div class="hint">Đưa tem QR vào giữa khung</div>
+        </div>
+        <div class="row" id="camBar" hidden style="margin-top:8px"><button type="button" id="btnStop">Dừng quét</button></div>
+        <div id="scanResult"></div>
+      </section>
+      <section class="card">
+        <h2>Tính hạn nhanh</h2>
+        <p class="sub">Chọn loại dụng cụ và ngày thí nghiệm để biết hạn thí nghiệm lại.</p>
+        <div class="grid">
+          <label>Loại dụng cụ<select id="qType"></select></label>
+          <label>Ngày thí nghiệm gần nhất<input type="date" id="qDate"></label>
+        </div>
+        <div class="result" id="qResult">Chọn loại dụng cụ và ngày thí nghiệm để xem hạn sử dụng.</div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ============ THÊM / SỬA ============ -->
+  <section class="view" id="viewAdd">
+    <section class="card edit-only">
+      <h2 id="formTitle">Thêm dụng cụ</h2>
+      <p class="sub">Các ô có dấu * là bắt buộc. Hạn thí nghiệm lại được tính tự động.</p>
+      <form id="form" autocomplete="off">
+        <input type="hidden" id="fId">
+        <div class="grid">
+          <label>Loại dụng cụ *<select id="fType" required></select></label>
+          <label>Mã số / số hiệu<input id="fCode" placeholder="VD: GT-1-LV-0105"></label>
+          <label>Tên / mô tả<input id="fName" placeholder="VD: Găng tay cách điện 22kV"></label>
+          <label>Cấp điện áp<input id="fVolt" placeholder="VD: 22kV"></label>
+          <label>Đơn vị / người quản lý<input id="fOwner" placeholder="VD: Tổ QLVH - Nguyễn Văn A"></label>
+          <label>Ngày thí nghiệm gần nhất *<input type="date" id="fDate" required></label>
+          <label>Chu kỳ thí nghiệm (tháng) *<input type="number" id="fCycle" min="1" max="120" required></label>
+          <label>Ghi chú<textarea id="fNote" rows="1" placeholder="VD: Số BBTN: 123; Nước SX: Mỹ"></textarea></label>
+        </div>
+        <p class="result" id="fPreview"></p>
+        <div class="row end">
+          <button type="button" id="btnCancel" class="hide">Huỷ sửa</button>
+          <button type="submit" class="primary big" id="btnSave">Thêm vào sổ</button>
+        </div>
+      </form>
+    </section>
+  </section>
+
+  <!-- ============ CÀI ĐẶT ============ -->
+  <section class="view" id="viewSettings">
+    <div class="cols2">
+      <div>
+        <section class="card set">
+          <h2>Sao lưu và xuất file</h2>
+          <p class="sub">Nên xuất file sao lưu thường xuyên.</p>
+          <div class="row">
+            <button type="button" class="primary" id="btnXlsx">Xuất Excel các dụng cụ đã chọn</button>
+            <button type="button" id="btnCsv">Xuất CSV</button>
+            <button type="button" id="btnJson">Xuất file sao lưu (JSON)</button>
+            <button type="button" onclick="printList()">In danh sách</button>
+          </div>
+          <label class="edit-only" style="margin-top:12px">Nhập file sao lưu (thay toàn bộ dữ liệu)<input type="file" id="fileImport" accept=".json"></label>
+        </section>
+        <section class="card set edit-only">
+          <h2>Nhập dữ liệu mới từ file Excel</h2>
+          <p class="sub">Chọn file Excel (.xlsx) có dòng tiêu đề như: Loại dụng cụ, Tên, Mã số, Đơn vị, Ngày thí nghiệm, Chu kỳ, Số BBTN, Ghi chú… App cho xem trước rồi mới xoá dữ liệu cũ. Trước khi xoá, app tự lưu một file sao lưu.</p>
+          <div class="row">
+            <button type="button" class="primary" id="btnXlsxImport">Chọn file Excel để nhập</button>
+            <button type="button" id="btnXlsxTemplate">Tải file Excel mẫu (có sẵn toàn bộ sổ)</button>
+            <input type="file" id="xlsxInput" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <button type="button" class="danger" id="btnWipe">Xoá toàn bộ dụng cụ</button>
+          </div>
+        </section>
+        <section class="card set">
+          <h2 id="syncHead">Đồng bộ giữa các máy</h2>
+          <p class="sub">Mọi máy (Windows, điện thoại…) dùng chung một dữ liệu trên Google Sheets: sửa ở máy nào thì máy khác tự cập nhật khi có mạng. Mất mạng app vẫn dùng bình thường.</p>
+          <div id="syncOff">
+            <label>Địa chỉ dữ liệu chung (URL Google Apps Script, kết thúc bằng /exec)
+              <input id="syncUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+            <label style="margin-top:8px;max-width:260px">Mã bảo vệ (nếu có)
+              <input id="syncKey" autocomplete="off"></label>
+            <div class="row" style="margin-top:8px">
+              <button type="button" class="primary" id="btnSyncOn">Kết nối</button>
+            </div>
+            <p class="muted" style="margin:8px 0 0;font-size:14px">Máy thứ hai trở đi: không cần gõ địa chỉ, chỉ cần vào mục <b>Quét QR</b> quét mã QR kết nối hiện trên máy đã kết nối.</p>
+          </div>
+          <div id="syncOn" class="hide">
+            <p style="margin:0 0 8px">Đang kết nối: <span class="muted" id="syncWhere"></span></p>
+            <div class="row">
+              <button type="button" class="primary" id="btnSyncNow">Đồng bộ ngay</button>
+              <button type="button" id="btnSyncQr">Mã QR để kết nối máy khác</button>
+              <button type="button" class="danger" id="btnSyncOff">Ngắt kết nối</button>
+            </div>
+            <div id="syncQrBox" class="hide" style="max-width:260px;margin-top:10px;text-align:center"></div>
+          </div>
+          <p class="result" id="syncStatus">Chưa kết nối. Dữ liệu chỉ lưu trên máy này.</p>
+        </section>
+        <section class="card set edit-only" id="accCard">
+          <h2>Đăng ký người xem</h2>
+          <p class="sub" id="accInfo"></p>
+          <div class="row">
+            <button type="button" class="primary" id="btnAccOn">Bật: bắt buộc đăng ký để xem</button>
+            <button type="button" id="btnAccQr">Mã QR cho phép xem</button>
+            <button type="button" id="btnAccNew">Đổi mã QR mới</button>
+            <button type="button" class="danger" id="btnAccOff">Tắt bắt buộc đăng ký</button>
+          </div>
+          <div id="accQrBox" class="hide" style="max-width:280px;margin-top:10px;text-align:center"></div>
+          <h3 id="accListHead">Người đã đăng ký</h3>
+          <table class="ulist"><tbody id="accList"></tbody></table>
+        </section>
+        <section class="card set">
+          <h2>Mật khẩu chỉnh sửa</h2>
+          <p class="sub" id="pwInfo"></p>
+          <div id="pwSet" class="row">
+            <input type="password" id="pwNew" placeholder="Mật khẩu mới" autocomplete="new-password" style="flex:1 1 160px;width:auto">
+            <input type="password" id="pwNew2" placeholder="Nhập lại mật khẩu" autocomplete="new-password" style="flex:1 1 160px;width:auto">
+            <button type="button" class="primary" id="btnPwSet">Đặt mật khẩu</button>
+            <button type="button" class="danger hide" id="btnPwOff">Bỏ mật khẩu</button>
+          </div>
+        </section>
+      </div>
+      <div>
+        <section class="card set edit-only">
+          <h2>Chu kỳ thí nghiệm theo loại</h2>
+          <p class="sub">Giá trị tham khảo, hãy sửa theo quy định của đơn vị. Thay đổi chỉ áp dụng cho dụng cụ thêm mới.</p>
+          <label style="max-width:280px">Cảnh báo "sắp hết hạn" trước (ngày)<input type="number" id="warnDays" min="1" max="365"></label>
+          <table style="margin-top:10px"><thead><tr><th>Loại dụng cụ</th><th>Chu kỳ (tháng)</th></tr></thead><tbody id="cycleTable"></tbody></table>
+          <div class="row" style="margin-top:10px">
+            <input id="newType" placeholder="Thêm loại dụng cụ mới" style="flex:1 1 200px;width:auto">
+            <input id="newCycle" type="number" min="1" placeholder="Tháng" style="width:100px">
+            <button type="button" id="btnAddType">Thêm loại</button>
+          </div>
+        </section>
+        <section class="card set">
+          <h2>Mẫu xuất Excel (Bản ghi kết quả kiểm tra, thử nghiệm)</h2>
+          <p class="sub">Xuất các dụng cụ đã tích chọn, mỗi dụng cụ một khối 3 dòng kèm tem QR.</p>
+          <div class="grid" style="grid-template-columns:1fr">
+            <label>Tên bảng (dòng 2, có thể để trống)<input id="rpTitle2" placeholder="VD: ĐỊNH KỲ GĂNG TAY CÁCH ĐIỆN TRUNG THẾ"></label>
+            <label>Địa điểm<input id="rpPlace"></label>
+            <label>Thành viên (mỗi dòng: Họ tên | Chức vụ)<textarea id="rpMembers" rows="4"></textarea></label>
+            <label>Đơn vị (khi dụng cụ chưa ghi đơn vị)<input id="rpDv"></label>
+          </div>
+        </section>
+        <section class="card set edit-only">
+          <h2>Địa chỉ trên tem QR</h2>
+          <label>Địa chỉ web của ứng dụng (để quét tem bằng camera thường / Zalo)
+            <input id="qrBase" type="url" placeholder="https://…/dung-cu-an-toan/"></label>
+          <p class="muted" style="margin:6px 0 0;font-size:14px">Có địa chỉ này thì quét tem bằng camera thường sẽ mở thẳng trang kết quả. Tem đã in vẫn đọc được trong ứng dụng dù đổi địa chỉ.</p>
+        </section>
+      </div>
+    </div>
   </section>
 </main>
 
+<div class="seldock no-print" id="selDock" hidden>
+  <span id="selCount"></span>
+  <button type="button" class="primary edit-only" id="btnRenewSel">Đã TN lại</button>
+  <button type="button" id="btnLabelsSel">In tem QR</button>
+  <button type="button" id="btnXlsxSel">Xuất Excel</button>
+  <button type="button" id="btnSelClear">Bỏ chọn</button>
+</div>
+
 <div class="overlay" id="qrDialog" hidden>
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="qrTitle">
-    <h2 id="qrTitle" style="margin:0 0 4px;font-size:17px"></h2>
+    <h2 id="qrTitle" style="margin:0 0 4px;font-size:18px"></h2>
     <p class="muted" id="qrSub" style="margin:0 0 10px"></p>
     <div class="qr" id="qrBox"></div>
-    <div class="row" style="justify-content:center;margin-top:12px">
-      <button type="button" class="primary" id="btnPrintOne">In tem này</button>
+    <div class="acts">
+      <button type="button" class="primary wide" id="btnPrintOne">In tem này</button>
+      <button type="button" id="btnSavePng">Lưu ảnh tem</button>
       <button type="button" id="btnCloseQr">Đóng</button>
     </div>
   </div>
@@ -342,7 +600,7 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:1
 
 <div class="overlay" id="pwDialog" hidden>
   <form class="dialog" id="pwForm" role="dialog" aria-modal="true" style="text-align:left">
-    <h2 style="margin:0 0 4px;font-size:17px">Mở khoá chỉnh sửa</h2>
+    <h2 style="margin:0 0 4px;font-size:18px">Mở khoá chỉnh sửa</h2>
     <p class="muted" style="margin:0 0 10px">Nhập mật khẩu để thêm, sửa, xoá, ghi "Đã TN lại".</p>
     <input type="password" id="pwIn" autocomplete="current-password" style="width:100%">
     <p id="pwMsg" style="margin:6px 0 0;color:var(--bad,#c62828)"></p>
@@ -355,10 +613,10 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:1
 
 <div class="overlay" id="renewDialog" hidden>
   <form class="dialog" id="renewForm" role="dialog" aria-modal="true" aria-labelledby="renewTitle" style="text-align:left">
-    <h2 id="renewTitle" style="margin:0 0 4px;font-size:17px">Đã thí nghiệm lại</h2>
+    <h2 id="renewTitle" style="margin:0 0 4px;font-size:18px">Đã thí nghiệm lại</h2>
     <p class="muted" id="renewSub" style="margin:0 0 10px"></p>
-    <label style="display:block;margin-bottom:8px">Ngày thí nghiệm<br><input type="date" id="rnDate" required style="width:100%"></label>
-    <label style="display:block;margin-bottom:8px">Số BBTN<br><input type="text" id="rnBb" placeholder="Số biên bản thí nghiệm" autocomplete="off" style="width:100%"></label>
+    <label style="margin-bottom:8px">Ngày thí nghiệm<input type="date" id="rnDate" required></label>
+    <label style="margin-bottom:8px">Số BBTN<input type="text" id="rnBb" placeholder="Số biên bản thí nghiệm" autocomplete="off"></label>
     <p id="rnPreview" style="margin:4px 0 0"></p>
     <div class="row" style="justify-content:center;margin-top:12px">
       <button type="submit" class="primary">Lưu</button>
@@ -367,16 +625,49 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:1
   </form>
 </div>
 
+<div class="overlay" id="impDialog" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" style="width:min(640px,100%);text-align:left">
+    <h2 style="margin:0 0 4px;font-size:18px">Nhập dữ liệu từ Excel</h2>
+    <p id="impInfo" style="margin:0"></p>
+    <div class="imp-sample" id="impSample"></div>
+    <div class="row" style="margin-top:14px">
+      <button type="button" class="primary" id="btnImpReplace">Xoá dữ liệu cũ và nhập mới</button>
+      <button type="button" id="btnImpMerge">Chỉ thêm / cập nhật theo mã số</button>
+      <button type="button" id="btnImpCancel">Huỷ</button>
+    </div>
+  </div>
+</div>
+
 <div id="labelView">
   <div class="lt-head no-print">
-    <h1>In tem QR</h1>
-    <button type="button" class="primary" id="btnPrintLabels">In tem</button>
-    <button type="button" id="btnBackLabels">Quay lại sổ</button>
+    <h1>Tạo và in tem QR</h1>
+    <button type="button" id="btnBackLabels">Quay lại danh sách</button>
+    <p>Làm theo 3 bước: chọn dụng cụ, chọn khổ tem, chọn nội dung. Bên phải là bản xem trước đúng tỉ lệ khi in.</p>
   </div>
   <div class="lt-body">
     <div class="lt-side no-print">
       <section class="card">
-        <h2>1. Khổ tem</h2>
+        <h2><span class="step">1</span> Chọn dụng cụ cần in tem</h2>
+        <div class="lt-find">
+          <input id="ltSearch" type="search" placeholder="Tìm mã, tên, đơn vị… (không dấu cũng được)" autocomplete="off">
+          <select id="ltType" aria-label="Loại dụng cụ"><option value="">Mọi loại</option></select>
+          <select id="ltStatus" aria-label="Trạng thái">
+            <option value="">Mọi trạng thái</option>
+            <option value="bad">Quá hạn</option>
+            <option value="warn">Sắp hết hạn</option>
+            <option value="ok">Còn hạn</option>
+          </select>
+        </div>
+        <div class="row" style="margin-bottom:8px">
+          <button type="button" id="ltAll">Chọn tất cả đang hiện</button>
+          <button type="button" id="ltNone">Bỏ chọn hết</button>
+        </div>
+        <div class="pick" id="ltPick"></div>
+        <p class="summary" id="ltSummary"></p>
+        <p class="muted" id="ltSmall" hidden style="margin:6px 0 0;font-size:13px">Tem khổ nhỏ: mã QR dưới 2 cm, khi quét cần đưa điện thoại lại gần. Dụng cụ dùng ngoài trời nên chọn tem 70×37 mm trở lên.</p>
+      </section>
+      <section class="card">
+        <h2><span class="step">2</span> Khổ tem</h2>
         <label>Loại giấy / máy in<select id="ltPreset"></select></label>
         <div id="ltCustom" hidden style="margin-top:8px">
           <label class="chk" style="margin-bottom:6px"><input type="checkbox" id="ltRoll"> Máy in tem cuộn (mỗi tem 1 trang)</label>
@@ -394,13 +685,18 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:1
         <div class="fields" style="margin-top:8px">
           <label>Số tem mỗi dụng cụ<input type="number" id="ltCopies" min="1" max="20"></label>
           <label class="sheetOnly">Bắt đầu từ ô số<input type="number" id="ltStart" min="1"></label>
-          <label>Chỉnh lệch ngang (mm)<input type="number" id="ltDx" min="-20" max="20" step="0.5"></label>
-          <label>Chỉnh lệch dọc (mm)<input type="number" id="ltDy" min="-20" max="20" step="0.5"></label>
         </div>
-        <p class="muted" style="margin:8px 0 0;font-size:13px">"Bắt đầu từ ô số" dùng khi tờ decal đã bóc bớt tem: ô 1 là góc trên bên trái, đếm theo hàng. In thử lên giấy thường, đặt lên tờ decal soi đèn; nếu lệch thì chỉnh lệch ngang/dọc.</p>
+        <details style="margin-top:10px">
+          <summary class="muted" style="cursor:pointer;font-weight:600">In bị lệch? Chỉnh lệch tem</summary>
+          <div class="fields" style="margin-top:8px">
+            <label>Chỉnh lệch ngang (mm)<input type="number" id="ltDx" min="-20" max="20" step="0.5"></label>
+            <label>Chỉnh lệch dọc (mm)<input type="number" id="ltDy" min="-20" max="20" step="0.5"></label>
+          </div>
+          <p class="muted" style="margin:8px 0 0;font-size:13px">"Bắt đầu từ ô số" dùng khi tờ decal đã bóc bớt tem: ô 1 là góc trên bên trái, đếm theo hàng. In thử lên giấy thường, đặt lên tờ decal soi đèn; nếu lệch thì chỉnh lệch ngang/dọc.</p>
+        </details>
       </section>
       <section class="card">
-        <h2>2. Nội dung trên tem</h2>
+        <h2><span class="step">3</span> Nội dung trên tem</h2>
         <label>Kiểu tem<select id="ltLayout">
           <option value="excel">Mẫu Excel: Mã hiệu – QR – Hạn TN (có khung)</option>
           <option value="auto">Tự động theo khổ tem: QR + thông tin</option>
@@ -418,25 +714,7 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:18px;height:1
           <label><input type="checkbox" data-k="cut"> Đường cắt</label>
         </div>
       </section>
-      <section class="card">
-        <h2>3. Chọn dụng cụ</h2>
-        <div class="toolbar" style="margin-bottom:8px">
-          <input id="ltSearch" placeholder="Tìm tên, mã, đơn vị…">
-          <select id="ltStatus">
-            <option value="">Tất cả</option>
-            <option value="bad">Quá hạn</option>
-            <option value="warn">Sắp hết hạn</option>
-            <option value="ok">Còn hạn</option>
-          </select>
-        </div>
-        <div class="row" style="margin-bottom:8px">
-          <button type="button" id="ltAll">Chọn tất cả đang hiện</button>
-          <button type="button" id="ltNone">Bỏ chọn</button>
-        </div>
-        <div class="pick" id="ltPick"></div>
-        <p class="summary" id="ltSummary"></p>
-        <p class="muted" id="ltSmall" hidden style="margin:6px 0 0;font-size:13px">Tem khổ nhỏ: mã QR dưới 2 cm, khi quét cần đưa điện thoại lại gần. Dụng cụ dùng ngoài trời nên chọn tem 70×37 mm trở lên.</p>
-      </section>
+      <div class="lt-print"><button type="button" class="primary" id="btnPrintLabels">In tem</button></div>
     </div>
     <div class="preview" id="ltPreview"><div class="pages" id="ltPages"></div></div>
   </div>
@@ -484,8 +762,9 @@ function load(){
 }
 // Ảnh chụp dữ liệu lần lưu trước, để biết dụng cụ nào vừa sửa / xoá (phục vụ đồng bộ).
 function itemSig(it){ const {u, ...rest} = it; return JSON.stringify(rest); }
-function settingsSig(s){ return JSON.stringify([s.types, s.warnDays, s.qrBase, s.pw || null]); }
-function snapOf(s){ return {items: new Map(s.items.map(it => [it.id, [itemSig(it), it.u]])), settings: settingsSig(s)}; }
+function settingsSig(s){ return JSON.stringify([s.types, s.warnDays, s.qrBase, s.pw || null, s.acc || null]); }
+function usersSig(s){ return JSON.stringify(s.users || {}); }
+function snapOf(s){ return {items: new Map(s.items.map(it => [it.id, [itemSig(it), it.u]])), settings: settingsSig(s), users: usersSig(s)}; }
 function stamp(){
   const now = Date.now(), ids = new Set(); let changed = false;
   if(!state.deleted) state.deleted = {};
@@ -497,6 +776,7 @@ function stamp(){
   }
   for(const id of snap.items.keys()) if(!ids.has(id)){ state.deleted[id] = now; changed = true; }
   if(settingsSig(state) !== snap.settings){ state.su = now; changed = true; }
+  if(usersSig(state) !== snap.users) changed = true;
   snap = snapOf(state);
   return changed;
 }
@@ -537,6 +817,9 @@ function fillTypeSelects(){
   const fv = $("filterType").value;
   $("filterType").innerHTML = `<option value="">Tất cả loại</option>` + opts;
   $("filterType").value = fv;
+  const lv = $("ltType").value;
+  $("ltType").innerHTML = `<option value="">Mọi loại</option>` + opts;
+  $("ltType").value = lv;
   $("cycleTable").innerHTML = names.map(n => `<tr><td>${esc(n)}</td><td><input type="number" min="1" max="120" value="${state.types[n]}" data-type="${esc(n)}" style="width:90px"></td></tr>`).join("");
 }
 
@@ -545,11 +828,32 @@ const picked = new Set();
 const COLLAPSE_KEY = "dcatw-collapsed";
 const collapsed = new Set((() => { try { return JSON.parse(localStorage.getItem(COLLAPSE_KEY)) || []; } catch(e){ return []; } })());
 function saveCollapsed(){ try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify([...collapsed])); } catch(e){} }
+
+// ---- Tìm không dấu: "gang tay" khớp "Găng tay", "dd" khớp "Đ" ----
+function foldCh(ch){ return ch.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase(); }
+const fold = s => [...String(s ?? "")].map(foldCh).join("");
+const words = q => fold(q).split(/\s+/).filter(Boolean);
+const matchAll = (text, ws) => { const t = fold(text); return ws.every(w => t.includes(w)); };
+// Tô vàng chữ khớp (giữ nguyên dấu của chữ gốc)
+function hl(s, ws){
+  s = String(s ?? "");
+  if(!ws.length || !s) return esc(s);
+  let f = "", map = [];
+  [...s].forEach((ch, idx) => { const x = foldCh(ch); for(const c of x){ f += c; map.push(idx); } });
+  const chars = [...s], on = new Array(chars.length).fill(false);
+  for(const w of ws){ let p = f.indexOf(w); while(p >= 0){ for(let k = p; k < p + w.length; k++) on[map[k]] = true; p = f.indexOf(w, p + 1); } }
+  let out = "", open = false;
+  chars.forEach((ch, idx) => { if(on[idx] && !open){ out += "<mark>"; open = true; } if(!on[idx] && open){ out += "</mark>"; open = false; } out += esc(ch); });
+  return out + (open ? "</mark>" : "");
+}
+
 function selUi(){
   for(const id of [...picked]) if(!state.items.some(x => x.id === id)) picked.delete(id);
   const n = picked.size, vis = lastRows.length, visPicked = lastRows.filter(r => picked.has(r.id)).length;
-  $("selCount").textContent = n ? `Đã chọn ${n} dụng cụ` : 'Tích chọn dụng cụ để ghi "Đã TN lại" một lần cho nhiều cái.';
-  $("btnRenewSel").classList.toggle("hide", !n); $("btnXlsxSel").classList.toggle("hide", !n); $("btnLabelsSel").classList.toggle("hide", !n); $("btnSelClear").classList.toggle("hide", !n);
+  $("selCount").textContent = `Đã chọn ${n}`;
+  const onList = document.body.dataset.tab === "list";
+  $("selDock").hidden = !n || !onList;
+  document.body.classList.toggle("has-sel", !!n && onList);
   $("selAll").checked = vis > 0 && visPicked === vis;
   $("selAll").indeterminate = visPicked > 0 && visPicked < vis;
 }
@@ -561,42 +865,53 @@ function render(){
   const cards = [["", "Tổng số", all.length], ["bad","Quá hạn",c.bad], ["warn","Sắp hết hạn",c.warn], ["ok","Còn hạn",c.ok]];
   $("stats").innerHTML = cards.map(([k,l,n]) => `<button class="stat ${statFilter===k?"active":""}" data-k="${k}"><b>${n}</b><span>${l}</span></button>`).join("");
 
-  const q = $("search").value.trim().toLowerCase();
+  const qRaw = $("search").value.trim(), ws = words(qRaw), q = ws.length > 0;
+  $("btnClearSearch").classList.toggle("hide", !qRaw);
   const ft = $("filterType").value, fs = $("filterStatus").value;
-  const rows = all.filter(x =>
-    (!q || [x.type,x.name,x.code,x.owner,x.volt,x.note].join(" ").toLowerCase().includes(q)) &&
-    (!ft || x.type === ft) && (!fs || x.i.st === fs)
-  ).sort((a,b) => a.i.due - b.i.due);
+  const base = all.filter(x => (!q || matchAll([x.type,x.name,x.code,x.owner,x.volt,x.note].join(" "), ws)) && (!fs || x.i.st === fs));
+  const rows = base.filter(x => !ft || x.type === ft).sort((a,b) => a.i.due - b.i.due);
   lastRows = rows;
 
-  // Gom theo loại dụng cụ; mỗi nhóm có tiêu đề bấm để thu gọn / mở ra, ô tích chọn cả nhóm.
   const order = Object.keys(state.types || {});
+  const byOrder = (a, b) => { const ia = order.indexOf(a), ib = order.indexOf(b);
+    return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || a.localeCompare(b, "vi"); };
+  // Nút lọc nhanh theo loại (đếm theo ô tìm / trạng thái đang chọn)
+  const tc = new Map(); base.forEach(x => tc.set(x.type, (tc.get(x.type) || 0) + 1));
+  if(ft && !tc.has(ft)) tc.set(ft, 0);
+  $("typeChips").innerHTML = `<button type="button" data-ft="" class="${ft ? "" : "on"}">Tất cả <small>${base.length}</small></button>` +
+    [...tc.keys()].sort(byOrder).map(t => `<button type="button" data-ft="${esc(t)}" class="${ft === t ? "on" : ""}">${esc(t)} <small>${tc.get(t)}</small></button>`).join("");
+  $("listCount").textContent = rows.length === all.length ? `${all.length} dụng cụ` : `Đang hiện ${rows.length} / ${all.length} dụng cụ`;
+
+  // Gom theo loại dụng cụ; mỗi nhóm có tiêu đề bấm để thu gọn / mở ra, ô tích chọn cả nhóm.
   const groups = new Map();
   for(const x of rows){ if(!groups.has(x.type)) groups.set(x.type, []); groups.get(x.type).push(x); }
-  const gnames = [...groups.keys()].sort((a, b) => {
-    const ia = order.indexOf(a), ib = order.indexOf(b);
-    return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || a.localeCompare(b, "vi");
-  });
-  const rowHtml = x => `<tr class="${picked.has(x.id)?"picked":""}">
+  const gnames = [...groups.keys()].sort(byOrder);
+  const anyOpen = gnames.some(g => !collapsed.has(g));
+  $("btnFoldAll").textContent = anyOpen ? "Thu gọn các nhóm" : "Mở các nhóm";
+  $("btnFoldAll").classList.toggle("hide", q || gnames.length < 2);
+  const rowHtml = x => { const due = fmt(x.i.due), dTN = fmt(parseDate(x.date));
+    return `<tr class="it st-${x.i.st}${picked.has(x.id)?" picked":""}">
     <td class="sel"><input type="checkbox" data-pick="${x.id}" ${picked.has(x.id)?"checked":""} aria-label="Chọn"></td>
-    <td data-l="Dụng cụ"><b>${esc(x.type)}</b>${x.name?`<br><span class="muted">${esc(x.name)}</span>`:""}${x.volt?` <span class="muted">· ${esc(x.volt)}</span>`:""}${x.note?`<br><small class="muted">${esc(x.note)}</small>`:""}</td>
-    <td data-l="Mã số">${esc(x.code)||"—"}</td>
-    <td data-l="Đơn vị">${esc(x.owner)||"—"}</td>
-    <td data-l="Thí nghiệm">${fmt(parseDate(x.date))}<br><small class="muted">chu kỳ ${x.cycle} tháng</small></td>
-    <td data-l="Hết hạn"><b>${fmt(x.i.due)}</b></td>
-    <td data-l="Trạng thái">${badge(x.i)}</td>
+    <td class="c-main">${x.code?`<span class="code mcode">${hl(x.code, ws)}</span>`:""}<b>${hl(x.type, ws)}</b>${x.name && x.name !== x.type?` <span class="nm">· ${hl(x.name, ws)}</span>`:""}${x.volt?` <span class="nm">· ${hl(x.volt, ws)}</span>`:""}${x.note?`<div class="note">${hl(x.note, ws)}</div>`:""}</td>
+    <td class="c-code" data-l="Mã số"><span class="code">${hl(x.code, ws)||"—"}</span></td>
+    <td class="c-owner" data-l="Đơn vị">${hl(x.owner, ws)||"—"}</td>
+    <td class="c-date" data-l="Thí nghiệm">${dTN}<br><small class="muted">chu kỳ ${x.cycle} tháng</small></td>
+    <td class="c-due" data-l="Hết hạn"><b>${due}</b></td>
+    <td class="c-dates">TN ${dTN} · <b>Hạn ${due}</b></td>
+    <td class="c-st">${badge(x.i)}</td>
     <td class="act">
-      <button data-act="qr" data-id="${x.id}" title="Xem / in tem mã QR">QR</button>
+      <button data-act="qr" data-id="${x.id}" class="qrb" title="Xem / in tem mã QR">Tem QR</button>
       <button data-act="renew" data-id="${x.id}" title="Ghi nhận vừa thí nghiệm lại" class="edit-only">Đã TN lại</button>
       <button data-act="edit" data-id="${x.id}" class="edit-only">Sửa</button>
-      <button data-act="del" data-id="${x.id}" class="danger edit-only">Xoá</button>
-    </td></tr>`;
+      <button data-act="del" data-id="${x.id}" class="danger edit-only" title="Xoá">Xoá</button>
+    </td></tr>`; };
   $("list").innerHTML = gnames.map(g => {
     const xs = groups.get(g), shut = !q && collapsed.has(g);
     const k = {bad:0, warn:0}; xs.forEach(x => { if(x.i.st in k) k[x.i.st]++; });
     const np = xs.filter(x => picked.has(x.id)).length;
     const head = `<tr class="grp"><td class="sel"><input type="checkbox" data-grp="${esc(g)}" ${np && np === xs.length ? "checked" : ""} aria-label="Chọn cả nhóm"></td>
-      <td colspan="7"><button type="button" class="tog" data-tog="${esc(g)}">${shut ? "▸" : "▾"} ${esc(g)}</button><span class="cnt muted">${xs.length} cái${k.bad ? ` · <b style="color:var(--bad,#c62828)">${k.bad} quá hạn</b>` : ""}${k.warn ? ` · <b style="color:var(--warn,#b26a00)">${k.warn} sắp hết hạn</b>` : ""}${np ? ` · đã chọn ${np}` : ""}</span></td></tr>`;
+      <td colspan="8"><div class="gwrap"><button type="button" class="tog" data-tog="${esc(g)}">${shut ? "▸" : "▾"} ${esc(g)}</button><span class="cnt muted">${xs.length} cái${k.bad ? ` · <b style="color:var(--bad)">${k.bad} quá hạn</b>` : ""}${k.warn ? ` · <b style="color:var(--warn)">${k.warn} sắp hết hạn</b>` : ""}${np ? ` · đã chọn ${np}` : ""}</span>
+      <button type="button" class="gl" data-glbl="${esc(g)}" title="Tạo tem QR cho cả nhóm này">In tem cả nhóm</button></div></td></tr>`;
     return head + (shut ? "" : xs.map(rowHtml).join(""));
   }).join("");
   $("list").querySelectorAll("input[data-grp]").forEach(c => {
@@ -605,9 +920,25 @@ function render(){
   });
   $("empty").classList.toggle("hide", rows.length > 0);
   selUi();
-  if(!rows.length && all.length) $("empty").textContent = "Không có dụng cụ nào khớp bộ lọc.";
-  else $("empty").textContent = "Chưa có dụng cụ nào. Thêm dụng cụ ở phần phía trên.";
+  if(!rows.length && all.length) $("empty").textContent = "Không có dụng cụ nào khớp. Thử gõ ngắn hơn hoặc bấm \"Tất cả\".";
+  else $("empty").textContent = "Chưa có dụng cụ nào. Bấm \"Thêm\" để thêm dụng cụ.";
 }
+
+function markTab(t){
+  document.body.dataset.tab = t;
+  $("tabs").querySelectorAll("button[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  selUi();
+}
+// ---- Chuyển mục: Danh sách / Quét QR / Tạo tem QR / Thêm / Cài đặt ----
+function setTab(t){
+  if(t === "add" && !isUnlocked()){ askUnlock(); return; }
+  if(t === "labels"){ if(!document.body.classList.contains("labels")) openLabelTool([...picked]); }
+  else { if(document.body.classList.contains("labels")) document.body.classList.remove("labels"); }
+  if(t !== "scan" && typeof stopScan === "function" && stream) stopScan();
+  markTab(t);
+  window.scrollTo(0, 0);
+}
+$("tabs").onclick = e => { const b = e.target.closest("button[data-tab]"); if(b) setTab(b.dataset.tab); };
 
 function quick(){
   const t = $("qType").value, d = $("qDate").value;
@@ -618,6 +949,7 @@ function quick(){
 function preview(){
   const d = $("fDate").value, c = $("fCycle").value;
   $("fPreview").innerHTML = d && c > 0 ? (()=>{const i=info(d,c);return `Hạn thí nghiệm lại: <b>${fmt(i.due)}</b> ${badge(i)}`;})() : "";
+  $("fPreview").hidden = !$("fPreview").innerHTML;
 }
 
 function resetForm(){
@@ -639,19 +971,37 @@ $("form").addEventListener("submit", e => {
   const idx = state.items.findIndex(x => x.id === item.id);
   if(idx >= 0) state.items[idx] = item; else state.items.push(item);
   save(); resetForm(); render();
+  if(idx >= 0) setTab("list");
+  else { $("fPreview").innerHTML = `<b style="color:var(--ok)">✓ Đã thêm ${esc(item.type)}${item.code ? " – " + esc(item.code) : ""} vào sổ.</b> Có thể nhập tiếp dụng cụ khác.`; $("fPreview").hidden = false; }
 });
-$("btnCancel").onclick = resetForm;
+$("btnCancel").onclick = () => { const editing = !!$("fId").value; resetForm(); if(editing) setTab("list"); };
 $("fType").onchange = () => { $("fCycle").value = state.types[$("fType").value]; preview(); };
 $("fDate").oninput = preview; $("fCycle").oninput = preview;
 $("qType").onchange = quick; $("qDate").oninput = quick;
 ["search","filterType","filterStatus"].forEach(id => $(id).addEventListener("input", () => { if(id==="filterStatus"){statFilter=$("filterStatus").value;} render(); }));
+$("btnClearSearch").onclick = () => { $("search").value = ""; render(); $("search").focus(); };
+$("search").addEventListener("keydown", e => { if(e.key === "Escape"){ $("search").value = ""; render(); } });
+$("typeChips").onclick = e => { const b = e.target.closest("button[data-ft]"); if(!b) return; $("filterType").value = b.dataset.ft; render(); };
+$("btnFoldAll").onclick = () => {
+  const names = [...new Set(lastRows.map(r => r.type))];
+  const anyOpen = names.some(g => !collapsed.has(g));
+  names.forEach(g => anyOpen ? collapsed.add(g) : collapsed.delete(g));
+  saveCollapsed(); render();
+};
+// Gõ phím "/" ở bất kỳ đâu để nhảy vào ô tìm
+document.addEventListener("keydown", e => {
+  if(e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName || "")) && document.body.dataset.tab === "list"){ e.preventDefault(); $("search").focus(); }
+});
 
 $("stats").onclick = e => {
   const b = e.target.closest(".stat"); if(!b) return;
   statFilter = b.dataset.k; $("filterStatus").value = statFilter; render();
+  $("list").scrollIntoView({behavior:"smooth", block:"start"});
 };
 
 $("list").addEventListener("click", e => {
+  const gl = e.target.closest("button[data-glbl]");
+  if(gl){ openLabelTool(lastRows.filter(r => r.type === gl.dataset.glbl).map(r => r.id)); return; }
   const t = e.target.closest("button[data-tog]"); if(!t) return;
   const g = t.dataset.tog; if(collapsed.has(g)) collapsed.delete(g); else collapsed.add(g);
   saveCollapsed(); render();
@@ -690,7 +1040,7 @@ $("list").onclick = e => {
     $("fCycle").value = it.cycle; $("fNote").value = it.note;
     $("formTitle").textContent = "Sửa dụng cụ"; $("btnSave").textContent = "Lưu thay đổi";
     $("btnCancel").classList.remove("hide"); preview();
-    $("form").scrollIntoView({behavior:"smooth"});
+    setTab("add");
   }
 };
 
@@ -752,7 +1102,7 @@ $("fileImport").onchange = async e => {
     const d = JSON.parse(await f.text());
     if(!Array.isArray(d.items)) throw 0;
     if(confirm(`Nhập ${d.items.length} dụng cụ? Dữ liệu hiện tại sẽ bị thay thế${syncCfg.url ? " (cả trên các máy đang đồng bộ)" : ""}.`)){
-      state = {items: d.items, deleted: state.deleted || {}, su: state.su, types: d.types || state.types, warnDays: d.warnDays || 30, qrBase: d.qrBase ?? state.qrBase, pw: state.pw || null, labelCfg: d.labelCfg || state.labelCfg};
+      state = {items: d.items, deleted: state.deleted || {}, su: state.su, types: d.types || state.types, warnDays: d.warnDays || 30, qrBase: d.qrBase ?? state.qrBase, pw: state.pw || null, acc: state.acc || null, users: state.users || {}, labelCfg: d.labelCfg || state.labelCfg};
       save(); fillTypeSelects(); $("warnDays").value = state.warnDays; render(); resetForm();
     }
   } catch(err){ alert("File không hợp lệ."); }
@@ -795,6 +1145,8 @@ function qrSvg(text){
 // Đọc nội dung quét được -> {data} (dữ liệu trong tem) hoặc {code} (chỉ là mã số)
 function parseScanned(text){
   text = String(text || "").trim();
+  const jn = text.match(/[#?&]join=([A-Za-z0-9_-]+)/);
+  if(jn){ try { return {join: JSON.parse(b64urlDecode(jn[1]))}; } catch(e){ return {error: true}; } }
   const sy = text.match(/^DCATSYNC:([A-Za-z0-9_-]+)$/) || text.match(/[#?&]sync=([A-Za-z0-9_-]+)/);
   if(sy){ try { return {sync: JSON.parse(b64urlDecode(sy[1]))}; } catch(e){ return {error: true}; } }
   if(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(text)) return {sync: {u: text, k: ""}};
@@ -809,6 +1161,8 @@ function fromPayload(d){
 let lastCheck = null;
 function showCheck(parsed){
   const out = $("scanResult");
+  if(parsed.join){ handleJoin(parsed.join); return; }
+  if(document.body.classList.contains("gated") && !parsed.sync){ gateMsg(parsed.error ? "Không đọc được mã QR này." : "Đây là tem dụng cụ, không phải mã QR cho phép xem. Hãy quét mã do người quản lý đưa."); return; }
   lastCheck = parsed;
   if(parsed.error){ out.innerHTML = `<div class="check st-bad"><p class="verdict">Không đọc được tem</p>Mã QR này không phải tem của sổ dụng cụ hoặc bị hỏng.</div>`; return; }
   if(parsed.sync){ out.innerHTML = ""; syncFromQr(parsed.sync); return; }
@@ -846,9 +1200,7 @@ function showCheck(parsed){
   out.querySelectorAll("[data-chk]").forEach(b => b.onclick = () => {
     if(b.dataset.chk === "add"){ state.items.push(fromTag); save(); render(); showCheck(parsed); }
     else if(b.dataset.chk === "qr") openQr(it);
-    else { const btn = document.querySelector(`#list button[data-act="renew"][data-id="${it.id}"]`);
-      if(btn) btn.click(); else { $("search").value = ""; $("filterType").value = ""; $("filterStatus").value = ""; render();
-        const b2 = document.querySelector(`#list button[data-act="renew"][data-id="${it.id}"]`); if(b2) b2.click(); } }
+    else { if(guardEdit()) openRenew(it); }
   });
   if(navigator.vibrate) try { navigator.vibrate(i.st === "bad" ? [200,100,200] : 80); } catch(e){}
 }
@@ -913,16 +1265,16 @@ $("renewForm").addEventListener("submit", e => {
 // ---- Quét bằng camera ----
 let stream = null, scanTimer = null, detector = null;
 async function startScan(){
-  $("scanMsg").textContent = "Đang mở camera…";
+  scanMsgEl().textContent = "Đang mở camera…";
   try {
     stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}, width:{ideal:1280}, height:{ideal:720}}, audio:false});
   } catch(e){
-    $("scanMsg").textContent = "Không mở được camera (chưa cho phép hoặc máy không hỗ trợ). Hãy dùng \"Chọn ảnh tem QR\" để chụp ảnh tem.";
+    scanMsgEl().textContent = "Không mở được camera (chưa cho phép hoặc máy không hỗ trợ). Hãy dùng \"Chọn ảnh tem QR\" để chụp ảnh tem.";
     return;
   }
   const v = $("video"); v.srcObject = stream; await v.play().catch(()=>{});
   $("cam").hidden = false; $("camBar").hidden = false; $("btnScan").disabled = true;
-  $("scanMsg").textContent = "Đang quét…";
+  scanMsgEl().textContent = "Đang quét…";
   try { if("BarcodeDetector" in window && (await BarcodeDetector.getSupportedFormats()).includes("qr_code")) detector = new BarcodeDetector({formats:["qr_code"]}); } catch(e){ detector = null; }
   const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d", {willReadFrequently:true});
   const tick = async () => {
@@ -941,7 +1293,7 @@ async function startScan(){
         }
       } catch(e){}
     }
-    if(text){ stopScan(); $("scanMsg").textContent = "Đã đọc được tem."; showCheck(parseScanned(text)); return; }
+    if(text){ stopScan(); scanMsgEl().textContent = "Đã đọc được tem."; showCheck(parseScanned(text)); return; }
     scanTimer = setTimeout(tick, 150);
   };
   tick();
@@ -953,18 +1305,18 @@ function stopScan(){
 }
 $("btnScan").onclick = () => {
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-    $("scanMsg").textContent = "Thiết bị này không cho mở camera trong ứng dụng. Hãy dùng \"Chọn ảnh tem QR\".";
+    scanMsgEl().textContent = "Thiết bị này không cho mở camera trong ứng dụng. Hãy dùng \"Chọn ảnh tem QR\".";
     return;
   }
   startScan();
 };
-$("btnStop").onclick = () => { stopScan(); $("scanMsg").textContent = "Đã dừng quét."; };
+$("btnStop").onclick = () => { stopScan(); scanMsgEl().textContent = "Đã dừng quét."; };
 
 // ---- Đọc từ ảnh chụp ----
 $("btnPhoto").onclick = () => $("photoInput").click();
 $("photoInput").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if(!f) return;
-  $("scanMsg").textContent = "Đang đọc ảnh…";
+  scanMsgEl().textContent = "Đang đọc ảnh…";
   try {
     const url = URL.createObjectURL(f);
     const img = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = url; });
@@ -978,9 +1330,9 @@ $("photoInput").onchange = async e => {
       if(r){ text = r.data; break; }
     }
     URL.revokeObjectURL(url);
-    if(text){ $("scanMsg").textContent = "Đã đọc được tem."; showCheck(parseScanned(text)); }
-    else $("scanMsg").textContent = "Không tìm thấy mã QR trong ảnh. Chụp gần hơn, đủ sáng và rõ nét.";
-  } catch(err){ $("scanMsg").textContent = "Không mở được ảnh."; }
+    if(text){ scanMsgEl().textContent = "Đã đọc được tem."; showCheck(parseScanned(text)); }
+    else scanMsgEl().textContent = "Không tìm thấy mã QR trong ảnh. Chụp gần hơn, đủ sáng và rõ nét.";
+  } catch(err){ scanMsgEl().textContent = "Không mở được ảnh."; }
 };
 // ---- Gõ mã số ----
 const lookupCode = () => { const v = $("codeInput").value.trim(); if(v) showCheck(parseScanned(v)); };
@@ -997,6 +1349,29 @@ function openQr(it){
   $("qrDialog").hidden = false;
 }
 $("btnCloseQr").onclick = () => $("qrDialog").hidden = true;
+// Lưu ảnh tem (PNG): mã hiệu – QR – hạn TN, để gửi Zalo hoặc dán vào Word/Excel
+function temPng(it){
+  const q = qrcode(0, "M"); q.addData(qrText(it)); q.make();
+  const n = q.getModuleCount(), cell = Math.max(6, Math.floor(560 / (n + 8))), qs = cell * (n + 8);
+  const W = qs + 40, top = it.code || it.type, bot = "Hạn TN: " + fmt(info(it.date, it.cycle).due), rowH = 70;
+  const c = document.createElement("canvas"); c.width = W; c.height = qs + rowH * 2 + 20;
+  const g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+  g.strokeStyle = "#000"; g.lineWidth = 4; g.strokeRect(2, 2, c.width - 4, c.height - 4);
+  g.beginPath(); g.moveTo(0, rowH); g.lineTo(W, rowH); g.moveTo(0, c.height - rowH); g.lineTo(W, c.height - rowH); g.stroke();
+  g.fillStyle = "#000"; g.textAlign = "center"; g.textBaseline = "middle";
+  const fit = (t, y) => { let fs = 40; do { g.font = `bold ${fs}px "Times New Roman", serif`; fs -= 2; } while(g.measureText(t).width > W - 24 && fs > 12); g.fillText(t, W / 2, y); };
+  fit(top, rowH / 2); fit(bot, c.height - rowH / 2);
+  const ox = 20 + cell * 4, oy = rowH + 10 + cell * 4;
+  for(let r = 0; r < n; r++) for(let k = 0; k < n; k++) if(q.isDark(r, k)) g.fillRect(ox + k * cell, oy + r * cell, cell, cell);
+  const b64 = c.toDataURL("image/png").split(",")[1], bin = atob(b64);
+  return Uint8Array.from(bin, ch => ch.charCodeAt(0));
+}
+$("btnSavePng").onclick = () => {
+  if(!qrItem) return;
+  const name = "Tem-QR-" + String(qrItem.code || qrItem.type).replace(/[^\p{L}\p{N}._-]+/gu, "-") + ".png";
+  download(name, temPng(qrItem), "image/png");
+};
 $("qrDialog").onclick = e => { if(e.target === $("qrDialog")) $("qrDialog").hidden = true; };
 /* ===== Công cụ in tem QR ===== */
 // Khổ tem có sẵn. sheet: giấy A4 nhiều ô (mm); roll: máy in tem cuộn, mỗi tem một trang.
@@ -1042,8 +1417,8 @@ function openLabelTool(ids){
   $("ltCopies").value = c.copies; $("ltStart").value = c.start; $("ltDx").value = c.dx; $("ltDy").value = c.dy;
   $("ltHeader").value = c.header; $("ltLayout").value = c.layout;
   $("ltShow").querySelectorAll("input").forEach(i => i.checked = !!c.show[i.dataset.k]);
-  $("ltSearch").value = ""; $("ltStatus").value = "";
-  document.body.classList.add("labels"); window.scrollTo(0, 0);
+  $("ltSearch").value = ""; $("ltStatus").value = ""; $("ltType").value = "";
+  document.body.classList.add("labels"); markTab("labels"); window.scrollTo(0, 0);
   renderPick(); renderLabels();
 }
 function readLabelForm(){
@@ -1059,16 +1434,16 @@ function readLabelForm(){
   save();
 }
 function pickRows(){
-  const q = $("ltSearch").value.trim().toLowerCase(), fs = $("ltStatus").value;
+  const ws = words($("ltSearch").value), fs = $("ltStatus").value, ft = $("ltType").value;
   return state.items.map(it => ({it, i: info(it.date, it.cycle)}))
-    .filter(r => (!q || [r.it.type,r.it.name,r.it.code,r.it.owner,r.it.volt].join(" ").toLowerCase().includes(q)) && (!fs || r.i.st === fs))
+    .filter(r => (!ws.length || matchAll([r.it.type,r.it.name,r.it.code,r.it.owner,r.it.volt].join(" "), ws)) && (!fs || r.i.st === fs) && (!ft || r.it.type === ft))
     .sort((a,b) => (a.it.owner||"").localeCompare(b.it.owner||"","vi") || a.it.type.localeCompare(b.it.type,"vi") || (a.it.code||"").localeCompare(b.it.code||"","vi",{numeric:true}));
 }
 function renderPick(){
   const rows = pickRows();
   $("ltPick").innerHTML = rows.length ? rows.map(({it,i}) => `<label><input type="checkbox" data-id="${it.id}" ${ltSelected.has(it.id)?"checked":""}>
-    <span class="nm">${esc(it.type)}${it.code?` · <b>${esc(it.code)}</b>`:""}<br><small>${esc(it.owner||"—")} · hạn ${fmt(i.due)}</small></span>${badge(i)}</label>`).join("")
-    : `<p class="muted" style="padding:10px;margin:0">Không có dụng cụ nào.</p>`;
+    <span class="nm">${it.code?`<b>${esc(it.code)}</b> · `:""}<small>${esc(it.type)}</small><br><small>${esc(it.owner||"—")} · hạn ${fmt(i.due)}</small></span>${badge(i)}</label>`).join("")
+    : `<p class="muted" style="padding:10px;margin:0">Không có dụng cụ nào khớp.</p>`;
 }
 // Dựng nội dung một tem theo kích thước (mm)
 function labelInner(it, w, h){
@@ -1141,10 +1516,11 @@ function renderLabels(){
     }
     pages = out.length;
   }
-  $("ltPages").innerHTML = out.join("") || `<p class="muted" style="background:var(--card);padding:16px;border-radius:8px;margin:0">Chọn dụng cụ ở mục 3 để xem trước tem.</p>`;
+  $("ltPages").innerHTML = out.join("") || `<p class="muted" style="background:var(--card);padding:16px;border-radius:8px;margin:0">Tích chọn dụng cụ ở bước 1 để xem trước tem.</p>`;
   const size = `${fmt1(g.w)}×${fmt1(g.h)} mm`;
   $("ltSummary").textContent = `Đã chọn ${chosen.length} dụng cụ · ${list.length} tem ${size} · ${pages} ${g.roll ? "tem in ra" : "tờ A4"}`;
   $("btnPrintLabels").disabled = !list.length;
+  $("btnPrintLabels").textContent = list.length ? `In ${list.length} tem` : "In tem";
   $("ltSmall").hidden = Math.min(g.w, g.h) >= 28;
   fitPreview();
 }
@@ -1165,6 +1541,7 @@ $("ltLayout").addEventListener("change", ltChanged);
 $("ltShow").addEventListener("change", ltChanged);
 $("ltSearch").addEventListener("input", renderPick);
 $("ltStatus").addEventListener("input", renderPick);
+$("ltType").addEventListener("input", renderPick);
 $("ltPick").addEventListener("change", e => {
   const id = e.target.dataset.id; if(!id) return;
   if(e.target.checked) ltSelected.add(id); else ltSelected.delete(id);
@@ -1173,11 +1550,10 @@ $("ltPick").addEventListener("change", e => {
 $("ltAll").onclick = () => { pickRows().forEach(r => ltSelected.add(r.it.id)); renderPick(); renderLabels(); };
 $("ltNone").onclick = () => { ltSelected.clear(); renderPick(); renderLabels(); };
 // Có tích chọn thì công cụ in tem mở sẵn đúng các dụng cụ đã chọn; chưa chọn thì lấy danh sách đang hiện.
-$("btnLabels").onclick = () => openLabelTool(picked.size ? [...picked] : visibleItems().map(x => x.id));
 $("btnLabelsSel").onclick = () => openLabelTool([...picked]);
 $("btnPrintOne").onclick = () => { $("qrDialog").hidden = true; openLabelTool([qrItem.id]); };
 $("btnPrintLabels").onclick = () => printList();
-$("btnBackLabels").onclick = () => { document.body.classList.remove("labels"); render(); };
+$("btnBackLabels").onclick = () => { setTab("list"); render(); };
 
 $("qrBase").value = state.qrBase || "";
 $("qrBase").oninput = () => { state.qrBase = $("qrBase").value.trim(); save(); };
@@ -1185,16 +1561,22 @@ $("qrBase").oninput = () => { state.qrBase = $("qrBase").value.trim(); save(); }
 // Mở từ tem (quét bằng camera thường -> địa chỉ ...#qr=...)
 function checkHash(){
   // Link kết nối đồng bộ: …#sync=<mã>  (mở link là kết nối, không cần gõ địa chỉ)
+  if(/^#join=/.test(location.hash)){
+    const p = parseScanned(location.hash);
+    try { history.replaceState(null, "", location.pathname + location.search); } catch(e){}
+    if(p.join) setTimeout(() => handleJoin(p.join), 300);
+    return;
+  }
   if(/^#sync=/.test(location.hash)){
     const p = parseScanned(location.hash);
     try { history.replaceState(null, "", location.pathname + location.search); } catch(e){}
-    if(p.sync) setTimeout(() => syncFromQr(p.sync), 300);
+    if(p.sync){ setTab("settings"); setTimeout(() => syncFromQr(p.sync), 300); }
     return;
   }
   const src = location.hash.startsWith("#qr=") ? location.hash : /[?&]qr=/.test(location.search) ? location.search : "";
   if(src){
+    setTab("scan");
     showCheck(parseScanned(src));
-    $("scanCard").scrollIntoView();
   }
 }
 window.addEventListener("hashchange", checkHash);
@@ -1379,8 +1761,8 @@ function buildReportXlsx(items){
 function exportXlsxSelected(){
   const items = state.items.filter(x => picked.has(x.id)).sort((a, b) => a.type.localeCompare(b.type, "vi") || (a.code || "").localeCompare(b.code || "", "vi", {numeric: true}));
   if(!items.length){
-    alert('Chưa chọn dụng cụ nào.\nTrong "Danh sách dụng cụ", tích vào ô vuông ở đầu các dụng cụ cần xuất (hoặc "Chọn tất cả"), rồi bấm Xuất Excel.');
-    $("selAll").scrollIntoView({behavior: "smooth", block: "center"});
+    alert('Chưa chọn dụng cụ nào.\nỞ mục "Danh sách", tích vào ô vuông ở đầu các dụng cụ cần xuất (hoặc "Chọn tất cả"), rồi bấm Xuất Excel.');
+    setTab("list");
     return;
   }
   const t = today(), stamp = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`;
@@ -1404,13 +1786,16 @@ function mergeData(a, b){
   }
   const items = [...map.values()].filter(it => !(del[it.id] >= (it.u || 0)));
   const st = (b.su || 0) > (a.su || 0) ? b : a;
-  return {items, deleted: del, types: st.types || a.types || b.types || null, warnDays: st.warnDays || 30, qrBase: st.qrBase || "", pw: st.pw || null, su: st.su || 0};
+  const users = {};
+  for(const m of [a.users || {}, b.users || {}]) for(const id of Object.keys(m)){ const x = m[id]; if(x && (!users[id] || (x.t || 0) > (users[id].t || 0))) users[id] = x; }
+  return {items, deleted: del, types: st.types || a.types || b.types || null, warnDays: st.warnDays || 30, qrBase: st.qrBase || "", pw: st.pw || null, acc: st.acc || null, users, su: st.su || 0};
 }
 function canon(d){
   d = d || {};
   const items = (d.items || []).slice().sort((x, y) => x.id < y.id ? -1 : x.id > y.id ? 1 : 0);
   const del = Object.keys(d.deleted || {}).sort().map(k => [k, d.deleted[k]]);
-  return JSON.stringify([items, del, d.types || null, d.warnDays || 30, d.qrBase || "", d.su || 0, d.pw || null]);
+  const us = Object.keys(d.users || {}).sort().map(k => [k, d.users[k]]);
+  return JSON.stringify([items, del, d.types || null, d.warnDays || 30, d.qrBase || "", d.su || 0, d.pw || null, d.acc || null, us]);
 }
 const SYNC_KEY = "dcatw-sync";
 let syncCfg = (() => { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch(e){ return {}; } })();
@@ -1419,7 +1804,7 @@ const PRESET_SYNC_URL = "";
 if(PRESET_SYNC_URL && !syncCfg.url && !syncCfg.off){ syncCfg = {url: PRESET_SYNC_URL, key: "", dirty: true}; }
 function saveSyncCfg(){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg)); } catch(e){} }
 let syncBusy = false, syncAgain = false, syncTimer = 0, syncErr = "";
-const shared = () => ({items: state.items, deleted: state.deleted || {}, types: state.types, warnDays: state.warnDays, qrBase: state.qrBase, pw: state.pw || null, su: state.su || 0});
+const shared = () => ({items: state.items, deleted: state.deleted || {}, types: state.types, warnDays: state.warnDays, qrBase: state.qrBase, pw: state.pw || null, acc: state.acc || null, users: state.users || {}, su: state.su || 0});
 const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0") + (d.toDateString() === new Date().toDateString() ? "" : " " + fmt(d)); };
 
 function syncUi(){
@@ -1471,6 +1856,7 @@ function applyRemote(remote){
     if(document.body.classList.contains("labels")){ renderPick(); renderLabels(); }
     if(lastCheck && !lastCheck.sync) try { showCheck(lastCheck); } catch(e){}
   }
+  if(window.__gateReady) gateUi();
 }
 async function syncNow(){
   if(!syncCfg.url) return;
@@ -1527,7 +1913,7 @@ $("btnSyncQr").onclick = () => {
   const box = $("syncQrBox");
   if(!box.classList.contains("hide")){ box.classList.add("hide"); return; }
   box.innerHTML = qrSvg(appBase().replace(/[?#].*$/, "") + "#sync=" + b64urlEncode(JSON.stringify({u: syncCfg.url, k: syncCfg.key || ""}))) +
-    `<p class="muted" style="margin:6px 0 0">Trên máy kia: mở app → ô "Kiểm tra bằng mã QR" → Quét bằng camera, quét mã này.<br>Không đưa mã này cho người ngoài.</p>`;
+    `<p class="muted" style="margin:6px 0 0">Trên máy kia: mở app → mục "Quét QR" → Quét bằng camera, quét mã này.<br>Không đưa mã này cho người ngoài.</p>`;
   box.classList.remove("hide");
 };
 // Tự đồng bộ: khi mở app, mỗi phút khi đang mở, khi quay lại app, khi có mạng lại.
@@ -1584,10 +1970,12 @@ function lockUi(){
   chip.textContent = open ? "🔓 Đang chỉnh sửa · bấm để khoá" : "🔒 Chỉ xem · bấm để mở khoá";
   $("pwInfo").textContent = !has ? "Chưa đặt mật khẩu: ai mở app cũng thêm, sửa, xoá được. Đặt mật khẩu để chỉ người biết mật khẩu mới chỉnh sửa được (áp dụng cho mọi máy đã kết nối)."
     : open ? "Đã đặt mật khẩu. Máy này đang mở khoá. Có thể đổi mật khẩu mới hoặc bỏ mật khẩu."
-    : "Đã đặt mật khẩu. Bấm nút 🔒 ở đầu trang để mở khoá chỉnh sửa.";
+    : "Đã đặt mật khẩu. Bấm nút 🔒 Chỉ xem ở đầu trang để mở khoá chỉnh sửa.";
   $("pwSet").classList.toggle("hide", has && !open);
   $("btnPwSet").textContent = has ? "Đổi mật khẩu" : "Đặt mật khẩu";
   $("btnPwOff").classList.toggle("hide", !has);
+  if(!open && document.body.dataset.tab === "add") markTab("list");
+  if(window.__gateReady) gateUi();
 }
 function askUnlock(){
   $("pwIn").value = ""; $("pwMsg").textContent = "";
@@ -1624,7 +2012,347 @@ $("btnPwOff").onclick = () => {
 // Chặn thao tác sửa khi đang khoá (phòng trường hợp nút vẫn bấm được)
 function guardEdit(){ if(isUnlocked()) return true; askUnlock(); return false; }
 
-fillTypeSelects(); resetForm(); lockUi(); render(); checkHash();
+// ================= Đăng ký người xem =================
+// Bật "bắt buộc đăng ký": máy chưa đăng ký chỉ thấy màn hình đăng ký; nhập họ tên rồi quét
+// "mã QR cho phép xem" (link …#join=…, chứa địa chỉ dữ liệu chung + mã) là xem được và tự đồng bộ.
+// Danh sách người đăng ký lưu trong dữ liệu chung (state.users), người quản lý thu hồi được.
+// Bản dựng riêng (bản trắng) đặt false để không có màn hình đăng ký.
+const REQUIRE_LOGIN = false;
+const ACCT_KEY = "dcatw-account";
+function readAcct(){ try { return JSON.parse(localStorage.getItem(ACCT_KEY)) || {}; } catch(e){ return {}; } }
+function writeAcct(a){ try { localStorage.setItem(ACCT_KEY, JSON.stringify(a)); } catch(e){} }
+function viewAllowed(){
+  if(!REQUIRE_LOGIN) return true;
+  if(state.pw && state.pw.h && isUnlocked()) return true;      // người quản lý đã mở khoá
+  const a = readAcct(), u = a.id && (state.users || {})[a.id];
+  if(u && u.x) return false;                                      // đã bị thu hồi
+  if(!state.acc) return state.items.length > 0 || !!syncCfg.url;  // chưa bật bắt buộc đăng ký
+  return !!(a.ok && u);
+}
+function gateMsg(t){ $("gateMsg").textContent = t || ""; }
+const scanMsgEl = () => document.body.classList.contains("gated") ? $("gateMsg") : $("scanMsg");
+function gateUi(){
+  const g = !viewAllowed(), was = document.body.classList.contains("gated");
+  document.body.classList.toggle("gated", g);
+  const cam = $("cam"), bar = $("camBar");
+  if(g){
+    if(document.body.classList.contains("labels")) document.body.classList.remove("labels");
+    if(cam.parentNode !== $("gateCam")){ $("gateCam").append(cam, bar); }
+    if(!was){
+      const a = readAcct();
+      $("gName").value = a.n || ""; $("gUnit").value = a.dv || ""; $("gPhone").value = a.sdt || "";
+      const u = a.id && (state.users || {})[a.id];
+      gateMsg(u && u.x ? "Quyền xem của máy này đã bị người quản lý thu hồi. Liên hệ người quản lý để được cấp lại." : "");
+    }
+  } else if(cam.parentNode === $("gateCam")){
+    $("scanResult").before(cam, bar);
+    if(was){ markTab("list"); render(); }
+  }
+  accUi();
+}
+function gateSaveForm(){
+  const a = readAcct();
+  a.n = $("gName").value.trim(); a.dv = $("gUnit").value.trim(); a.sdt = $("gPhone").value.trim();
+  if(!a.id) a.id = "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  writeAcct(a);
+  if(!a.n){ gateMsg("Hãy nhập họ và tên trước."); $("gName").focus(); return false; }
+  return true;
+}
+$("btnGateScan").onclick = () => { if(!gateSaveForm()) return; $("btnScan").click(); };
+$("btnGatePhoto").onclick = () => { if(!gateSaveForm()) return; $("photoInput").click(); };
+$("btnGateAdmin").onclick = () => {
+  if(!state.pw || !state.pw.h){ gateMsg("Máy này chưa có dữ liệu chung nên chưa nhận được mật khẩu. Hãy quét mã QR cho phép xem (hoặc mã QR kết nối) trước."); return; }
+  askUnlock();
+};
+async function handleJoin(j){
+  if(!j || !j.a){ alert("Mã QR cho phép xem không hợp lệ."); return; }
+  if(!document.body.classList.contains("gated")){ alert("Máy này đã xem được sổ dụng cụ rồi, không cần đăng ký."); return; }
+  if(!gateSaveForm()) return;
+  const a = readAcct();
+  if(!a.n){
+    // Mở từ link khi chưa nhập tên: giữ mã lại, nhập tên xong quét lại
+    gateMsg("Hãy nhập họ và tên, rồi quét lại mã QR cho phép xem."); return;
+  }
+  if(j.u && syncCfg.url !== j.u){
+    gateMsg("Đang kết nối dữ liệu chung…");
+    syncCfg = {url: j.u, key: j.k || "", dirty: true}; syncErr = ""; saveSyncCfg(); syncUi();
+    await syncNow();
+    if(syncErr){ const m = syncErr; syncCfg = {}; syncErr = ""; saveSyncCfg(); syncUi(); gateMsg("Chưa kết nối được: " + m + " Kiểm tra mạng rồi quét lại."); return; }
+  } else if(syncCfg.url){ gateMsg("Đang kiểm tra…"); await syncNow(); }
+  if(!state.acc || state.acc.c !== j.a){ gateMsg("Mã QR này đã hết hiệu lực (người quản lý đã đổi mã). Xin người quản lý mã mới."); gateUi(); return; }
+  a.ok = 1; writeAcct(a);
+  if(!state.users) state.users = {};
+  state.users[a.id] = {n: a.n, dv: a.dv || "", sdt: a.sdt || "", t: Date.now()};
+  save(); gateMsg(""); gateUi(); render();
+  alert(`Đăng ký xong. Chào ${a.n}, bạn đã xem được sổ dụng cụ.`);
+}
+
+// ---- Phần quản lý (trong Cài đặt) ----
+function joinLink(){ return appBase().replace(/[?#].*$/, "") + "#join=" + b64urlEncode(JSON.stringify({u: syncCfg.url || "", k: syncCfg.key || "", a: state.acc.c})); }
+function newAccCode(){ return Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4); }
+function accUi(){
+  if(!$("accInfo")) return;
+  const on = !!state.acc, users = state.users || {}, ids = Object.keys(users).sort((x, y) => (users[y].t || 0) - (users[x].t || 0));
+  $("accInfo").textContent = !REQUIRE_LOGIN ? "Bản này không dùng đăng ký người xem."
+    : on ? "Đang bật: người mới phải nhập họ tên và quét mã QR cho phép xem. Người đã đăng ký vẫn xem được khi đổi mã mới; muốn chặn ai thì bấm Thu hồi."
+    : "Đang tắt: ai mở app cũng xem được. Bật để người mới phải đăng ký và quét mã QR cho phép xem (cần đặt mật khẩu chỉnh sửa trước, và nên kết nối đồng bộ để máy khác tự nhận dữ liệu).";
+  $("btnAccOn").classList.toggle("hide", on || !REQUIRE_LOGIN);
+  for(const id of ["btnAccQr","btnAccNew","btnAccOff"]) $(id).classList.toggle("hide", !on);
+  if(!on) $("accQrBox").classList.add("hide");
+  $("accListHead").classList.toggle("hide", !ids.length);
+  $("accList").innerHTML = ids.map(id => { const u = users[id];
+    return `<tr class="${u.x ? "revoked" : ""}"><td><b>${esc(u.n)}</b>${u.dv ? `<br><span class="muted">${esc(u.dv)}</span>` : ""}</td><td>${esc(u.sdt || "")}</td>
+      <td class="muted">${u.t ? fmt(new Date(u.t)) : ""}</td><td class="act" style="text-align:right">${u.x
+        ? `<button type="button" data-uon="${esc(id)}">Cho xem lại</button>` : `<button type="button" class="danger" data-uoff="${esc(id)}">Thu hồi</button>`}</td></tr>`; }).join("");
+}
+function showAccQr(){
+  const box = $("accQrBox"), link = joinLink();
+  box.innerHTML = `<div class="qr" style="background:#fff;padding:8px;border-radius:8px">${qrSvg(link)}</div>
+    <p class="muted" style="margin:6px 0 8px;font-size:14px">Người mới mở app (hoặc quét mã này bằng camera / Zalo), nhập họ tên rồi quét mã này. Mã này cũng kết nối máy họ với dữ liệu chung, không đưa cho người ngoài.</p>
+    <button type="button" id="btnAccPng">Lưu ảnh mã QR</button>`;
+  box.classList.remove("hide");
+  $("btnAccPng").onclick = () => {
+    const q = qrcode(0, "M"); q.addData(link); q.make();
+    const n = q.getModuleCount(), cell = 10, W = (n + 8) * cell, c = document.createElement("canvas");
+    c.width = W; c.height = W + 70; const g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#000";
+    for(let r = 0; r < n; r++) for(let k = 0; k < n; k++) if(q.isDark(r, k)) g.fillRect((k + 4) * cell, (r + 4) * cell, cell, cell);
+    g.font = "bold 26px Arial, sans-serif"; g.textAlign = "center"; g.fillText("Mã QR cho phép xem sổ dụng cụ", W / 2, W + 40);
+    const bin = atob(c.toDataURL("image/png").split(",")[1]);
+    download("Ma-QR-cho-phep-xem.png", Uint8Array.from(bin, ch => ch.charCodeAt(0)), "image/png");
+  };
+}
+$("btnAccOn").onclick = () => {
+  if(!guardEdit()) return;
+  if(!state.pw || !state.pw.h){ alert("Hãy đặt mật khẩu chỉnh sửa trước (mục Mật khẩu chỉnh sửa), để máy của bạn không bị chặn."); return; }
+  if(!syncCfg.url && !confirm("Máy này chưa kết nối đồng bộ, nên mã QR chỉ cho phép xem mà không chuyển được dữ liệu sang máy khác. Vẫn bật?")) return;
+  state.acc = {c: newAccCode(), t: Date.now()};
+  const a = readAcct(); if(!a.id){ a.id = "u" + Date.now().toString(36); } a.ok = 1; writeAcct(a);
+  save(); accUi(); showAccQr();
+};
+$("btnAccQr").onclick = () => { if($("accQrBox").classList.contains("hide")) showAccQr(); else $("accQrBox").classList.add("hide"); };
+$("btnAccNew").onclick = () => {
+  if(!guardEdit()) return;
+  if(!confirm("Đổi mã mới? Mã QR cũ sẽ hết hiệu lực với người mới; người đã đăng ký vẫn xem được.")) return;
+  state.acc = {c: newAccCode(), t: Date.now()}; save(); accUi(); showAccQr();
+};
+$("btnAccOff").onclick = () => {
+  if(!guardEdit()) return;
+  if(!confirm("Tắt bắt buộc đăng ký? Ai mở app cũng xem được.")) return;
+  state.acc = null; save(); accUi(); gateUi();
+};
+$("accList").onclick = e => {
+  const b = e.target.closest("button[data-uoff],button[data-uon]"); if(!b || !guardEdit()) return;
+  const id = b.dataset.uoff || b.dataset.uon, u = (state.users || {})[id]; if(!u) return;
+  if(b.dataset.uoff && !confirm(`Thu hồi quyền xem của ${u.n}?`)) return;
+  state.users[id] = {...u, x: b.dataset.uoff ? 1 : 0, t: Date.now()};
+  if(!state.users[id].x) delete state.users[id].x;
+  save(); accUi();
+};
+
+// ================= Nhập dữ liệu từ Excel (.xlsx) =================
+// Đọc file .xlsx (zip) bằng DecompressionStream, tự nhận cột theo dòng tiêu đề.
+async function unzip(u8){
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), dec = new TextDecoder();
+  let e = u8.length - 22; while(e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if(e < 0) throw new Error("Không phải file .xlsx");
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true);
+  const files = {};
+  for(let i = 0; i < n; i++){
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = dec.decode(u8.subarray(p + 46, p + 46 + nl));
+    const lnl = dv.getUint16(off + 26, true), lxl = dv.getUint16(off + 28, true), start = off + 30 + lnl + lxl;
+    files[name] = {method, data: u8.subarray(start, start + csize)};
+    p += 46 + nl + xl + cl;
+  }
+  return async name => {
+    const f = files[name]; if(!f) return null;
+    if(f.method === 0) return dec.decode(f.data);
+    if(typeof DecompressionStream === "undefined") throw new Error("Máy này chưa hỗ trợ đọc Excel, hãy cập nhật trình duyệt / Windows.");
+    const s = new Blob([f.data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    return await new Response(s).text();
+  };
+}
+const xmlDoc = t => new DOMParser().parseFromString(t, "application/xml");
+const colIdx = ref => { let n = 0; for(const ch of ref.replace(/\d+/g, "")) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+async function readXlsxSheets(u8){
+  const get = await unzip(u8);
+  const ss = [], sst = await get("xl/sharedStrings.xml");
+  if(sst) for(const si of xmlDoc(sst).getElementsByTagName("si")) ss.push([...si.getElementsByTagName("t")].map(t => t.textContent).join(""));
+  const wb = xmlDoc(await get("xl/workbook.xml") || "<w/>"), rels = xmlDoc(await get("xl/_rels/workbook.xml.rels") || "<r/>");
+  const relMap = {}; for(const r of rels.getElementsByTagName("Relationship")) relMap[r.getAttribute("Id")] = r.getAttribute("Target");
+  const sheets = [];
+  for(const s of wb.getElementsByTagName("sheet")){
+    const rid = s.getAttribute("r:id") || s.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
+    let t = relMap[rid] || ""; t = t.replace(/^\//, ""); if(!t.startsWith("xl/")) t = "xl/" + t;
+    const x = await get(t); if(!x) continue;
+    const rows = [];
+    for(const r of xmlDoc(x).getElementsByTagName("row")){
+      const row = [];
+      for(const c of r.getElementsByTagName("c")){
+        const ty = c.getAttribute("t"), v = c.getElementsByTagName("v")[0];
+        let val = "";
+        if(ty === "s") val = ss[Number(v && v.textContent)] ?? "";
+        else if(ty === "inlineStr") val = [...c.getElementsByTagName("t")].map(t => t.textContent).join("");
+        else if(v) val = ty === "str" || ty === "e" ? v.textContent : (isFinite(Number(v.textContent)) ? Number(v.textContent) : v.textContent);
+        row[colIdx(c.getAttribute("r") || "A")] = val;
+      }
+      rows[Number(r.getAttribute("r")) - 1] = row;
+    }
+    sheets.push({name: s.getAttribute("name"), rows: Array.from(rows, r => r || [])});
+  }
+  return sheets;
+}
+// Tên cột chấp nhận (viết không dấu, thường)
+const XCOLS = [
+  ["date", ["ngay thi nghiem", "ngay tn", "thoi gian tn", "thoi gian thi nghiem", "ngay kiem dinh", "ngay tnđk"]],
+  ["due", ["han tn", "han thi nghiem", "ngay het han", "het han"]],
+  ["cycle", ["chu ky"]],
+  ["volt", ["cap dien ap", "dien ap"]],
+  ["capphat", ["cap phat"]],
+  ["bbtn", ["so bbtn", "bbtn", "bien ban"]],
+  ["nuoc", ["nuoc sx", "nuoc san xuat", "xuat xu"]],
+  ["nam", ["nam sx", "nam san xuat"]],
+  ["code", ["ma so", "ma hieu", "so hieu", "mh", "ma dung cu", "ma"]],
+  ["type", ["loai dung cu", "loai", "nhom"]],
+  ["owner", ["don vi", "nguoi quan ly", "nguoi su dung", "nguoi giu", "bo phan", "to"]],
+  ["note", ["ghi chu"]],
+  ["name", ["ten dung cu", "ten thiet bi", "ten", "mo ta", "dung cu"]],
+];
+function mapHeader(row){
+  const m = {};
+  row.forEach((v, i) => {
+    const f = fold(v).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+    if(!f || f === "stt" || f.includes("don vi tinh")) return;
+    for(const [k, keys] of XCOLS){ if(m[k] != null) continue;
+      if(keys.some(key => f === key || (key.length > 3 && f.includes(key)))){ m[k] = i; return; } }
+  });
+  return m;
+}
+function xDate(v){
+  if(v === "" || v == null) return "";
+  if(typeof v === "number"){ if(v < 1000) return ""; const d = new Date(Math.round((v - 25569) * 86400000)); return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth()+1)}-${pad2(d.getUTCDate())}`; }
+  const s = String(v).trim();
+  let m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);
+  if(m){ let y = Number(m[3]); if(y < 100) y += 2000; return `${y}-${pad2(m[2])}-${pad2(m[1])}`; }
+  m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if(m) return `${m[1]}-${pad2(m[2])}-${pad2(m[3])}`;
+  return "";
+}
+function guessType(name){
+  const f = fold(name); let best = "";
+  for(const t of Object.keys(state.types)) if(f.includes(fold(t)) && t.length > best.length) best = t;
+  return best;
+}
+function itemsFromSheets(sheets){
+  let best = null;
+  for(const sh of sheets) for(let r = 0; r < Math.min(20, sh.rows.length); r++){
+    const m = mapHeader(sh.rows[r]), score = Object.keys(m).length + (m.code != null ? 2 : 0) + (m.date != null ? 2 : 0);
+    if(Object.keys(m).length >= 2 && (!best || score > best.score)) best = {sh, r, m, score};
+  }
+  if(!best) throw new Error("Không tìm thấy dòng tiêu đề (cần các cột như Mã số, Tên / Loại dụng cụ, Ngày thí nghiệm).");
+  const {sh, r, m} = best, items = [], skipped = [], seen = new Set(), newTypes = {};
+  const cell = (row, k) => m[k] == null ? "" : row[m[k]] ?? "";
+  for(let i = r + 1; i < sh.rows.length; i++){
+    const row = sh.rows[i];
+    const txt = k => String(cell(row, k)).trim();
+    const code = txt("code"), name = txt("name");
+    let type = txt("type");
+    if(!code && !name && !type) continue;
+    if(!type) type = guessType(name) || guessType(code) || "Khác";
+    let cyc = Number(String(cell(row, "cycle")).replace(/[^\d.]/g, "")) || 0;
+    if(!(type in state.types) && !(type in newTypes)) newTypes[type] = cyc || 12;
+    if(!cyc) cyc = state.types[type] || newTypes[type] || 12;
+    let date = xDate(cell(row, "date"));
+    if(!date){ const due = xDate(cell(row, "due")); if(due){ const d = addMonths(parseDate(due), -cyc); date = `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; } }
+    if(!date){ skipped.push(`Dòng ${i + 1}${code ? " (" + code + ")" : ""}: thiếu ngày thí nghiệm`); continue; }
+    let note = txt("note");
+    for(const [k, lb] of [["nuoc","Nước SX"],["nam","Năm SX"],["capphat","Cấp phát"],["bbtn","Số BBTN"]]){
+      let v = cell(row, k); if(k === "capphat" && typeof v === "number") v = fmt(parseDate(xDate(v)));
+      note = setNoteField(note, lb, String(v).trim());
+    }
+    let id = code ? "x-" + code : "xl" + Date.now().toString(36) + i;
+    if(seen.has(id)) id += "-" + i;
+    seen.add(id);
+    items.push({id, type, name: name || type, code, volt: txt("volt"), owner: txt("owner"), date, cycle: cyc, note});
+  }
+  return {items, skipped, sheet: sh.name, newTypes, cols: Object.keys(m)};
+}
+let impData = null;
+$("btnXlsxImport").onclick = () => { if(guardEdit()) $("xlsxInput").click(); };
+$("xlsxInput").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if(!f) return;
+  try {
+    impData = itemsFromSheets(await readXlsxSheets(new Uint8Array(await f.arrayBuffer())));
+  } catch(err){ alert("Không đọc được file Excel: " + (err.message || err)); return; }
+  const d = impData, colNames = {type:"Loại",name:"Tên",code:"Mã số",volt:"Cấp điện áp",owner:"Đơn vị",date:"Ngày TN",due:"Hạn TN",cycle:"Chu kỳ",note:"Ghi chú",nuoc:"Nước SX",nam:"Năm SX",capphat:"Cấp phát",bbtn:"Số BBTN"};
+  $("impInfo").innerHTML = `Sheet <b>${esc(d.sheet)}</b>: đọc được <b>${d.items.length}</b> dụng cụ${d.skipped.length ? `, bỏ qua <b>${d.skipped.length}</b> dòng` : ""}.<br>
+    <span class="muted">Cột nhận được: ${d.cols.map(k => colNames[k]).join(", ")}.${Object.keys(d.newTypes).length ? ` Loại mới sẽ thêm: ${esc(Object.keys(d.newTypes).join(", "))}.` : ""}</span><br>
+    Sổ hiện có <b>${state.items.length}</b> dụng cụ.${d.skipped.length ? `<details style="margin-top:6px"><summary class="muted">Xem các dòng bỏ qua</summary><small>${d.skipped.slice(0, 50).map(esc).join("<br>")}</small></details>` : ""}`;
+  $("impSample").innerHTML = `<table><thead><tr><th>Mã số</th><th>Loại</th><th>Đơn vị</th><th>Ngày TN</th><th>Hạn TN</th></tr></thead><tbody>${d.items.slice(0, 30).map(x =>
+    `<tr><td>${esc(x.code)}</td><td>${esc(x.type)}</td><td>${esc(x.owner)}</td><td>${fmt(parseDate(x.date))}</td><td>${fmt(info(x.date, x.cycle).due)}</td></tr>`).join("")}</tbody></table>`;
+  $("btnImpReplace").disabled = $("btnImpMerge").disabled = !d.items.length;
+  $("btnImpReplace").textContent = `Xoá ${state.items.length} dụng cụ cũ, nhập ${d.items.length} mới`;
+  $("impDialog").hidden = false;
+};
+function backupNow(tag){
+  const t = new Date(), s = `${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.getDate())}-${pad2(t.getHours())}${pad2(t.getMinutes())}`;
+  download(`sao-luu-truoc-khi-${tag}-${s}.json`, JSON.stringify(state, null, 2), "application/json");
+}
+function afterBulk(){ save(); fillTypeSelects(); picked.clear(); render(); resetForm(); }
+$("btnImpCancel").onclick = () => { $("impDialog").hidden = true; impData = null; };
+$("btnImpReplace").onclick = () => {
+  if(!impData || !guardEdit()) return;
+  if(!confirm(`Xoá toàn bộ ${state.items.length} dụng cụ đang có và thay bằng ${impData.items.length} dụng cụ trong file Excel?${syncCfg.url ? "\nCác máy đang đồng bộ cũng sẽ đổi theo." : ""}\nApp sẽ lưu file sao lưu trước khi xoá.`)) return;
+  backupNow("nhap-excel");
+  Object.assign(state.types, impData.newTypes);
+  state.items = impData.items;
+  afterBulk(); $("impDialog").hidden = true;
+  alert(`Đã nhập ${impData.items.length} dụng cụ. File sao lưu dữ liệu cũ đã được lưu.`); impData = null; setTab("list");
+};
+$("btnImpMerge").onclick = () => {
+  if(!impData || !guardEdit()) return;
+  Object.assign(state.types, impData.newTypes);
+  let add = 0, upd = 0;
+  for(const x of impData.items){
+    const i = state.items.findIndex(y => (x.code && y.code && y.code.toLowerCase() === x.code.toLowerCase()) || y.id === x.id);
+    if(i >= 0){ state.items[i] = {...x, id: state.items[i].id}; upd++; } else { state.items.push(x); add++; }
+  }
+  afterBulk(); $("impDialog").hidden = true;
+  alert(`Đã thêm ${add} và cập nhật ${upd} dụng cụ.`); impData = null; setTab("list");
+};
+$("btnWipe").onclick = () => {
+  if(!guardEdit() || !state.items.length) return;
+  if(!confirm(`Xoá toàn bộ ${state.items.length} dụng cụ?${syncCfg.url ? "\nCác máy đang đồng bộ cũng sẽ bị xoá theo." : ""}\nApp sẽ lưu file sao lưu trước khi xoá.`)) return;
+  if(prompt('Gõ chữ XOA để xác nhận xoá toàn bộ:') !== "XOA") return;
+  backupNow("xoa-het");
+  state.items = []; afterBulk();
+  alert("Đã xoá toàn bộ dụng cụ. File sao lưu đã được lưu.");
+};
+// File Excel mẫu: đúng các cột app đọc được, điền sẵn toàn bộ sổ để sửa rồi nhập lại
+$("btnXlsxTemplate").onclick = () => {
+  const head = ["Loại dụng cụ","Tên / mô tả","Mã số","Cấp điện áp","Đơn vị","Ngày thí nghiệm","Chu kỳ (tháng)","Hạn TN (tự tính)","Nước SX","Năm SX","Cấp phát","Số BBTN","Ghi chú"];
+  const rows = state.items.slice().sort((a, b) => a.type.localeCompare(b.type, "vi") || (a.code || "").localeCompare(b.code || "", "vi", {numeric: true})).map(x => {
+    const n = splitNote(x.note);
+    return [x.type, x.name === x.type ? "" : x.name, x.code, x.volt, x.owner, fmt(parseDate(x.date)), x.cycle, fmt(info(x.date, x.cycle).due), n.nuoc, n.nam, n.capphat, n.bbtn, n.rest.join("; ")];
+  });
+  const cell = (v, r, c, s) => typeof v === "number" ? `<c r="${colName(c)}${r}"${s}><v>${v}</v></c>` : `<c r="${colName(c)}${r}" t="inlineStr"${s}><is><t xml:space="preserve">${xesc(v)}</t></is></c>`;
+  const data = [head, ...rows].map((row, i) => `<row r="${i + 1}">${row.map((v, c) => cell(v ?? "", i + 1, c, i ? "" : ` s="1"`)).join("")}</row>`).join("");
+  const W = [24, 26, 16, 10, 28, 14, 10, 14, 12, 10, 12, 18, 30];
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${W.map((w, i) => `<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${data}</sheetData><autoFilter ref="A1:M${rows.length + 1}"/></worksheet>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDEBF7"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" fillId="2" applyFont="1" applyFill="1"/></cellXfs></styleSheet>`;
+  const zip = zipStore([
+    ["[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+    ["_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Dung cu" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'Dung cu'!$A$1:$M$${rows.length + 1}</definedName></definedNames></workbook>`],
+    ["xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/styles.xml", styles],
+    ["xl/worksheets/sheet1.xml", sheet],
+  ]);
+  download("So-dung-cu-an-toan-de-sua.xlsx", zip, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+};
+
+window.__gateReady = true;
+fillTypeSelects(); resetForm(); lockUi(); render(); markTab("list"); gateUi(); checkHash();
 
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   // Luôn kiểm tra bản mới; có bản mới thì tự tải lại trang một lần.
