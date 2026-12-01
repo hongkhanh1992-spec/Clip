@@ -235,6 +235,9 @@ body[data-tab=me] main{padding-top:0}
 body.gated nav.tabs,body.gated .chips,body.gated .seldock,body.gated #labelView{display:none!important}
 body.gated .view{display:none!important}
 body.gated #viewGate{display:block!important}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:36px;background:none}
+.seg button.on{background:var(--accent);color:#fff}
 /* Quét tem QR bằng camera điện thoại: xem thông tin một dụng cụ mà không cần đăng ký */
 body.gated.tagonly #viewGate{display:none!important}
 body.gated.tagonly #viewScan{display:block!important}
@@ -501,14 +504,12 @@ body.labels #labelView{display:block}
         <div class="row" id="camBar" hidden style="margin-top:8px"><button type="button" id="btnStop">Dừng quét</button></div>
         <div id="scanResult"></div>
       </section>
-      <section class="card">
-        <h2>Tính hạn nhanh</h2>
-        <p class="sub">Chọn loại dụng cụ và ngày thí nghiệm để biết hạn thí nghiệm lại.</p>
-        <div class="grid">
-          <label>Loại dụng cụ<select id="qType"></select></label>
-          <label>Ngày thí nghiệm gần nhất<input type="date" id="qDate"></label>
-        </div>
-        <div class="result" id="qResult">Chọn loại dụng cụ và ngày thí nghiệm để xem hạn sử dụng.</div>
+      <section class="card" id="loansCard">
+        <h2>Mượn trả dụng cụ an toàn</h2>
+        <p class="sub">Ai đang mượn dụng cụ nào và các lượt đã trả. Ghi mượn trả bằng trang <a href="https://hongkhanh1992-spec.github.io/Clip/muon-tra-dcat/" target="_blank" rel="noopener">Mượn trả DCAT</a>; dữ liệu tự cập nhật theo đồng bộ.</p>
+        <div class="seg" id="loanSeg"><button type="button" data-lv="open" class="on">Đang mượn</button><button type="button" data-lv="done">Đã trả</button></div>
+        <input id="loanQ" type="text" placeholder="Tìm theo tên người, mã số, loại…" autocomplete="off" style="margin:8px 0">
+        <div id="loanList"></div>
       </section>
     </div>
   </section>
@@ -571,7 +572,7 @@ body.labels #labelView{display:block}
           <button type="button" data-do="xlsx"><span class="ic ic-ok"><svg class="ico"><use href="#i-xls"/></svg></span>Xuất Excel</button>
           <button type="button" data-do="json"><span class="ic ic-acc"><svg class="ico"><use href="#i-save"/></svg></span>Sao lưu</button>
           <button type="button" data-do="print"><span class="ic ic-warn"><svg class="ico"><use href="#i-print"/></svg></span>In danh sách</button>
-          <button type="button" data-go="calc"><span class="ic ic-bad"><svg class="ico"><use href="#i-calc"/></svg></span>Tính hạn nhanh</button>
+          <button type="button" data-go="calc"><span class="ic ic-bad"><svg class="ico"><use href="#i-calc"/></svg></span>Mượn trả DCAT</button>
         </div>
       </div>
       <div class="me-sec">
@@ -943,7 +944,7 @@ function badge(i){
 function fillTypeSelects(){
   const names = Object.keys(state.types);
   const opts = names.map(n => `<option>${esc(n)}</option>`).join("");
-  for(const id of ["qType","fType"]){ const v = $(id).value; $(id).innerHTML = opts; if(names.includes(v)) $(id).value = v; }
+  for(const id of ["fType"]){ const v = $(id).value; $(id).innerHTML = opts; if(names.includes(v)) $(id).value = v; }
   const fv = $("filterType").value;
   $("filterType").innerHTML = `<option value="">Tất cả loại</option>` + opts;
   $("filterType").value = fv;
@@ -1071,11 +1072,26 @@ function setTab(t){
 }
 $("tabs").onclick = e => { const b = e.target.closest("button[data-tab]"); if(b) setTab(b.dataset.tab); };
 
+// Danh sách mượn trả: bản ghi do trang Mượn trả DCAT lưu trong dữ liệu chung (state.users, k = "mt")
+let loanView = "open";
+function loanRecs(){ return Object.entries(state.users || {}).filter(([k, v]) => k.startsWith("mt") && v && v.k === "mt" && !v.z).map(([id, v]) => ({id, ...v})); }
 function quick(){
-  const t = $("qType").value, d = $("qDate").value;
-  if(!t || !d){ $("qResult").textContent = "Chọn loại dụng cụ và ngày thí nghiệm để xem hạn sử dụng."; return; }
-  const i = info(d, state.types[t]);
-  $("qResult").innerHTML = `<b>${esc(t)}</b> — chu kỳ ${state.types[t]} tháng.<br>Hạn thí nghiệm lại: <b>${fmt(i.due)}</b> ${badge(i)}`;
+  if(!$("loanList")) return;
+  const all = loanRecs(), open = all.filter(r => !r.r), done = all.filter(r => r.r);
+  $("loanSeg").innerHTML = `<button type="button" data-lv="open" class="${loanView === "open" ? "on" : ""}">Đang mượn (${open.length})</button><button type="button" data-lv="done" class="${loanView === "done" ? "on" : ""}">Đã trả (${done.length})</button>`;
+  const ws = words($("loanQ").value);
+  const tm = t => t ? fmt(new Date(t)) + " " + hhmm(t).slice(0, 5) : "";
+  const dur = ms => { const h = Math.floor(ms / 3600000); return h >= 24 ? Math.floor(h / 24) + " ngày" : h >= 1 ? h + " giờ" : Math.max(1, Math.round(ms / 60000)) + " phút"; };
+  let L = (loanView === "open" ? open.sort((a, b) => b.b - a.b) : done.sort((a, b) => b.r - a.r).slice(0, 200))
+    .filter(r => !ws.length || matchAll([r.n, r.dv, r.c, r.y, r.nm, r.g, r.rn, r.rg, r.rc].join(" "), ws));
+  if(!L.length){ $("loanList").innerHTML = `<p class="muted">${all.length ? "Không có lượt nào khớp." : loanView === "open" ? "Hiện không có ai đang mượn dụng cụ." : "Chưa có lượt trả nào."}${syncCfg.url ? "" : " Máy này chưa kết nối đồng bộ nên chưa nhận được dữ liệu mượn trả."}</p>`; return; }
+  $("loanList").innerHTML = `<div style="overflow-x:auto"><table class="ulist"><thead><tr><th>Dụng cụ</th><th>Người mượn</th><th>Mượn lúc</th>${loanView === "open" ? "<th>Đã mượn</th>" : "<th>Trả lúc</th><th>Người trả</th><th>Tình trạng</th>"}</tr></thead><tbody>${L.map(r => {
+    const it = state.items.find(x => x.id === r.i), st = it ? info(it.date, it.cycle).st : "";
+    return `<tr><td><b>${esc(r.c || "—")}</b><br><small class="muted">${esc(r.y || "")}${r.nm ? " · " + esc(r.nm) : ""}</small></td>
+      <td>${esc(r.n || "")}${r.dv ? `<br><small class="muted">${esc(r.dv)}</small>` : ""}${r.g ? `<br><small class="muted">${esc(r.g)}</small>` : ""}</td>
+      <td class="muted">${tm(r.b)}</td>${loanView === "open"
+        ? `<td>${dur(Date.now() - r.b)}${st === "bad" ? ` <span class="badge b-bad">Quá hạn TN</span>` : ""}</td>`
+        : `<td class="muted">${tm(r.r)}</td><td>${esc(r.rn || "")}</td><td>${esc(r.rc || "Bình thường")}${r.rg ? `<br><small class="muted">${esc(r.rg)}</small>` : ""}</td>`}</tr>`; }).join("")}</tbody></table></div>`;
 }
 function preview(){
   const d = $("fDate").value, c = $("fCycle").value;
@@ -1108,7 +1124,8 @@ $("form").addEventListener("submit", e => {
 $("btnCancel").onclick = () => { const editing = !!$("fId").value; resetForm(); if(editing) setTab("list"); };
 $("fType").onchange = () => { $("fCycle").value = state.types[$("fType").value]; preview(); };
 $("fDate").oninput = preview; $("fCycle").oninput = preview;
-$("qType").onchange = quick; $("qDate").oninput = quick;
+$("loanSeg").onclick = e => { const b = e.target.closest("button[data-lv]"); if(!b) return; loanView = b.dataset.lv; quick(); };
+$("loanQ").oninput = () => quick();
 ["search","filterType","filterStatus"].forEach(id => $(id).addEventListener("input", () => { if(id==="filterStatus"){statFilter=$("filterStatus").value;} render(); }));
 $("btnClearSearch").onclick = () => { $("search").value = ""; render(); $("search").focus(); };
 $("search").addEventListener("keydown", e => { if(e.key === "Escape"){ $("search").value = ""; render(); } });
@@ -2285,7 +2302,7 @@ $("viewMe").addEventListener("click", e => {
   if(d === "json") return $("btnJson").click();
   if(d === "print"){ setTab("list"); return setTimeout(printList, 100); }
   if(go === "scan" || go === "labels") return setTab(go);
-  if(go === "calc"){ setTab("scan"); return $("qType").scrollIntoView({block: "center"}); }
+  if(go === "calc"){ setTab("scan"); quick(); return setTimeout(() => $("loansCard").scrollIntoView({behavior: "smooth", block: "start"}), 50); }
   const card = {excel: "excelCard", sync: "syncCard", pw: "pwCard", acc: "accCard", types: "typesCard"}[go];
   setTab("settings");
   if(card) setTimeout(() => $(card).scrollIntoView({behavior: "smooth", block: "start"}), 50);
@@ -2660,7 +2677,7 @@ $("btnXlsxTemplate").onclick = () => {
 };
 
 window.__gateReady = true;
-fillTypeSelects(); resetForm(); lockUi(); render(); markTab("list"); gateUi(); checkHash();
+fillTypeSelects(); resetForm(); lockUi(); render(); quick(); markTab("list"); gateUi(); checkHash();
 
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   // Luôn kiểm tra bản mới; có bản mới thì tự tải lại trang một lần.
