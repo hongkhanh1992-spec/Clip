@@ -240,6 +240,9 @@ body.gated #viewGate{display:block!important}
 .sigbox .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9aa;pointer-events:none}
 .sigbox .ph[hidden]{display:none}
 .sigbox.bad{border-color:var(--bad)}
+.loans .stp{display:flex;flex-direction:column;gap:1px;min-width:130px}
+.loans .stp small{display:block}
+.loans td{vertical-align:top}
 svg.sig{width:120px;height:46px;background:#fff;border-radius:6px;fill:none;stroke:#0b2a6b;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{border:0;border-radius:0;min-height:36px;background:none}
@@ -1172,6 +1175,8 @@ $("cfForm").addEventListener("submit", e => {
   alert(`Đã xác nhận trả ${cfIds.length} dụng cụ. Các dụng cụ này mượn lại được.`);
 });
 function loanRecs(){ return Object.entries(state.users || {}).filter(([k, v]) => k.startsWith("mt") && v && v.k === "mt" && !v.z).map(([id, v]) => ({id, ...v})); }
+// Chữ ký của một bước: lấy ở bản ghi, hoặc ở bản ghi cùng phiếu mà trường …sr trỏ tới
+function sigOfKey(r, k){ if(r[k]) return r[k]; const ref = r[k + "r"]; if(ref){ const f = (state.users || {})[ref]; return f ? f[k] || "" : ""; } return ""; }
 function quick(){
   if(!$("loanList")) return;
   const all = loanRecs(), open = all.filter(r => !r.r), wait = all.filter(loanWaiting), done = all.filter(r => r.r && !loanWaiting(r));
@@ -1180,17 +1185,26 @@ function quick(){
   const tm = t => t ? fmt(new Date(t)) + " " + hhmm(t).slice(0, 5) : "";
   const dur = ms => { const h = Math.floor(ms / 3600000); return h >= 24 ? Math.floor(h / 24) + " ngày" : h >= 1 ? h + " giờ" : Math.max(1, Math.round(ms / 60000)) + " phút"; };
   let L = (loanView === "open" ? open.sort((a, b) => b.b - a.b) : loanView === "wait" ? wait.sort((a, b) => a.r - b.r) : done.sort((a, b) => (b.q || b.qt || b.r) - (a.q || a.qt || a.r)).slice(0, 200))
-    .filter(r => !ws.length || matchAll([r.n, r.dv, r.c, r.y, r.nm, r.g, r.rn, r.rg, r.rc].join(" "), ws));
+    .filter(r => !ws.length || matchAll([r.n, r.dv, r.c, r.y, r.nm, r.g, r.rn, r.rg, r.rc, r.mqn, r.qn].join(" "), ws));
   if(!L.length){ $("loanList").innerHTML = `<p class="muted">${all.length && ws.length ? "Không có lượt nào khớp." : loanView === "open" ? "Hiện không có ai đang mượn dụng cụ." : loanView === "wait" ? "Không có dụng cụ nào chờ xác nhận." : "Chưa có lượt trả nào."}${syncCfg.url ? "" : " Máy này chưa kết nối đồng bộ nên chưa nhận được dữ liệu mượn trả."}</p>`; return; }
-  $("loanList").innerHTML = `<div style="overflow-x:auto"><table class="ulist"><thead><tr><th>Dụng cụ</th><th>Người mượn</th><th>Mượn lúc</th>${loanView === "open" ? "<th>Đã mượn</th>" : "<th>Trả lúc</th><th>Người trả</th><th>Tình trạng</th>" + (loanView === "wait" ? `<th style="text-align:right"><button type="button" class="primary" data-cfall="1">Xác nhận tất cả (${L.length})</button></th>` : "<th>NV quản lý xác nhận</th>")}</tr></thead><tbody>${L.map(r => {
+  // Mỗi bước: họ tên, ngày giờ, chữ ký
+  const step = (name, t, sig, extra) => name || t ? `<div class="stp"><b>${esc(name || "—")}</b>${extra ? `<small class="muted">${extra}</small>` : ""}<small class="muted">${tm(t)}</small>${sigSvg(sig) || `<small class="muted nosig">chưa có chữ ký</small>`}</div>` : `<small class="muted">—</small>`;
+  const head = `<th>Dụng cụ</th><th>Người mượn</th><th>NV quản lý cho mượn</th>${loanView === "open" ? "" : "<th>Người trả</th>"}${loanView === "done" ? "<th>NV quản lý xác nhận trả</th>" : ""}<th>Tình trạng</th>`;
+  $("loanList").innerHTML = (loanView === "wait" ? `<p style="margin:0 0 8px;text-align:right"><button type="button" class="primary" data-cfall="1">Xác nhận tất cả (${L.length})</button></p>` : "") +
+    `<div style="overflow-x:auto"><table class="ulist loans"><thead><tr>${head}</tr></thead><tbody>${L.map(r => {
     const it = state.items.find(x => x.id === r.i), st = it ? info(it.date, it.cycle).st : "";
-    return `<tr><td><b style="white-space:nowrap">${esc(r.c || "—")}</b><br><small class="muted">${esc(r.y || "")}${r.nm ? " · " + esc(r.nm) : ""}</small></td>
-      <td>${esc(r.n || "")}${r.dv ? `<br><small class="muted">${esc(r.dv)}</small>` : ""}${r.g ? `<br><small class="muted">${esc(r.g)}</small>` : ""}</td>
-      <td class="muted">${tm(r.b)}</td>${loanView === "open"
-        ? `<td>${dur(Date.now() - r.b)}${st === "bad" ? ` <span class="badge b-bad">Quá hạn TN</span>` : ""}</td>`
-        : `<td class="muted">${tm(r.r)}</td><td>${esc(r.rn || "")}</td><td>${esc(r.rc || "Bình thường")}${r.rg ? `<br><small class="muted">${esc(r.rg)}</small>` : ""}</td>` + (loanView === "wait"
-          ? `<td style="text-align:right"><span class="badge b-warn">Chờ xác nhận</span> <button type="button" data-cf="${esc(r.id)}">Xác nhận</button></td>`
-          : `<td>${r.qn ? `${esc(r.qn)}<br><small class="muted">${tm(r.q || r.qt)}</small> ${sigSvg(qsigOf(r))}` : `<small class="muted">—</small>`}</td>`)}</tr>`; }).join("")}</tbody></table></div>`;
+    const cond = r.rc ? `<span class="badge b-bad">${esc(r.rc)}</span>` : `<span class="badge b-ok">Bình thường</span>`;
+    const status = loanView === "open"
+      ? `<span class="badge b-warn">Đang mượn</span><br><small class="muted">đã mượn ${dur(Date.now() - r.b)}</small>${st === "bad" ? `<br><span class="badge b-bad">Quá hạn TN</span>` : ""}`
+      : loanView === "wait"
+      ? `<span class="badge b-warn">Chờ NV quản lý xác nhận</span><br>Khi trả: ${cond}${r.rg ? `<br><small class="muted">${esc(r.rg)}</small>` : ""}<br><button type="button" data-cf="${esc(r.id)}" style="margin-top:6px">Xác nhận</button>`
+      : `<span class="badge b-ok">Đã trả</span><br>Khi trả: ${cond}${r.rg ? `<br><small class="muted">${esc(r.rg)}</small>` : ""}`;
+    return `<tr><td><b style="white-space:nowrap">${esc(r.c || "—")}</b><br><small class="muted">${esc(r.y || "")}${r.nm ? " · " + esc(r.nm) : ""}</small>${r.g ? `<br><small class="muted">${esc(r.g)}</small>` : ""}</td>
+      <td>${step(r.n, r.b, sigOfKey(r, "s"), esc(r.dv || ""))}</td>
+      <td>${step(r.mqn, r.mq || (r.mqn ? r.b : 0), sigOfKey(r, "mqs"))}</td>
+      ${loanView === "open" ? "" : `<td>${step(r.rn, r.r, sigOfKey(r, "rs"))}</td>`}
+      ${loanView === "done" ? `<td>${step(r.qn, r.q || r.qt, sigOfKey(r, "qs"))}</td>` : ""}
+      <td>${status}</td></tr>`; }).join("")}</tbody></table></div>`;
 }
 function preview(){
   const d = $("fDate").value, c = $("fCycle").value;
