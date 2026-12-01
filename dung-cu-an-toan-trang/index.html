@@ -1273,7 +1273,8 @@ let lastCheck = null;
 function showCheck(parsed){
   const out = $("scanResult");
   if(parsed.join){ handleJoin(parsed.join); return; }
-  if(document.body.classList.contains("gated") && !parsed.sync){ gateMsg(parsed.error ? "Không đọc được mã QR này." : "Đây là tem dụng cụ, không phải mã QR cho phép xem. Hãy quét mã do người quản lý đưa."); return; }
+  if(document.body.classList.contains("gated") && parsed.sync){ handleJoin({u: parsed.sync.u, k: parsed.sync.k || "", a: ""}); return; }
+  if(document.body.classList.contains("gated")){ gateMsg(parsed.error ? "Không đọc được mã QR này." : "Đây là tem dụng cụ, không phải mã QR cho phép xem. Hãy quét mã do người quản lý đưa."); return; }
   lastCheck = parsed;
   if(parsed.error){ out.innerHTML = `<div class="check st-bad"><p class="verdict">Không đọc được tem</p>Mã QR này không phải tem của sổ dụng cụ hoặc bị hỏng.</div>`; return; }
   if(parsed.sync){ out.innerHTML = ""; syncFromQr(parsed.sync); return; }
@@ -2236,11 +2237,13 @@ function gateUi(){
       gateMsg(u && u.d ? "Bạn đã bị người quản lý xoá khỏi danh sách thành viên. Hãy đăng ký lại." : u && u.x ? "Quyền xem của máy này đã bị người quản lý thu hồi. Liên hệ người quản lý để được cấp lại." : "");
     }
     $("btnGateBack").classList.toggle("hide", !canQuickLogin());
-    const free = !state.acc;   // chưa bật bắt buộc: đăng ký không cần quét mã
+    // Máy đã nối dữ liệu chung và chưa bật bắt buộc đăng ký: đăng ký không cần quét mã.
+    // Máy mới (chưa nối dữ liệu): luôn phải quét mã QR cho phép xem để liên kết.
+    const free = !state.acc && (!!syncCfg.url || state.items.length > 0);
     $("btnGateReg").classList.toggle("hide", !free);
     $("gateScanBox").classList.toggle("hide", free);
     $("gateSteps").innerHTML = free ? "<li>Nhập họ tên, đơn vị, số điện thoại của bạn.</li><li>Bấm <b>Đăng ký</b>. Tên bạn sẽ hiện ở đầu trang và trong danh sách thành viên.</li>"
-      : "<li>Nhập họ tên, đơn vị, số điện thoại của bạn.</li><li>Quét <b>mã QR cho phép xem</b> do người quản lý đưa (hoặc chọn ảnh chụp mã đó).</li>";
+      : "<li>Nhập họ tên, đơn vị, số điện thoại của bạn.</li><li>Quét <b>mã QR cho phép xem</b> do người quản lý đưa (hoặc chọn ảnh chụp mã đó). Quét xong là máy được liên kết với dữ liệu chung.</li>";
     if(canQuickLogin()) $("btnGateBack").textContent = "Đăng nhập lại: " + readAcct().n;
   } else if(cam.parentNode === $("gateCam")){
     $("scanResult").before(cam, bar);
@@ -2263,7 +2266,7 @@ $("btnGateAdmin").onclick = () => {
   askUnlock();
 };
 async function handleJoin(j){
-  if(!j || !j.a){ alert("Mã QR cho phép xem không hợp lệ."); return; }
+  if(!j || (!j.a && !j.u)){ alert("Mã QR cho phép xem không hợp lệ."); return; }
   if(!document.body.classList.contains("gated")){ alert("Máy này đã xem được sổ dụng cụ rồi, không cần đăng ký."); return; }
   if(!gateSaveForm()) return;
   const a = readAcct();
@@ -2277,7 +2280,8 @@ async function handleJoin(j){
     await syncNow();
     if(syncErr){ const m = syncErr; syncCfg = {}; syncErr = ""; saveSyncCfg(); syncUi(); gateMsg("Chưa kết nối được: " + m + " Kiểm tra mạng rồi quét lại."); return; }
   } else if(syncCfg.url){ gateMsg("Đang kiểm tra…"); await syncNow(); }
-  if(!state.acc || state.acc.c !== j.a){ gateMsg("Mã QR này đã hết hiệu lực (người quản lý đã đổi mã). Xin người quản lý mã mới."); gateUi(); return; }
+  if(state.acc && !j.a){ gateMsg("Người quản lý đã bật bắt buộc đăng ký. Hãy quét Mã QR cho phép xem (trong Cài đặt › Thành viên đăng ký của người quản lý)."); gateUi(); return; }
+  if(state.acc && state.acc.c !== j.a){ gateMsg("Mã QR này đã hết hiệu lực (người quản lý đã đổi mã). Xin người quản lý mã mới."); gateUi(); return; }
   a.ok = 1; writeAcct(a); sessSet(a.rem ? "" : a.id);
   if(!state.users) state.users = {};
   state.users[a.id] = {n: a.n, dv: a.dv || "", sdt: a.sdt || "", t: Date.now()};
