@@ -2113,12 +2113,13 @@ const xesc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt
 const colName = i => String.fromCharCode(65 + i);
 function qrGifBytes(text){
   const q = qrcode(0, "L"); q.addData(text); q.make();
-  const url = q.createDataURL(4, 8), bin = atob(url.slice(url.indexOf(",") + 1));
+  const url = q.createDataURL(4, 4), bin = atob(url.slice(url.indexOf(",") + 1));
   return Uint8Array.from(bin, c => c.charCodeAt(0));
 }
 
 // Ảnh QR 140 px, dòng giữa cao hơn ảnh 6 px, cột L rộng 152 px: QR vuông, chiếm gần hết ô, lề đều.
-const QR_PX = 96, QR_ROW_PT = 78;
+// Cột tem rộng 14 (~103 px): ảnh QR 101 px lấp gần đủ ô, dòng giữa cao vừa ảnh
+const QR_PX = 101, QR_ROW_PT = 77.25;
 function buildReportXlsx(items){
   const t = today(), d2 = n => String(n).padStart(2, "0");
   const S = {plain:0, hdr:1, hdrB:2, title:3, txt:4, txtR:5, cell:6, cellWrapL:7, cellRot:8, qrTop:9, qrMid:10, qrBot:11, th:12};
@@ -2153,7 +2154,7 @@ function buildReportXlsx(items){
     const sty = [S.cell, S.cellWrap ?? S.cell, S.cell, S.cellRot, S.cellRot, S.cellRot, S.cellRot, S.cellRot, S.cellRot, S.cellRot, S.cellWrapL];
     vals.forEach((v, c) => { put(r, c, v, c === 1 || c === 2 ? 13 : sty[c]); for(const k of [1, 2]) put(r + k, c, "", c === 1 || c === 2 ? 13 : sty[c]); merges.push(`${colName(c)}${r}:${colName(c)}${r + 2}`); });
     put(r, 11, it.code || "", S.qrTop); put(r + 1, 11, "", S.qrMid); put(r + 2, 11, due, S.qrBot);
-    ht(r, 24); ht(r + 1, QR_ROW_PT); ht(r + 2, 24);
+    ht(r, 20); ht(r + 1, QR_ROW_PT); ht(r + 2, 20);
     images.push({row: r + 1, col: 11, bytes: qrGifBytes(qrText(it))});
     r += 3;
   });
@@ -2183,7 +2184,7 @@ function buildReportXlsx(items){
     }
   }
   const endRow = Math.max(lastRow, r - 1);
-  const widths = [8.7, 9.5, 23.3, 8.4, 8.7, 8.7, 11, 8.7, 10.3, 9.9, 36.9, 15];
+  const widths = [8.7, 9.5, 23.3, 8.4, 8.7, 8.7, 11, 8.7, 10.3, 9.9, 36.9, 14];
   const sheetRows = [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([n, {ht, cells}]) => `<row r="${n}"${ht ? ` ht="${ht}" customHeight="1"` : ""}>${cells.sort((a, b) => a[0] - b[0]).map(([c, v, st]) =>
     typeof v === "number" ? `<c r="${colName(c)}${n}" s="${st}"><v>${v}</v></c>`
     : v === "" ? `<c r="${colName(c)}${n}" s="${st}"/>`
@@ -2219,9 +2220,9 @@ function buildReportXlsx(items){
     X(1,1,"center","center",1),       // 6 cell
     X(1,1,"left","center",1),         // 7 cellWrapL
     X(1,1,"center","center",0,90),    // 8 cellRot
-    X(4,2,"center","center"),         // 9 qrTop (chữ 12 đậm)
+    X(4,2,"center","center").replace("/></xf>", ' shrinkToFit="1"/></xf>'),         // 9 qrTop (chữ 12 đậm, tự thu nhỏ nếu dài)
     X(4,3,"center","center"),         // 10 qrMid
-    X(4,4,"center","center"),         // 11 qrBot
+    X(4,4,"center","center").replace("/></xf>", ' shrinkToFit="1"/></xf>'),         // 11 qrBot
     X(4,1,"center","center",1),       // 12 th
     X(1,1,"center","center",1),       // 13 cell wrap center
     X(2,0,"left","center"),           // 14 tên người ký (đậm, trái)
