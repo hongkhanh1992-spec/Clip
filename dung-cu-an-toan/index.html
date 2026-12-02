@@ -1584,7 +1584,11 @@ function appBase(){
   if(location.protocol === "https:" && !/^(localhost|127\.)/.test(location.hostname)) return location.origin + location.pathname.replace(/index\.html$/,"");
   return PUBLIC_BASE;
 }
+// Tem QR gọn: chỉ mã hiệu ~ ngày TN ~ chu kỳ (vd ?q=ST-2-LV-0014~20260119~12) để mã thưa, quét nhanh.
+// Máy có sổ sẽ lấy đủ tên, đơn vị theo mã hiệu. Tem cũ dạng ?qr=… vẫn đọc được.
 function qrText(it){
+  if(it.code && /^\d{4}-\d{2}-\d{2}$/.test(it.date || "") && !/[~\s]/.test(it.code))
+    return appBase() + "?q=" + encodeURIComponent(it.code) + "~" + it.date.replace(/-/g, "") + "~" + (Number(it.cycle) || 12);
   return appBase() + "?qr=" + qrPayload(it);
 }
 function qrSvg(text){
@@ -1601,6 +1605,13 @@ function parseScanned(text){
   if(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(text)) return {sync: {u: text, k: ""}};
   const m = text.match(/[#?&]qr=([A-Za-z0-9_-]+)/) || text.match(/^DCATD:([A-Za-z0-9_-]+)$/);
   if(m){ try { return {data: JSON.parse(b64urlDecode(m[1]))}; } catch(e){ return {error: true}; } }
+  const s = text.match(/[#?&]q=([^&#\s]+)/);
+  if(s){
+    const [c, d, k] = s[1].split("~");
+    let code = ""; try { code = decodeURIComponent(c || ""); } catch(e){ return {error: true}; }
+    if(!code || !/^\d{8}$/.test(d || "")) return {error: true};
+    return {data: {c: code, d: d.slice(0, 4) + "-" + d.slice(4, 6) + "-" + d.slice(6, 8), k: Number(k) || 12}};
+  }
   return {code: text};
 }
 function fromPayload(d){
@@ -2032,7 +2043,7 @@ function checkHash(){
     } else if(p.sync){ setTab("settings"); setTimeout(() => syncFromQr(p.sync), 300); }
     return;
   }
-  const src = location.hash.startsWith("#qr=") ? location.hash : /[?&]qr=/.test(location.search) ? location.search : "";
+  const src = /^#qr?=/.test(location.hash) ? location.hash : /[?&]qr?=/.test(location.search) ? location.search : "";
   if(src){
     if(document.body.classList.contains("gated")) document.body.classList.add("tagonly");
     setTab("scan");
@@ -2100,13 +2111,13 @@ function zipStore(files){
 const xesc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
 const colName = i => String.fromCharCode(65 + i);
 function qrGifBytes(text){
-  const q = qrcode(0, "M"); q.addData(text); q.make();
+  const q = qrcode(0, "L"); q.addData(text); q.make();
   const url = q.createDataURL(4, 8), bin = atob(url.slice(url.indexOf(",") + 1));
   return Uint8Array.from(bin, c => c.charCodeAt(0));
 }
 
 // Ảnh QR 140 px, dòng giữa cao hơn ảnh 6 px, cột L rộng 152 px: QR vuông, chiếm gần hết ô, lề đều.
-const QR_PX = 140, QR_ROW_PT = 109.5;
+const QR_PX = 96, QR_ROW_PT = 78;
 function buildReportXlsx(items){
   const t = today(), d2 = n => String(n).padStart(2, "0");
   const S = {plain:0, hdr:1, hdrB:2, title:3, txt:4, txtR:5, cell:6, cellWrapL:7, cellRot:8, qrTop:9, qrMid:10, qrBot:11, th:12};
@@ -2141,7 +2152,7 @@ function buildReportXlsx(items){
     const sty = [S.cell, S.cellWrap ?? S.cell, S.cell, S.cellRot, S.cellRot, S.cellRot, S.cellRot, S.cellRot, S.cellRot, S.cellRot, S.cellWrapL];
     vals.forEach((v, c) => { put(r, c, v, c === 1 || c === 2 ? 13 : sty[c]); for(const k of [1, 2]) put(r + k, c, "", c === 1 || c === 2 ? 13 : sty[c]); merges.push(`${colName(c)}${r}:${colName(c)}${r + 2}`); });
     put(r, 11, it.code || "", S.qrTop); put(r + 1, 11, "", S.qrMid); put(r + 2, 11, due, S.qrBot);
-    ht(r, 30); ht(r + 1, QR_ROW_PT); ht(r + 2, 30);
+    ht(r, 24); ht(r + 1, QR_ROW_PT); ht(r + 2, 24);
     images.push({row: r + 1, col: 11, bytes: qrGifBytes(qrText(it))});
     r += 3;
   });
@@ -2171,7 +2182,7 @@ function buildReportXlsx(items){
     }
   }
   const endRow = Math.max(lastRow, r - 1);
-  const widths = [8.7, 9.5, 23.3, 8.4, 8.7, 8.7, 11, 8.7, 10.3, 9.9, 36.9, 21];
+  const widths = [8.7, 9.5, 23.3, 8.4, 8.7, 8.7, 11, 8.7, 10.3, 9.9, 36.9, 15];
   const sheetRows = [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([n, {ht, cells}]) => `<row r="${n}"${ht ? ` ht="${ht}" customHeight="1"` : ""}>${cells.sort((a, b) => a[0] - b[0]).map(([c, v, st]) =>
     typeof v === "number" ? `<c r="${colName(c)}${n}" s="${st}"><v>${v}</v></c>`
     : v === "" ? `<c r="${colName(c)}${n}" s="${st}"/>`
@@ -2207,9 +2218,9 @@ function buildReportXlsx(items){
     X(1,1,"center","center",1),       // 6 cell
     X(1,1,"left","center",1),         // 7 cellWrapL
     X(1,1,"center","center",0,90),    // 8 cellRot
-    X(5,2,"center","center"),         // 9 qrTop (chữ 15 đậm)
-    X(5,3,"center","center"),         // 10 qrMid
-    X(5,4,"center","center"),         // 11 qrBot
+    X(4,2,"center","center"),         // 9 qrTop (chữ 12 đậm)
+    X(4,3,"center","center"),         // 10 qrMid
+    X(4,4,"center","center"),         // 11 qrBot
     X(4,1,"center","center",1),       // 12 th
     X(1,1,"center","center",1),       // 13 cell wrap center
     X(2,0,"left","center"),           // 14 tên người ký (đậm, trái)
