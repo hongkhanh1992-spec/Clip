@@ -41,6 +41,7 @@ nav button.on{color:var(--accent);border-top-color:var(--accent)}
 nav .n{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;line-height:18px}
 main{max-width:760px;margin:0 auto;padding:16px;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
 .view{display:none}.view.on{display:block}
+main:has(#vHist.on.bkv){max-width:1240px}
 .card{background:var(--card);border-radius:14px;box-shadow:var(--shadow);border:1px solid var(--line);padding:16px;margin-bottom:14px}
 h2{font-size:17px;margin:0 0 10px}
 .muted{color:var(--muted)}
@@ -76,6 +77,14 @@ label.f span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
 .person:first-of-type{border-top:0;margin-top:0;padding-top:0}
 .person h3{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}
 .person h3 span{flex:1}
+.bookwrap{overflow-x:auto;margin-top:10px;border:1px solid var(--line);border-radius:10px;-webkit-overflow-scrolling:touch}
+.book{border-collapse:collapse;min-width:1080px;width:100%;font-size:13.5px;background:#fff;color:#111}
+.book th,.book td{border:1px solid #555;padding:4px 5px;vertical-align:middle;text-align:center}
+.book th{background:#f1f4f3;font-weight:700}
+.book th i{font-weight:400;font-size:12px}
+.book td.l{text-align:left}
+.book .sig{width:120px;height:40px;margin:2px auto 0;border:0;background:transparent}
+.book .pend{color:#9a5400;font-style:italic}
 .hist{width:100%;border-collapse:collapse;font-size:14px}
 .hist td{border-top:1px solid var(--line);padding:8px 4px;vertical-align:top}
 .hist td:last-child{text-align:right;white-space:nowrap}
@@ -211,8 +220,14 @@ label.f span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
           <option value="7">7 ngày qua</option><option value="30" selected>30 ngày qua</option><option value="90">3 tháng qua</option><option value="0">Tất cả</option>
         </select>
       </div>
-      <div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="btnCsv">Xuất Excel (CSV)</button><span class="muted" id="histCount" style="font-size:14px"></span></div>
-      <table class="hist" style="margin-top:8px"><tbody id="histBody"></tbody></table>
+      <div class="row" style="margin-top:8px">
+        <select id="histState" style="flex:1 1 130px"><option value="">Tất cả lượt</option><option value="done" selected>Đã trả</option><option value="out">Chưa trả xong</option></select>
+        <select id="histView" style="flex:1 1 130px"><option value="book">Dạng sổ giao nhận</option><option value="card">Dạng thẻ</option></select>
+      </div>
+      <div class="row" style="margin-top:8px"><button type="button" class="btn sm pri" id="btnXlsx">Xuất Excel (A4, có chữ ký)</button><button type="button" class="btn sm" id="btnCsv">CSV</button><span class="muted" id="histCount" style="font-size:14px"></span></div>
+      <div class="bookwrap" id="bookWrap"><table class="book"><thead><tr><th rowspan="2">TT</th><th rowspan="2">Tên phương tiện, dụng cụ</th><th rowspan="2">Mã hiệu quản lý</th><th rowspan="2">Sử dụng cho công việc<br><i>(nội dung công việc; vị trí làm việc hoặc số PCT/LCT, ngày cấp)</i></th><th colspan="3">Giao</th><th colspan="3">Trả</th></tr>
+        <tr><th>Lúc<br><i>(giờ, phút, ngày)</i></th><th>Người quản lý dụng cụ<br><i>(ký, ghi rõ họ tên)</i></th><th>Người sử dụng<br><i>(ký, ghi rõ họ tên)</i></th><th>Lúc<br><i>(giờ, phút, ngày)</i></th><th>Người quản lý dụng cụ<br><i>(ký, ghi rõ họ tên)</i></th><th>Người sử dụng<br><i>(ký, ghi rõ họ tên)</i></th></tr></thead><tbody id="bookBody"></tbody></table></div>
+      <table class="hist" id="cardTable" style="margin-top:8px"><tbody id="histBody"></tbody></table>
     </div>
   </section>
 
@@ -277,6 +292,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad = n => String(n).padStart(2, "0");
 const fmtD = d => pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear();
+const fmtF = t => { const d = new Date(t); return pad(d.getHours()) + ":" + pad(d.getMinutes()) + " " + pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear(); };
 const fmtT = t => { const d = new Date(t); return pad(d.getHours()) + ":" + pad(d.getMinutes()) + " " + pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + (d.getFullYear() !== new Date().getFullYear() ? "/" + d.getFullYear() : ""); };
 function dur(ms){
   const m = Math.max(0, Math.round(ms / 60000));
@@ -647,7 +663,7 @@ function confirmDlg(kind, list){
   $("dlgForm").innerHTML = kind === "muon"
     ? `<label class="f"><span>Người mượn</span><input id="dName" list="people" value="${esc(me.n)}" placeholder="Họ và tên"></label>
        <label class="f"><span>Tổ / đơn vị</span><input id="dUnit" value="${esc(me.dv)}"></label>
-       <label class="f"><span>Mượn để làm gì (không bắt buộc)</span><input id="dNote" placeholder="VD: Cắt điện tuyến 471 Lai Vung"></label>`
+       <label class="f"><span>Sử dụng cho công việc (nội dung, vị trí hoặc số PCT/LCT, ngày cấp)</span><input id="dNote" placeholder="VD: Cắt điện tuyến 471, PCT số 12 ngày 02/12"></label>`
     : `<label class="f"><span>Người trả</span><input id="dName" list="people" value="${esc(me.n)}" placeholder="Họ và tên"></label>
        <label class="f"><span>Tình trạng khi trả</span><select id="dCond"><option>Bình thường</option><option>Bẩn, cần vệ sinh</option><option>Hư hỏng</option></select></label>
        <label class="f"><span>Ghi chú (không bắt buộc)</span><input id="dNote"></label>`;
@@ -801,7 +817,8 @@ function renderHome(){
 function histRows(){
   const q = $("histSearch").value.trim().toLowerCase(), days = +$("histRange").value;
   const from = days ? Date.now() - days * 86400000 : 0;
-  return records().filter(r => !r.z && (r.b >= from || (r.r || 0) >= from) && (!q || [r.n, r.dv, r.c, r.y, r.nm, r.g, r.rn, r.rg, r.qn, apName(r)].join(" ").toLowerCase().includes(q)))
+  const stf = $("histState").value;
+  return records().filter(r => !r.z && (!stf || (stf === "done" ? (r.r && !isWait(r)) : !(r.r && !isWait(r)))) && (r.b >= from || (r.r || 0) >= from) && (!q || [r.n, r.dv, r.c, r.y, r.nm, r.g, r.rn, r.rg, r.qn, apName(r)].join(" ").toLowerCase().includes(q)))
     .sort((a, b) => Math.max(b.b, b.r || 0) - Math.max(a.b, a.r || 0));
 }
 // Chữ ký lưu một lần ở bản ghi đầu phiếu; bản ghi khác có trường …sr trỏ tới
@@ -810,8 +827,23 @@ function step(title, name, t, sig, extra){
   if(!name && !t) return `<div class="step wait"><b>${title}</b>Chưa có</div>`;
   return `<div class="step"><b>${title}</b>${esc(name || "")}${extra ? " · " + extra : ""}<br><span class="muted">${t ? esc(fmtT(t)) : ""}</span>${sig ? sigSvg(sig) : ""}</div>`;
 }
+function sigCell(name, sig, pending){
+  if(pending) return `<td class="pend">${esc(pending)}</td>`;
+  return `<td>${sig ? sigSvg(sig) : ""}<div>${esc(name || "")}</div></td>`;
+}
+function renderBook(R){
+  const rows = R.slice().sort((a, b) => a.b - b.b);
+  $("bookBody").innerHTML = rows.length ? rows.map((r, k) => `<tr><td>${k + 1}</td><td class="l">${esc((r.y || "") + (r.nm ? " – " + r.nm : "") + (r.sl > 1 ? " × " + r.sl : ""))}</td><td>${esc(r.c || "")}</td><td class="l">${esc(r.g || "")}</td>
+    <td>${esc(fmtF(r.b))}</td>${isDenied(r) ? sigCell("", "", "Không được duyệt") : isAppr(r) ? sigCell("", "", "Chờ duyệt") : sigCell(apName(r), apSig(r))}${sigCell(r.n, sigBy(r, "s"))}
+    <td>${r.r ? esc(fmtF(r.r)) : ""}</td>${r.r ? (isWait(r) ? sigCell("", "", "Chờ xác nhận") : sigCell(r.qn, sigBy(r, "qs"))) : "<td></td>"}${r.r ? sigCell(r.rn, sigBy(r, "rs")) : "<td></td>"}</tr>`).join("")
+    : `<tr><td colspan="10" style="padding:16px;color:#666">Chưa có lượt nào.</td></tr>`;
+}
 function renderHist(){
   const R = histRows();
+  const book = $("histView").value === "book";
+  $("vHist").classList.toggle("bkv", book);
+  $("bookWrap").classList.toggle("hide", !book); $("cardTable").classList.toggle("hide", book);
+  if(book) renderBook(R);
   $("histCount").textContent = R.length + " lượt";
   $("histBody").innerHTML = R.length ? R.map(r => `<tr><td colspan="2"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><b>${esc(recLabel(r))}</b>${r.g ? `<br><span class="muted">Mượn để: ${esc(r.g)}</span>` : ""}</div>
       <div style="text-align:right">${isDenied(r) ? `<span class="badge b-bad">Không được duyệt</span>` : isAppr(r) ? `<span class="badge b-warn">Chờ duyệt mượn</span>` : isWait(r) ? `<span class="badge b-warn">Chờ xác nhận trả</span>` : r.r ? `<span class="badge b-ok">Đã trả</span><br><small class="muted">${esc(dur(r.r - r.b))}</small>` : `<span class="badge b-loan">Đang mượn</span>`}</div></div>
@@ -827,6 +859,17 @@ function renderAll(){ renderHome(); renderLoans(); renderHist(); chip(); }
 $("loanSearch").oninput = renderLoans;
 $("histSearch").oninput = renderHist;
 $("histRange").onchange = renderHist;
+$("histState").onchange = renderHist;
+$("histView").onchange = () => { ls.set("mtdcw-hview", $("histView").value); renderHist(); };
+$("histView").value = ls.get("mtdcw-hview", "book");
+$("btnXlsx").onclick = async () => {
+  const rows = histRows().slice().sort((a, b) => a.b - b.b);
+  if(!rows.length){ toast("Không có lượt nào để xuất."); return; }
+  const bytes = await buildLoanBookXlsx(rows, {title: "SỔ GIAO NHẬN PHƯƠNG TIỆN, DỤNG CỤ AN TOÀN", sub: "Xuất lúc " + fmtF(Date.now())});
+  const blob = new Blob([bytes], {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "so-giao-nhan-dcat-" + fmtD(new Date()).replace(/\//g, "-") + ".xlsx";
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
 $("btnCsv").onclick = () => {
   const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const head = ["Loại", "Số lượng", "Mã số", "Tên", "Người mượn", "Tổ / đơn vị", "Thời gian mượn", "Mượn để", "Người trả", "Thời gian trả", "Tình trạng khi trả", "Ghi chú trả", "Người mượn đã ký", "Người trả đã ký", "Trạng thái", "NV Quản lý xác nhận", "Lúc xác nhận", "Quản trị viên duyệt mượn", "Quản trị viên đã ký"];
@@ -847,6 +890,141 @@ document.addEventListener("click", e => {
   });
   confirmDlg("tra", list);
 });
+
+// --- Ghi file .xlsx (zip không nén) ---
+const CRC_T = (() => { const t = new Uint32Array(256); for(let n = 0; n < 256; n++){ let c = n; for(let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8){ let c = 0xFFFFFFFF; for(let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files){
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  const d = new Date(), dosT = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dosD = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  for(const [name, content] of files){
+    const nm = enc.encode(name), data = content instanceof Uint8Array ? content : enc.encode(content), crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, dosT, true); h.setUint16(12, dosD, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true);
+    h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+    parts.push(new Uint8Array(h.buffer), nm, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+    c.setUint16(12, dosT, true); c.setUint16(14, dosD, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true);
+    c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+    cen.push(new Uint8Array(c.buffer), nm);
+    off += 30 + nm.length + data.length;
+  }
+  const cenLen = cen.reduce((a, b) => a + b.length, 0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cenLen, true); e.setUint32(16, off, true);
+  const all = [...parts, ...cen, new Uint8Array(e.buffer)], out = new Uint8Array(all.reduce((a, b) => a + b.length, 0));
+  let p = 0; for(const a of all){ out.set(a, p); p += a.length; }
+  return out;
+}
+const xesc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
+
+/* ===== Sổ giao nhận .xlsx (A4 ngang, có ảnh chữ ký) =====
+   buildLoanBookXlsx(rows, {title, sub, sigOf}) → Uint8Array. Dùng chung được cho app Sổ:
+   rows là các bản ghi mượn "mt…"; sigOf(r, field) trả chuỗi chữ ký (s, mqs/mas, qs, rs). */
+function sigPngBytes(code, W, H){
+  let bytes; try { bytes = atob(code); } catch(e){ return null; }
+  const lines = []; let cur = [], minX = 255, minY = 255, maxX = 0, maxY = 0;
+  for(let i = 0; i + 1 < bytes.length; i += 2){
+    const x = bytes.charCodeAt(i), y = bytes.charCodeAt(i + 1);
+    if(x === 255){ if(cur.length) lines.push(cur); cur = []; continue; }
+    const yy = y * 100 / 255; cur.push([x, yy]);
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, yy); maxY = Math.max(maxY, yy);
+  }
+  if(cur.length) lines.push(cur);
+  if(!lines.length) return null;
+  const S = 3, cv = document.createElement("canvas"); cv.width = W * S; cv.height = H * S;
+  const ctx = cv.getContext("2d");
+  const bw = Math.max(10, maxX - minX), bh = Math.max(6, maxY - minY), pad = 4 * S;
+  const k = Math.min((cv.width - 2 * pad) / bw, (cv.height - 2 * pad) / bh);
+  const ox = (cv.width - bw * k) / 2 - minX * k, oy = (cv.height - bh * k) / 2 - minY * k;
+  ctx.strokeStyle = "#0b2a6b"; ctx.lineWidth = 2.2 * S; ctx.lineCap = ctx.lineJoin = "round";
+  for(const l of lines){ ctx.beginPath(); l.forEach(([x, y], j) => j ? ctx.lineTo(ox + x * k, oy + y * k) : ctx.moveTo(ox + x * k, oy + y * k)); if(l.length === 1) ctx.lineTo(ox + l[0][0] * k + 1, oy + l[0][1] * k + 1); ctx.stroke(); }
+  const url = cv.toDataURL("image/png"), bin = atob(url.slice(url.indexOf(",") + 1));
+  return Uint8Array.from(bin, c => c.charCodeAt(0));
+}
+async function buildLoanBookXlsx(rows, opt){
+  opt = opt || {};
+  const sg = opt.sigOf || ((r, f) => f === "m" ? apSig(r) : sigBy(r, f));
+  const xe = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
+  const col = i => String.fromCharCode(65 + i);
+  const widths = [5, 24, 16, 26, 11, 20, 20, 11, 20, 20];
+  const IMG_W = 128, IMG_H = 40, ROW_PT = 58;
+  const cell = (c, r, v, st) => `<c r="${col(c)}${r}" s="${st}"${v === "" || v == null ? "" : ` t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c`}${v === "" || v == null ? "/" : ""}>`;
+  let out = [], images = [];
+  out.push(`<row r="1" ht="24" customHeight="1">${cell(0, 1, opt.title || "SỔ GIAO NHẬN PHƯƠNG TIỆN, DỤNG CỤ AN TOÀN", 1)}</row>`);
+  out.push(`<row r="2" ht="18" customHeight="1">${cell(0, 2, opt.sub || "", 2)}</row>`);
+  const H1 = ["TT", "Tên phương tiện, dụng cụ", "Mã hiệu quản lý", "Sử dụng cho công việc\n(Ghi nội dung công việc; vị trí làm việc hoặc theo số PCT/LCT, ngày cấp (nếu có))", "Giao", "", "", "Trả", "", ""];
+  const H2 = ["", "", "", "", "Lúc\n(giờ, phút, ngày)", "Người quản lý dụng cụ\n(Ký, ghi rõ họ tên)", "Người sử dụng\n(Ký, ghi rõ họ tên)", "Lúc\n(giờ, phút, ngày)", "Người quản lý dụng cụ\n(Ký, ghi rõ họ tên)", "Người sử dụng\n(Ký, ghi rõ họ tên)"];
+  out.push(`<row r="3" ht="22" customHeight="1">${H1.map((v, i) => cell(i, 3, v, 3)).join("")}</row>`);
+  out.push(`<row r="4" ht="62" customHeight="1">${H2.map((v, i) => cell(i, 4, v, 3)).join("")}</row>`);
+  rows.forEach((r, k) => {
+    const R = k + 5;
+    const name = (r.y || "") + (r.nm ? " – " + r.nm : "") + (r.sl > 1 ? " × " + r.sl : "");
+    const denied = !!r.mx, apprWait = !r.r && !r.mx && r.a && !(r.ma || r.mq), wait = r.r && (r.p || r.w) && !(r.q || r.qt);
+    const sigs = [
+      [5, denied ? "Không được duyệt" : apprWait ? "Chờ duyệt" : (r.man || r.mqn || ""), denied || apprWait ? "" : sg(r, "m")],
+      [6, r.n || "", sg(r, "s")],
+      [8, r.r ? (wait ? "Chờ xác nhận" : r.qn || "") : "", r.r && !wait ? sg(r, "qs") : ""],
+      [9, r.r ? r.rn || "" : "", r.r ? sg(r, "rs") : ""]
+    ];
+    const v = [k + 1, name, r.c || "", r.g || "", fmtF(r.b), "", "", r.r ? fmtF(r.r) : "", "", ""];
+    for(const [c, nm] of sigs) v[c] = nm;
+    out.push(`<row r="${R}" ht="${ROW_PT}" customHeight="1">${v.map((x, i) => cell(i, R, x, i === 1 || i === 3 ? 5 : [5, 6, 8, 9].includes(i) ? 6 : 4)).join("")}</row>`);
+    for(const [c, , code] of sigs){ const b = code && sigPngBytes(code, IMG_W, IMG_H); if(b) images.push({col: c, row: R, bytes: b}); }
+  });
+  const last = rows.length + 4;
+  const merges = ["A1:J1", "A2:J2", "A3:A4", "B3:B4", "C3:C4", "D3:D4", "E3:G3", "H3:J3"];
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:J${last}"/>
+<sheetViews><sheetView workbookViewId="0" zoomScale="90"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="15"/>
+<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>
+<sheetData>${out.join("")}</sheetData>
+<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join("")}</mergeCells>
+<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/>
+<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>
+<headerFooter><oddFooter>&amp;CTrang &amp;P / &amp;N</oddFooter></headerFooter>
+${images.length ? `<drawing r:id="rId1"/>` : ""}
+</worksheet>`.replace("<sheetPr>", "<sheetPr>").replace("</worksheet>", "</worksheet>");
+  // Lặp lại 2 dòng tiêu đề bảng ở mỗi trang in
+  const F = (sz, b, it) => `<font>${b ? "<b/>" : ""}${it ? "<i/>" : ""}<sz val="${sz}"/><name val="Times New Roman"/><family val="1"/></font>`;
+  const fonts = [`<font><sz val="11"/><name val="Calibri"/><family val="2"/></font>`, F(15, 1), F(11, 0, 1), F(11, 1), F(11)];
+  const BT = `<border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border>`;
+  const X = (font, border, h, v, wrap) => `<xf numFmtId="0" fontId="${font}" fillId="0" borderId="${border}" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${h}" vertical="${v}"${wrap ? ` wrapText="1"` : ""}/></xf>`;
+  const xfs = [X(0, 0, "general", "bottom"), X(1, 0, "center", "center"), X(2, 0, "center", "center"), X(3, 1, "center", "center", 1), X(4, 1, "center", "center", 1), X(4, 1, "left", "center", 1), X(4, 1, "center", "bottom", 1)];
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="${fonts.length}">${fonts.join("")}</fonts>
+<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>${BT}</borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="${xfs.length}">${xfs.join("")}</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const EMU = 9525;
+  const drawing = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${images.map((im, k) => {
+    const colPx = Math.floor(widths[im.col] * 7 + 5);
+    return `<xdr:oneCellAnchor editAs="oneCell"><xdr:from><xdr:col>${im.col}</xdr:col><xdr:colOff>${Math.max(0, (colPx - IMG_W) >> 1) * EMU}</xdr:colOff><xdr:row>${im.row - 1}</xdr:row><xdr:rowOff>${3 * EMU}</xdr:rowOff></xdr:from><xdr:ext cx="${IMG_W * EMU}" cy="${IMG_H * EMU}"/>
+<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${k + 2}" name="Chu ky ${k + 1}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${k + 1}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${IMG_W * EMU}" cy="${IMG_H * EMU}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`; }).join("")}
+</xdr:wsDr>`;
+  const drawRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${images.map((im, k) => `<Relationship Id="rId${k + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/ky${k + 1}.png"/>`).join("")}</Relationships>`;
+  const sheetName = "So giao nhan";
+  const files = [
+    ["[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${images.length ? `<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>` : ""}</Types>`],
+    ["_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${sheetName}" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">'${sheetName}'!$3:$4</definedName></definedNames></workbook>`],
+    ["xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/styles.xml", styles],
+    ["xl/worksheets/sheet1.xml", sheet],
+  ];
+  if(images.length) files.push(
+    ["xl/worksheets/_rels/sheet1.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>`],
+    ["xl/drawings/drawing1.xml", drawing], ["xl/drawings/_rels/drawing1.xml.rels", drawRels],
+    ...images.map((im, k) => [`xl/media/ky${k + 1}.png`, im.bytes]));
+  return zipStore(files);
+}
 
 /* ============ Kết nối / cài đặt ============ */
 async function connect(url, key){

@@ -87,6 +87,7 @@ h = h.replace('["dcat", "dcatw"]', '["dcatw"]')
 assert '"dcat"' not in h
 assert not re.search(r"macros/s/[A-Za-z0-9_-]{20,}", h)
 h = h.replace("/Clip/dung-cu-an-toan/", "/Clip/dung-cu-an-toan-trang/")
+h = h.replace(" Lai Vung", "")
 open(f"{mt}/index.html", "w", encoding="utf-8").write(h)
 s = open(f"{mt}/sw.js", encoding="utf-8").read()
 s = re.sub(r'"mtdc-v(\d+)"', r'"mtdcw-v\1"', s)
