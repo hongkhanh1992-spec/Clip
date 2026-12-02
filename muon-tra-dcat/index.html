@@ -441,6 +441,14 @@ function parse(text){
     // Chưa có trong sổ: dùng thông tin in trên tem
     return {item: {id, type: d.t || "", name: d.n || d.t || "", code: d.c || "", volt: d.u || "", owner: d.o || "", date: d.d || "", cycle: Number(d.k) || 12}, fromTag: true};
   }
+  // Tem mới dạng ngắn: ?q=MÃHIỆU~yyyymmdd~chukỳ
+  const q = text.match(/[#?&]q=([^&#\s]+)/);
+  if(q){
+    const [c0, d0, k0] = q[1].split("~"); let code = c0 || ""; try { code = decodeURIComponent(code); } catch(e){}
+    const it = byCode(code); if(it) return {item: it};
+    const dm = String(d0 || "").match(/^(\d{4})(\d{2})(\d{2})$/);
+    if(code) return {item: {id: "x-" + code, type: "", name: "", code, date: dm ? dm[1] + "-" + dm[2] + "-" + dm[3] : "", cycle: Number(k0) || 12}, fromTag: true};
+  }
   // Tem cũ in từ Excel (chữ thường) hoặc gõ tay mã số: tìm mã số dụng cụ có trong nội dung
   const exact = byCode(text); if(exact) return {item: exact};
   const up = text.toUpperCase(); let best = null;
