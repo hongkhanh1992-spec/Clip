@@ -335,7 +335,7 @@ body.labels #labelView{display:block}
 
 /* ---------- Điện thoại: danh sách dạng thẻ ---------- */
 @media (max-width:700px){
-  main{padding:11px}
+  main{padding-top:11px;padding-left:calc(11px + env(safe-area-inset-left));padding-right:calc(11px + env(safe-area-inset-right))}
   .stats{grid-template-columns:repeat(2,1fr);gap:7px}
   .stat{padding:7px 11px}.stat b{font-size:21.5px}
   #filterStatus{flex:1 1 100%;min-height:39.5px}
@@ -2051,6 +2051,15 @@ function checkHash(){
   }
 }
 window.addEventListener("hashchange", checkHash);
+// Thanh công cụ dưới (điện thoại): đo chiều cao thật để phần cuối trang không bị che
+function fitNav(){
+  const n = $("tabs"); if(!n) return;
+  const fixed = getComputedStyle(n).position === "fixed";
+  document.documentElement.style.setProperty("--nav-h", fixed ? (n.offsetHeight + 12) + "px" : "0px");
+}
+window.addEventListener("resize", fitNav); window.addEventListener("orientationchange", fitNav);
+if(window.visualViewport) visualViewport.addEventListener("resize", fitNav);
+setTimeout(fitNav, 0); setTimeout(fitNav, 800);
 
 // ================= Xuất Excel (.xlsx) theo mẫu "Bản ghi kết quả kiểm tra, thử nghiệm" (mỗi dụng cụ 3 dòng + tem QR) =================
 const RP_KEY = "dcat-report2";
