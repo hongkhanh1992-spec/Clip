@@ -242,6 +242,14 @@ body.gated #viewGate{display:block!important}
 .sigbox.bad{border-color:var(--bad)}
 .loans .stp{display:flex;flex-direction:column;gap:1px;min-width:130px}
 .loans .stp small{display:block}
+.book{border-collapse:collapse;width:100%;min-width:980px;font-size:13px}
+.book th,.book td{border:1px solid var(--line,#c9d2e0);padding:4px 6px;vertical-align:middle}
+.book th{background:var(--soft,#f3f6fb);font-weight:700;text-align:center;font-size:12px;text-transform:none;letter-spacing:0;color:inherit}
+.book th i{font-weight:400}
+.book td.c{text-align:center}
+.book td:nth-child(3){white-space:nowrap}
+.book td .sig{display:block;width:110px;height:42px;margin:0 auto}
+.book td .bn{text-align:center;font-weight:600}
 .loans td{vertical-align:top}
 svg.sig{width:120px;height:46px;background:#fff;border-radius:6px;fill:none;stroke:#0b2a6b;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -1199,6 +1207,125 @@ $("cfForm").addEventListener("submit", e => {
 function loanRecs(){ return Object.entries(state.users || {}).filter(([k, v]) => k.startsWith("mt") && v && v.k === "mt" && !v.z).map(([id, v]) => ({id, ...v})); }
 // Chữ ký của một bước: lấy ở bản ghi, hoặc ở bản ghi cùng phiếu mà trường …sr trỏ tới
 function sigOfKey(r, k){ if(r[k]) return r[k]; const ref = r[k + "r"]; if(ref){ const f = (state.users || {})[ref]; return f ? f[k] || "" : ""; } return ""; }
+/* Sổ giao nhận .xlsx (A4 ngang, có ảnh chữ ký): chép nguyên từ trang Mượn trả DCAT để hai nơi xuất giống nhau */
+function sigPngBytes(code, W, H){
+  let bytes; try { bytes = atob(code); } catch(e){ return null; }
+  const lines = []; let cur = [], minX = 255, minY = 255, maxX = 0, maxY = 0;
+  for(let i = 0; i + 1 < bytes.length; i += 2){
+    const x = bytes.charCodeAt(i), y = bytes.charCodeAt(i + 1);
+    if(x === 255){ if(cur.length) lines.push(cur); cur = []; continue; }
+    const yy = y * 100 / 255; cur.push([x, yy]);
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, yy); maxY = Math.max(maxY, yy);
+  }
+  if(cur.length) lines.push(cur);
+  if(!lines.length) return null;
+  const S = 3, cv = document.createElement("canvas"); cv.width = W * S; cv.height = H * S;
+  const ctx = cv.getContext("2d");
+  const bw = Math.max(10, maxX - minX), bh = Math.max(6, maxY - minY), pad = 4 * S;
+  const k = Math.min((cv.width - 2 * pad) / bw, (cv.height - 2 * pad) / bh);
+  const ox = (cv.width - bw * k) / 2 - minX * k, oy = (cv.height - bh * k) / 2 - minY * k;
+  ctx.strokeStyle = "#0b2a6b"; ctx.lineWidth = 2.2 * S; ctx.lineCap = ctx.lineJoin = "round";
+  for(const l of lines){ ctx.beginPath(); l.forEach(([x, y], j) => j ? ctx.lineTo(ox + x * k, oy + y * k) : ctx.moveTo(ox + x * k, oy + y * k)); if(l.length === 1) ctx.lineTo(ox + l[0][0] * k + 1, oy + l[0][1] * k + 1); ctx.stroke(); }
+  const url = cv.toDataURL("image/png"), bin = atob(url.slice(url.indexOf(",") + 1));
+  return Uint8Array.from(bin, c => c.charCodeAt(0));
+}
+async function buildLoanBookXlsx(rows, opt){
+  opt = opt || {};
+  const sg = opt.sigOf || ((r, f) => f === "m" ? (sigOfKey(r, "mqs") || sigOfKey(r, "mas")) : sigOfKey(r, f));
+  const fmtF = t => { const d = new Date(t); return pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + " " + pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) + "/" + d.getFullYear(); };
+  const xe = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
+  const col = i => String.fromCharCode(65 + i);
+  const widths = [5, 24, 16, 26, 11, 20, 20, 11, 20, 20];
+  const IMG_W = 128, IMG_H = 40, ROW_PT = 58;
+  const cell = (c, r, v, st) => `<c r="${col(c)}${r}" s="${st}"${v === "" || v == null ? "" : ` t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c`}${v === "" || v == null ? "/" : ""}>`;
+  let out = [], images = [];
+  out.push(`<row r="1" ht="24" customHeight="1">${cell(0, 1, opt.title || "SỔ GIAO NHẬN PHƯƠNG TIỆN, DỤNG CỤ AN TOÀN", 1)}</row>`);
+  out.push(`<row r="2" ht="18" customHeight="1">${cell(0, 2, opt.sub || "", 2)}</row>`);
+  const H1 = ["TT", "Tên phương tiện, dụng cụ", "Mã hiệu quản lý", "Sử dụng cho công việc\n(Ghi nội dung công việc; vị trí làm việc hoặc theo số PCT/LCT, ngày cấp (nếu có))", "Giao", "", "", "Trả", "", ""];
+  const H2 = ["", "", "", "", "Lúc\n(giờ, phút, ngày)", "Người quản lý dụng cụ\n(Ký, ghi rõ họ tên)", "Người sử dụng\n(Ký, ghi rõ họ tên)", "Lúc\n(giờ, phút, ngày)", "Người quản lý dụng cụ\n(Ký, ghi rõ họ tên)", "Người sử dụng\n(Ký, ghi rõ họ tên)"];
+  out.push(`<row r="3" ht="22" customHeight="1">${H1.map((v, i) => cell(i, 3, v, 3)).join("")}</row>`);
+  out.push(`<row r="4" ht="62" customHeight="1">${H2.map((v, i) => cell(i, 4, v, 3)).join("")}</row>`);
+  rows.forEach((r, k) => {
+    const R = k + 5;
+    const name = (r.y || "") + (r.nm ? " – " + r.nm : "") + (r.sl > 1 ? " × " + r.sl : "");
+    const denied = !!r.mx, apprWait = !r.r && !r.mx && r.a && !(r.ma || r.mq), wait = r.r && (r.p || r.w) && !(r.q || r.qt);
+    const sigs = [
+      [5, denied ? "Không được duyệt" : apprWait ? "Chờ duyệt" : (r.man || r.mqn || ""), denied || apprWait ? "" : sg(r, "m")],
+      [6, r.n || "", sg(r, "s")],
+      [8, r.r ? (wait ? "Chờ xác nhận" : r.qn || "") : "", r.r && !wait ? sg(r, "qs") : ""],
+      [9, r.r ? r.rn || "" : "", r.r ? sg(r, "rs") : ""]
+    ];
+    const v = [k + 1, name, r.c || "", r.g || "", fmtF(r.b), "", "", r.r ? fmtF(r.r) : "", "", ""];
+    for(const [c, nm] of sigs) v[c] = nm;
+    out.push(`<row r="${R}" ht="${ROW_PT}" customHeight="1">${v.map((x, i) => cell(i, R, x, i === 1 || i === 3 ? 5 : [5, 6, 8, 9].includes(i) ? 6 : 4)).join("")}</row>`);
+    for(const [c, , code] of sigs){ const b = code && sigPngBytes(code, IMG_W, IMG_H); if(b) images.push({col: c, row: R, bytes: b}); }
+  });
+  const last = rows.length + 4;
+  const merges = ["A1:J1", "A2:J2", "A3:A4", "B3:B4", "C3:C4", "D3:D4", "E3:G3", "H3:J3"];
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:J${last}"/>
+<sheetViews><sheetView workbookViewId="0" zoomScale="90"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="15"/>
+<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>
+<sheetData>${out.join("")}</sheetData>
+<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join("")}</mergeCells>
+<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/>
+<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>
+<headerFooter><oddFooter>&amp;CTrang &amp;P / &amp;N</oddFooter></headerFooter>
+${images.length ? `<drawing r:id="rId1"/>` : ""}
+</worksheet>`.replace("<sheetPr>", "<sheetPr>").replace("</worksheet>", "</worksheet>");
+  // Lặp lại 2 dòng tiêu đề bảng ở mỗi trang in
+  const F = (sz, b, it) => `<font>${b ? "<b/>" : ""}${it ? "<i/>" : ""}<sz val="${sz}"/><name val="Times New Roman"/><family val="1"/></font>`;
+  const fonts = [`<font><sz val="11"/><name val="Calibri"/><family val="2"/></font>`, F(15, 1), F(11, 0, 1), F(11, 1), F(11)];
+  const BT = `<border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border>`;
+  const X = (font, border, h, v, wrap) => `<xf numFmtId="0" fontId="${font}" fillId="0" borderId="${border}" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${h}" vertical="${v}"${wrap ? ` wrapText="1"` : ""}/></xf>`;
+  const xfs = [X(0, 0, "general", "bottom"), X(1, 0, "center", "center"), X(2, 0, "center", "center"), X(3, 1, "center", "center", 1), X(4, 1, "center", "center", 1), X(4, 1, "left", "center", 1), X(4, 1, "center", "bottom", 1)];
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="${fonts.length}">${fonts.join("")}</fonts>
+<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>${BT}</borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="${xfs.length}">${xfs.join("")}</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const EMU = 9525;
+  const drawing = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${images.map((im, k) => {
+    const colPx = Math.floor(widths[im.col] * 7 + 5);
+    return `<xdr:oneCellAnchor editAs="oneCell"><xdr:from><xdr:col>${im.col}</xdr:col><xdr:colOff>${Math.max(0, (colPx - IMG_W) >> 1) * EMU}</xdr:colOff><xdr:row>${im.row - 1}</xdr:row><xdr:rowOff>${3 * EMU}</xdr:rowOff></xdr:from><xdr:ext cx="${IMG_W * EMU}" cy="${IMG_H * EMU}"/>
+<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${k + 2}" name="Chu ky ${k + 1}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${k + 1}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${IMG_W * EMU}" cy="${IMG_H * EMU}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`; }).join("")}
+</xdr:wsDr>`;
+  const drawRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${images.map((im, k) => `<Relationship Id="rId${k + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/ky${k + 1}.png"/>`).join("")}</Relationships>`;
+  const sheetName = "So giao nhan";
+  const files = [
+    ["[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${images.length ? `<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>` : ""}</Types>`],
+    ["_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${sheetName}" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">'${sheetName}'!$3:$4</definedName></definedNames></workbook>`],
+    ["xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/styles.xml", styles],
+    ["xl/worksheets/sheet1.xml", sheet],
+  ];
+  if(images.length) files.push(
+    ["xl/worksheets/_rels/sheet1.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>`],
+    ["xl/drawings/drawing1.xml", drawing], ["xl/drawings/_rels/drawing1.xml.rels", drawRels],
+    ...images.map((im, k) => [`xl/media/ky${k + 1}.png`, im.bytes]));
+  return zipStore(files);
+}
+// Bảng Đã trả theo mẫu sổ giao nhận phương tiện, dụng cụ (TT, Tên, Mã hiệu, Công việc, Giao, Trả)
+function loanBookHtml(L){
+  const tm = t => t ? `${hhmm(t).slice(0, 5)}<br>${fmt(new Date(t))}` : "";
+  const who = (name, sig) => name || sig ? `${sigSvg(sig) || ""}<div class="bn">${esc(name || "")}</div>` : "";
+  return `<p style="margin:0 0 8px;display:flex;justify-content:flex-end"><button type="button" class="primary" data-bookxl="1">Xuất Excel (A4 ngang)</button></p><div style="overflow-x:auto"><table class="book"><thead>
+    <tr><th rowspan="2">TT</th><th rowspan="2">Tên phương tiện, dụng cụ</th><th rowspan="2">Mã hiệu quản lý</th><th rowspan="2">Sử dụng cho công việc<br><i>(Ghi nội dung công việc; vị trí làm việc hoặc theo số PCT/LCT, ngày cấp (nếu có))</i></th><th colspan="3">Giao</th><th colspan="3">Trả</th></tr>
+    <tr><th>Lúc <i>(Giờ… phút, ngày……)</i></th><th>Người quản lý dụng cụ <i>(Ký, ghi rõ họ tên)</i></th><th>Người sử dụng <i>(Ký, ghi rõ họ tên)</i></th><th>Lúc <i>(Giờ… phút, ngày……)</i></th><th>Người quản lý dụng cụ <i>(Ký, ghi rõ họ tên)</i></th><th>Người sử dụng <i>(Ký, ghi rõ họ tên)</i></th></tr>
+  </thead><tbody>${L.map((r, i) => {
+    const rej = loanRejected(r) && !r.r;
+    const note = rej ? `<br><span class="badge b-bad">Không được duyệt</span>` : r.rc ? `<br><span class="badge b-bad">${esc(r.rc)}</span>${r.rg ? `<br><small class="muted">${esc(r.rg)}</small>` : ""}` : "";
+    return `<tr><td class="c">${i + 1}</td><td>${esc(r.y || "")}${loanQty(r)}</td><td class="c">${esc(r.c || "")}</td><td>${esc(r.g || "")}</td>
+      <td class="c">${tm(r.b)}</td><td>${who(r.mqn || r.man, sigOfKey(r, "mqs") || sigOfKey(r, "mas"))}</td><td>${who(r.n, sigOfKey(r, "s"))}</td>
+      <td class="c">${tm(r.r)}${note}</td><td>${who(r.qn, sigOfKey(r, "qs"))}</td><td>${who(r.rn || (r.r ? r.n : ""), sigOfKey(r, "rs"))}</td></tr>`;
+  }).join("")}</tbody></table></div>`;
+}
 function quick(){
   if(!$("loanList")) return;
   const all = loanRecs(), appr = all.filter(loanPending), open = all.filter(r => !r.r && !loanPending(r) && !loanRejected(r)), wait = all.filter(loanWaiting), done = all.filter(r => (r.r && !loanWaiting(r)) || (!r.r && loanRejected(r)));
@@ -1211,6 +1338,7 @@ function quick(){
   let L = (loanView === "appr" ? appr.sort((a, b) => a.b - b.b) : loanView === "open" ? open.sort((a, b) => b.b - a.b) : loanView === "wait" ? wait.sort((a, b) => a.r - b.r) : done.sort((a, b) => (b.q || b.qt || b.r || b.mx) - (a.q || a.qt || a.r || a.mx)).slice(0, 200))
     .filter(r => !ws.length || matchAll([r.n, r.dv, r.c, r.y, r.nm, r.g, r.rn, r.rg, r.rc, r.mqn, r.man, r.qn].join(" "), ws));
   if(!L.length){ $("loanList").innerHTML = `<p class="muted">${all.length && ws.length ? "Không có lượt nào khớp." : loanView === "appr" ? "Không có lượt mượn nào chờ duyệt." : loanView === "open" ? "Hiện không có ai đang mượn dụng cụ." : loanView === "wait" ? "Không có dụng cụ nào chờ xác nhận." : "Chưa có lượt trả nào."}${syncCfg.url ? "" : " Máy này chưa kết nối đồng bộ nên chưa nhận được dữ liệu mượn trả."}</p>`; return; }
+  if(loanView === "done"){ $("loanList").innerHTML = loanBookHtml(L); return; }
   // Mỗi bước: họ tên, ngày giờ, chữ ký
   const step = (name, t, sig, extra) => name || t ? `<div class="stp"><b>${esc(name || "—")}</b>${extra ? `<small class="muted">${extra}</small>` : ""}<small class="muted">${tm(t)}</small>${sigSvg(sig) || `<small class="muted nosig">chưa có chữ ký</small>`}</div>` : `<small class="muted">—</small>`;
   const ap = loanView === "appr", noRet = ap || loanView === "open";
@@ -1267,6 +1395,17 @@ $("form").addEventListener("submit", e => {
 $("btnCancel").onclick = () => { const editing = !!$("fId").value; resetForm(); if(editing) setTab("list"); };
 $("fType").onchange = () => { $("fCycle").value = state.types[$("fType").value]; preview(); };
 $("fDate").oninput = preview; $("fCycle").oninput = preview;
+$("loanList").addEventListener("click", async e => {
+  if(!e.target.closest("button[data-bookxl]")) return;
+  const ws = words($("loanQ").value);
+  const rows = loanRecs().filter(r => (r.r && !loanWaiting(r)) || (!r.r && loanRejected(r)))
+    .filter(r => !ws.length || matchAll([r.n, r.dv, r.c, r.y, r.nm, r.g, r.rn, r.rg, r.rc, r.mqn, r.man, r.qn].join(" "), ws))
+    .sort((a, b) => a.b - b.b);
+  if(!rows.length){ alert("Chưa có lượt trả nào để xuất."); return; }
+  const d = new Date(), stamp = d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate());
+  const bytes = await buildLoanBookXlsx(rows, {sub: `Xuất ngày ${fmt(d)} · ${rows.length} lượt`});
+  download(`So-giao-nhan-dung-cu-${stamp}.xlsx`, bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+});
 $("loanSeg").onclick = e => { const b = e.target.closest("button[data-lv]"); if(!b) return; loanView = b.dataset.lv; quick(); };
 $("loanQ").oninput = () => quick();
 ["search","filterType","filterStatus"].forEach(id => $(id).addEventListener("input", () => { if(id==="filterStatus"){statFilter=$("filterStatus").value;} render(); }));
@@ -1445,7 +1584,11 @@ function appBase(){
   if(location.protocol === "https:" && !/^(localhost|127\.)/.test(location.hostname)) return location.origin + location.pathname.replace(/index\.html$/,"");
   return PUBLIC_BASE;
 }
+// Tem QR gọn: chỉ mã hiệu ~ ngày TN ~ chu kỳ (vd ?q=ST-2-LV-0014~20260119~12) để mã thưa, quét nhanh.
+// Máy có sổ sẽ lấy đủ tên, đơn vị theo mã hiệu. Tem cũ dạng ?qr=… vẫn đọc được.
 function qrText(it){
+  if(it.code && /^\d{4}-\d{2}-\d{2}$/.test(it.date || "") && !/[~\s]/.test(it.code))
+    return appBase() + "?q=" + encodeURIComponent(it.code) + "~" + it.date.replace(/-/g, "") + "~" + (Number(it.cycle) || 12);
   return appBase() + "?qr=" + qrPayload(it);
 }
 function qrSvg(text){
@@ -1462,6 +1605,13 @@ function parseScanned(text){
   if(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(text)) return {sync: {u: text, k: ""}};
   const m = text.match(/[#?&]qr=([A-Za-z0-9_-]+)/) || text.match(/^DCATD:([A-Za-z0-9_-]+)$/);
   if(m){ try { return {data: JSON.parse(b64urlDecode(m[1]))}; } catch(e){ return {error: true}; } }
+  const s = text.match(/[#?&]q=([^&#\s]+)/);
+  if(s){
+    const [c, d, k] = s[1].split("~");
+    let code = ""; try { code = decodeURIComponent(c || ""); } catch(e){ return {error: true}; }
+    if(!code || !/^\d{8}$/.test(d || "")) return {error: true};
+    return {data: {c: code, d: d.slice(0, 4) + "-" + d.slice(4, 6) + "-" + d.slice(6, 8), k: Number(k) || 12}};
+  }
   return {code: text};
 }
 function fromPayload(d){
@@ -1893,7 +2043,7 @@ function checkHash(){
     } else if(p.sync){ setTab("settings"); setTimeout(() => syncFromQr(p.sync), 300); }
     return;
   }
-  const src = location.hash.startsWith("#qr=") ? location.hash : /[?&]qr=/.test(location.search) ? location.search : "";
+  const src = /^#qr?=/.test(location.hash) ? location.hash : /[?&]qr?=/.test(location.search) ? location.search : "";
   if(src){
     if(document.body.classList.contains("gated")) document.body.classList.add("tagonly");
     setTab("scan");
@@ -1961,13 +2111,13 @@ function zipStore(files){
 const xesc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
 const colName = i => String.fromCharCode(65 + i);
 function qrGifBytes(text){
-  const q = qrcode(0, "M"); q.addData(text); q.make();
+  const q = qrcode(0, "L"); q.addData(text); q.make();
   const url = q.createDataURL(4, 8), bin = atob(url.slice(url.indexOf(",") + 1));
   return Uint8Array.from(bin, c => c.charCodeAt(0));
 }
 
 // Ảnh QR 140 px, dòng giữa cao hơn ảnh 6 px, cột L rộng 152 px: QR vuông, chiếm gần hết ô, lề đều.
-const QR_PX = 140, QR_ROW_PT = 109.5;
+const QR_PX = 96, QR_ROW_PT = 78;
 function buildReportXlsx(items){
   const t = today(), d2 = n => String(n).padStart(2, "0");
   const S = {plain:0, hdr:1, hdrB:2, title:3, txt:4, txtR:5, cell:6, cellWrapL:7, cellRot:8, qrTop:9, qrMid:10, qrBot:11, th:12};
@@ -2002,7 +2152,7 @@ function buildReportXlsx(items){
     const sty = [S.cell, S.cellWrap ?? S.cell, S.cell, S.cellRot, S.cellRot, S.cellRot, S.cellRot, S.cellRot, S.cellRot, S.cellRot, S.cellWrapL];
     vals.forEach((v, c) => { put(r, c, v, c === 1 || c === 2 ? 13 : sty[c]); for(const k of [1, 2]) put(r + k, c, "", c === 1 || c === 2 ? 13 : sty[c]); merges.push(`${colName(c)}${r}:${colName(c)}${r + 2}`); });
     put(r, 11, it.code || "", S.qrTop); put(r + 1, 11, "", S.qrMid); put(r + 2, 11, due, S.qrBot);
-    ht(r, 30); ht(r + 1, QR_ROW_PT); ht(r + 2, 30);
+    ht(r, 24); ht(r + 1, QR_ROW_PT); ht(r + 2, 24);
     images.push({row: r + 1, col: 11, bytes: qrGifBytes(qrText(it))});
     r += 3;
   });
@@ -2032,7 +2182,7 @@ function buildReportXlsx(items){
     }
   }
   const endRow = Math.max(lastRow, r - 1);
-  const widths = [8.7, 9.5, 23.3, 8.4, 8.7, 8.7, 11, 8.7, 10.3, 9.9, 36.9, 21];
+  const widths = [8.7, 9.5, 23.3, 8.4, 8.7, 8.7, 11, 8.7, 10.3, 9.9, 36.9, 15];
   const sheetRows = [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([n, {ht, cells}]) => `<row r="${n}"${ht ? ` ht="${ht}" customHeight="1"` : ""}>${cells.sort((a, b) => a[0] - b[0]).map(([c, v, st]) =>
     typeof v === "number" ? `<c r="${colName(c)}${n}" s="${st}"><v>${v}</v></c>`
     : v === "" ? `<c r="${colName(c)}${n}" s="${st}"/>`
@@ -2068,9 +2218,9 @@ function buildReportXlsx(items){
     X(1,1,"center","center",1),       // 6 cell
     X(1,1,"left","center",1),         // 7 cellWrapL
     X(1,1,"center","center",0,90),    // 8 cellRot
-    X(5,2,"center","center"),         // 9 qrTop (chữ 15 đậm)
-    X(5,3,"center","center"),         // 10 qrMid
-    X(5,4,"center","center"),         // 11 qrBot
+    X(4,2,"center","center"),         // 9 qrTop (chữ 12 đậm)
+    X(4,3,"center","center"),         // 10 qrMid
+    X(4,4,"center","center"),         // 11 qrBot
     X(4,1,"center","center",1),       // 12 th
     X(1,1,"center","center",1),       // 13 cell wrap center
     X(2,0,"left","center"),           // 14 tên người ký (đậm, trái)
