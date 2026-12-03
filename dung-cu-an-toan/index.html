@@ -700,16 +700,12 @@ body.labels #labelView{display:block}
             <label>Ở giữa: họ tên người ký<input id="rpSignB"></label>
           </div>
           <h3 style="margin:14px 0 6px">Mẫu riêng cho dây an toàn (đai lưng, dây quàng trụ)</h3>
-          <p class="sub">Dụng cụ thuộc các loại dây an toàn xuất theo mẫu "Bảng ghi kết quả kiểm tra, thử nghiệm định kỳ …", mỗi loại một trang tính. Địa điểm, thành viên và người ký lấy ở trên (thành viên thêm "| Bậc AT" nếu có, VD: Ông Nguyễn Văn Thà | ATVSV | 5/5). Trọng lượng / thời gian TN, hiện tượng quan sát lấy từ ghi chú của từng dây (VD: "Thử tải 225 kg / 5 phút; Còn nguyên vẹn"), không có thì dùng giá trị dưới đây.</p>
+          <p class="sub">Dụng cụ thuộc các loại dây an toàn (đai lưng, dây quàng trụ) vẫn xuất bảng như trên, nhưng phần đầu và phần cuối theo mẫu "Bảng ghi kết quả kiểm tra, thử nghiệm định kỳ …" (mỗi loại một file). Địa điểm, thành viên và người ký lấy ở trên (thành viên thêm "| Bậc AT" nếu có, VD: Ông Nguyễn Văn Thà | ATVSV | 5/5). Dây có ghi chú "không đạt", "hỏng"… được tính là không đạt.</p>
           <div class="grid">
             <label>Tên cơ quan (góc trái, mỗi dòng một dòng)<textarea id="rpDOrg" rows="3"></textarea></label>
             <label>Ở giữa: chức danh người ký (xuống dòng được)<textarea id="rpDSignBT" rows="3"></textarea></label>
             <label>Số văn bản<input id="rpDDocNo" placeholder="Số: 06/BG-ĐLLV"></label>
             <label>Nơi lập (trước ", ngày …")<input id="rpDCity" placeholder="Hòa Long"></label>
-            <label>Tải trọng thiết kế (kg)<input id="rpDLoad"></label>
-            <label>Trọng lượng thử nghiệm (kg)<input id="rpDWeight"></label>
-            <label>Thời gian thử nghiệm (phút)<input id="rpDTime"></label>
-            <label>Hiện tượng quan sát<input id="rpDObs"></label>
           </div>
         </section>
         <section class="card set edit-only">
@@ -2175,28 +2171,58 @@ function qrGifBytes(text){
 // Ảnh QR 140 px, dòng giữa cao hơn ảnh 6 px, cột L rộng 152 px: QR vuông, chiếm gần hết ô, lề đều.
 // Cột tem rộng 14 (~103 px): ảnh QR 101 px lấp gần đủ ô, dòng giữa cao vừa ảnh
 const QR_PX = 101, QR_ROW_PT = 77.25;
-function buildReportXlsx(items){
-  const t = today(), d2 = n => String(n).padStart(2, "0");
+// dayType: tên loại dây an toàn -> phần đầu và phần cuối theo mẫu "Bảng ghi … định kỳ …" (bảng giữa giữ nguyên)
+function buildReportXlsx(items, dayType){
+  let t = today(); const d2 = n => String(n).padStart(2, "0");
+  const noun = dayType ? dayNoun(dayType) : "";
+  if(dayType){ // ngày lập = ngày thử nghiệm của nhiều dụng cụ nhất
+    const cnt = {}; for(const it of items) if(it.date) cnt[it.date] = (cnt[it.date] || 0) + 1;
+    const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || b.localeCompare(a))[0];
+    if(top) t = parseDate(top);
+  }
   const S = {plain:0, hdr:1, hdrB:2, title:3, txt:4, txtR:5, cell:6, cellWrapL:7, cellRot:8, qrTop:9, qrMid:10, qrBot:11, th:12};
   const rows = new Map(), merges = [], images = [];
   const put = (r, c, v, st) => { if(!rows.has(r)) rows.set(r, {ht: 0, cells: []}); rows.get(r).cells.push([c, v, st]); };
   const ht = (r, h) => { if(!rows.has(r)) rows.set(r, {ht: 0, cells: []}); rows.get(r).ht = h; };
   // Bố cục như mẫu: bắt đầu bằng tiêu đề, rồi ngày, địa điểm, thành viên, dòng bộ lọc, các khối dụng cụ
   let r = 1;
+  if(dayType){
+    // Phần đầu như mẫu: cơ quan (trái), quốc hiệu (phải), số văn bản, nơi lập + ngày, tiêu đề theo loại dây
+    const org = String(rpCfg.dOrg || "").split(/\n/).map(x => x.trim()).filter(Boolean);
+    const nat = ["CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", "Độc lập - Tự do - Hạnh phúc"];
+    for(let k = 0; k < Math.max(org.length, 2); k++){
+      if(org[k]){ put(r, 0, org[k], k === org.length - 1 && org.length > 1 ? S.hdrB : S.hdr); merges.push(`A${r}:C${r}`); }
+      if(nat[k]){ put(r, 7, nat[k], S.hdrB); merges.push(`H${r}:L${r}`); }
+      ht(r, 17.25); r++;
+    }
+    put(r, 1, "", 16); put(r, 2, "", 16); merges.push(`B${r}:C${r}`); put(r, 9, "", 16); put(r, 10, "", 16); merges.push(`J${r}:K${r}`); ht(r, 6); r++;
+    ht(r, 8); r++;
+    if(rpCfg.dDocNo){ put(r, 0, rpCfg.dDocNo, S.hdr); merges.push(`A${r}:C${r}`); }
+    put(r, 7, `${rpCfg.dCity ? rpCfg.dCity + ", " : ""}ngày ${d2(t.getDate())} tháng ${d2(t.getMonth()+1)} năm ${t.getFullYear()}`, 15); merges.push(`H${r}:L${r}`); ht(r, 18); r++;
+    ht(r, 12); r++;
+    put(r, 0, "BẢNG GHI KẾT QUẢ KIỂM TRA, THỬ NGHIỆM", S.title); merges.push(`A${r}:L${r}`); ht(r, 18.75); r++;
+    put(r, 0, `ĐỊNH KỲ ${noun.toUpperCase()}`, S.title); merges.push(`A${r}:L${r}`); ht(r, 18.75); r++;
+    for(let c = 4; c <= 7; c++) put(r, c, "", 16); merges.push(`E${r}:H${r}`); ht(r, 6); r++;
+    ht(r, 10); r++;
+  } else {
   put(r, 0, "BẢN GHI KẾT QUẢ KIỂM TRA, THỬ NGHIỆM", S.title); merges.push(`A${r}:K${r}`); ht(r, 18.75); r++;
   if(rpCfg.title2){ put(r, 0, rpCfg.title2, S.title); merges.push(`A${r}:K${r}`); ht(r, 18.75); r++; }
   ht(r, 16.5); r++;
+  }
   put(r, 1, `Hôm nay, ngày ${d2(t.getDate())} tháng ${d2(t.getMonth()+1)} năm ${t.getFullYear()}.`, S.txt); ht(r, 16.5); r++;
   if(rpCfg.place){ put(r, 1, rpCfg.place, S.txt); ht(r, 16.5); r++; }
   put(r, 1, "Chúng tôi gồm:", S.txt); ht(r, 16.5); r++;
   const mem = String(rpCfg.members || "").split(/\n/).map(x => x.trim()).filter(Boolean);
   mem.forEach((m, i) => {
-    const [name, pos] = m.split("|").map(x => (x || "").trim());
+    const [name, pos, bac] = m.split("|").map(x => (x || "").trim());
     put(r, 1, `${i + 1}. ${name.replace(/^\d+\.\s*/, "")}`, S.txt);
     put(r, 3, "Chức vụ:", S.txtR);
-    put(r, 6, pos || "", S.txt); ht(r, 16.5); r++;
+    put(r, 6, pos || "", S.txt);
+    if(dayType && bac) put(r, 8, /^bậc/i.test(bac) ? bac : `Bậc AT: ${bac}`, S.txt);
+    ht(r, 16.5); r++;
   });
-  for(let k = 0; k < 3; k++){ ht(r, 16.5); r++; }
+  if(dayType){ ht(r, 8); r++; put(r, 1, `Cùng tiến hành kiểm tra, thử nghiệm định kỳ ${noun} với các thông số như sau:`, S.txt); ht(r, 16.5); r++; ht(r, 8); r++; }
+  else for(let k = 0; k < 3; k++){ ht(r, 16.5); r++; }
   // Dòng bộ lọc (trống như mẫu)
   for(let c = 0; c < 11; c++) put(r, c, "", S.plain);
   ht(r, 16.5);
@@ -2216,10 +2242,18 @@ function buildReportXlsx(items){
   const lastRow = r - 1;
   // Phần chữ ký ở cuối (như mẫu): câu xác nhận, 2 bên Phụ trách / Người kiểm tra, ở giữa KT. Đội trưởng
   const lines = v => String(v || "").split(/\n/).map(x => x.trim()).filter(Boolean);
-  const L = lines(rpCfg.signL), R = lines(rpCfg.signR), SBT = lines(rpCfg.signBT);
-  if(rpCfg.signNote || L.length || R.length || SBT.length || rpCfg.signB){
-    ht(r, 16.5); r++;
-    if(rpCfg.signNote){ put(r, 1, rpCfg.signNote, S.txt); ht(r, 18); r++; }
+  const L = lines(rpCfg.signL), R = lines(rpCfg.signR), SBT = lines(dayType ? rpCfg.dSignBT : rpCfg.signBT);
+  const signNote = dayType ? `Các thành phần tham gia kiểm tra và thử nghiệm định kỳ ${noun} cùng đồng ý ký tên./.` : rpCfg.signNote;
+  if(dayType){
+    // Phần cuối như mẫu: tổng số thử / đạt / không đạt, câu kết
+    const N = items.length, ok = items.filter(it => dayRow(it).kq === "Đạt").length;
+    ht(r, 10); r++;
+    for(const s of [`Tổng số ${noun} thử: ${d2(N)} sợi.`, `Tổng số ${noun} đạt: ${d2(ok)}/${d2(N)} sợi.`, `Tổng số ${noun} không đạt: ${d2(N - ok)}/${d2(N)} sợi.`,
+      "Bản ghi kết quả kiểm tra và thử nghiệm Dây an toàn trên đây là cơ sở cho phép người sử dụng tiếp tục sử dụng Dây an toàn trong khi làm việc trên cao theo đúng quy trình."]){ put(r, 1, s, S.txt); ht(r, 17.25); r++; }
+  }
+  if(signNote || L.length || R.length || SBT.length || rpCfg.signB){
+    ht(r, dayType ? 8 : 16.5); r++;
+    if(signNote){ put(r, 1, signNote, S.txt); ht(r, 18); r++; }
     if(rpCfg.signLT || rpCfg.signRT){
       if(rpCfg.signLT){ put(r, 1, rpCfg.signLT, S.hdrB); merges.push(`B${r}:D${r}`); }
       if(rpCfg.signRT){ put(r, 8, rpCfg.signRT, S.hdrB); merges.push(`I${r}:K${r}`); }
@@ -2259,11 +2293,12 @@ function buildReportXlsx(items){
 </worksheet>`;
   const F = (sz, b) => `<font>${b ? "<b/>" : ""}<sz val="${sz}"/><name val="Times New Roman"/><family val="1"/></font>`;
   // Phông 0 (kiểu Normal) là Calibri 11 để độ rộng cột tính ra điểm ảnh đúng chuẩn (7 px/ký tự), ảnh QR mới khớp ô.
-  const fonts = [`<font><sz val="11"/><name val="Calibri"/><family val="2"/></font>`, F(13), F(13, 1), F(14, 1), F(12, 1), F(15, 1)];
+  const fonts = [`<font><sz val="11"/><name val="Calibri"/><family val="2"/></font>`, F(13), F(13, 1), F(14, 1), F(12, 1), F(15, 1),
+    `<font><i/><sz val="13"/><name val="Times New Roman"/><family val="1"/></font>`];
   const BT = `<border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border>`;
   const side = (l, r, t, b) => `<border>${[["left",l],["right",r],["top",t],["bottom",b]].map(([k, v]) => v ? `<${k} style="${v}"><color auto="1"/></${k}>` : `<${k}/>`).join("")}<diagonal/></border>`;
   const borders = [`<border><left/><right/><top/><bottom/><diagonal/></border>`, BT,
-    side("double","double","double",""), side("double","double","",""), side("double","double","","double")];
+    side("double","double","double",""), side("double","double","",""), side("double","double","","double"), side("","","","thin")];
   const X = (font, border, h, v, wrap, rot) => `<xf numFmtId="0" fontId="${font}" fillId="0" borderId="${border}" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${h}" vertical="${v}"${wrap ? ` wrapText="1"` : ""}${rot ? ` textRotation="${rot}"` : ""}/></xf>`;
   const xfs = [
     X(1,0,"general","center"),        // 0 plain
@@ -2281,6 +2316,8 @@ function buildReportXlsx(items){
     X(4,1,"center","center",1),       // 12 th
     X(1,1,"center","center",1),       // 13 cell wrap center
     X(2,0,"left","center"),           // 14 tên người ký (đậm, trái)
+    X(6,0,"center","center"),         // 15 nghiêng giữa (nơi lập, ngày)
+    X(1,5,"center","center"),         // 16 gạch ngắn dưới tên đơn vị / quốc hiệu / tiêu đề
   ];
   const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
@@ -2321,7 +2358,7 @@ const DAY_DEFAULT = {dOrg: "CÔNG TY\nĐIỆN LỰC ĐỒNG THÁP\nĐIỆN LỰC
   dSignBT: "KT. TRƯỞNG ĐIỆN LỰC\nPHÓ TRƯỞNG ĐIỆN LỰC", dLoad: "300", dWeight: "225", dTime: "5", dObs: "Còn nguyên vẹn"};
 for(const [k, v] of Object.entries(DAY_DEFAULT)) if(rpCfg[k] === undefined) rpCfg[k] = v;
 (function initDayForm(){
-  for(const [id, k] of [["rpDOrg","dOrg"],["rpDDocNo","dDocNo"],["rpDCity","dCity"],["rpDSignBT","dSignBT"],["rpDLoad","dLoad"],["rpDWeight","dWeight"],["rpDTime","dTime"],["rpDObs","dObs"]]){
+  for(const [id, k] of [["rpDOrg","dOrg"],["rpDDocNo","dDocNo"],["rpDCity","dCity"],["rpDSignBT","dSignBT"]]){
     if(!$(id)) continue;
     $(id).value = rpCfg[k] || "";
     $(id).oninput = () => { rpCfg[k] = $(id).value; try { localStorage.setItem(RP_KEY, JSON.stringify(rpCfg)); } catch(e){} };
@@ -2352,171 +2389,6 @@ function dayRow(it){
     load: load ? load[1] : rpCfg.dLoad, weight: tt ? tt[1] : rpCfg.dWeight, time: tt && tt[2] ? tt[2] : rpCfg.dTime,
     obs: obs || rpCfg.dObs, kq: fail ? "Không đạt" : "Đạt"};
 }
-function buildDayXlsx(groups){
-  const d2 = n => String(n).padStart(2, "0");
-  const S = {plain:0, org:1, orgB:2, natB:3, ital:4, title:5, txt:6, th:7, cell:8, cellL:9, cellB:10, lineB:11, signT:12, signN:13, txtR:14};
-  const NC = 14, LAST = colName(NC - 1);
-  const sheets = groups.map(([type, items], gi) => {
-    const rows = new Map(), merges = [];
-    const put = (r, c, v, st) => { if(!rows.has(r)) rows.set(r, {ht: 0, cells: []}); rows.get(r).cells.push([c, v, st]); };
-    const ht = (r, h) => { if(!rows.has(r)) rows.set(r, {ht: 0, cells: []}); rows.get(r).ht = h; };
-    const noun = dayNoun(type);
-    // Ngày lập = ngày thử nghiệm có nhiều dụng cụ nhất (thường là cùng một đợt), không có thì hôm nay
-    const cnt = {}; for(const it of items) if(it.date) cnt[it.date] = (cnt[it.date] || 0) + 1;
-    const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || b.localeCompare(a))[0];
-    const dd = top ? parseDate(top) : today();
-    const dayTxt = `ngày ${d2(dd.getDate())} tháng ${d2(dd.getMonth() + 1)} năm ${dd.getFullYear()}`;
-    // --- Phần đầu: cơ quan / quốc hiệu ---
-    const org = String(rpCfg.dOrg || "").split(/\n/).map(x => x.trim()).filter(Boolean);
-    let r = 1;
-    const nat = ["CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", "Độc lập - Tự do - Hạnh phúc"];
-    const headN = Math.max(org.length, 2);
-    for(let k = 0; k < headN; k++){
-      if(org[k]){ put(r, 0, org[k], k === org.length - 1 && org.length > 1 ? S.orgB : S.org); merges.push(`A${r}:D${r}`); }
-      if(nat[k]){ put(r, 5, nat[k], S.natB); merges.push(`F${r}:${LAST}${r}`); }
-      ht(r, 17.25); r++;
-    }
-    // gạch ngắn dưới tên đơn vị và dưới quốc hiệu
-    put(r, 1, "", S.lineB); put(r, 2, "", S.lineB); merges.push(`B${r}:C${r}`);
-    for(let c = 7; c <= 11; c++) put(r, c, "", S.lineB); merges.push(`H${r}:L${r}`);
-    ht(r, 6); r++;
-    ht(r, 8); r++;
-    if(rpCfg.dDocNo){ put(r, 0, rpCfg.dDocNo, S.org); merges.push(`A${r}:D${r}`); }
-    put(r, 5, `${rpCfg.dCity ? rpCfg.dCity + ", " : ""}${dayTxt}`, S.ital); merges.push(`F${r}:${LAST}${r}`); ht(r, 18); r++;
-    ht(r, 12); r++;
-    put(r, 0, "BẢNG GHI KẾT QUẢ KIỂM TRA, THỬ NGHIỆM", S.title); merges.push(`A${r}:${LAST}${r}`); ht(r, 18.75); r++;
-    put(r, 0, `ĐỊNH KỲ ${String(noun).toUpperCase()}`, S.title); merges.push(`A${r}:${LAST}${r}`); ht(r, 18.75); r++;
-    for(let c = 4; c <= 8; c++) put(r, c, "", S.lineB); merges.push(`E${r}:I${r}`); ht(r, 6); r++;
-    ht(r, 10); r++;
-    put(r, 1, `Hôm nay, ${dayTxt}.`, S.txt); ht(r, 17.25); r++;
-    if(rpCfg.place){ put(r, 1, rpCfg.place, S.txt); ht(r, 17.25); r++; }
-    put(r, 1, "Chúng tôi gồm:", S.txt); ht(r, 17.25); r++;
-    String(rpCfg.members || "").split(/\n/).map(x => x.trim()).filter(Boolean).forEach((m, i) => {
-      const [name, pos, bac] = m.split("|").map(x => (x || "").trim());
-      put(r, 1, `${i + 1}. ${name.replace(/^\d+\.\s*/, "")}`, S.txt);
-      if(pos) put(r, 4, `Chức vụ: ${pos}`, S.txt);
-      if(bac) put(r, 8, /^bậc/i.test(bac) ? bac : `Bậc AT: ${bac}`, S.txt);
-      ht(r, 17.25); r++;
-    });
-    ht(r, 8); r++;
-    put(r, 1, `Cùng tiến hành kiểm tra, thử nghiệm định kỳ ${noun} với các thông số như sau:`, S.txt); ht(r, 17.25); r++;
-    // --- Bảng ---
-    const h1 = r, h2 = r + 1;
-    const heads = ["Số TT", "Loại dây AT", "Họ tên người sử dụng", "Nước sản xuất", "Mã hiệu", "Ngày đưa vào sử dụng", "Lần TN gần nhất", "Lần TN kế tiếp", "Tải trọng thiết kế (kg)"];
-    heads.forEach((h, c) => { put(h1, c, h, S.th); put(h2, c, "", S.th); merges.push(`${colName(c)}${h1}:${colName(c)}${h2}`); });
-    put(h1, 9, "Kết quả thử nghiệm", S.th); for(let c = 10; c <= 12; c++) put(h1, c, "", S.th); merges.push(`J${h1}:M${h1}`);
-    ["Trọng lượng TN (kg)", "Thời gian TN (phút)", "Các hiện tượng quan sát", "Kết quả nhận xét"].forEach((h, k) => put(h2, 9 + k, h, S.th));
-    put(h1, 13, "Chữ ký người sử dụng", S.th); put(h2, 13, "", S.th); merges.push(`N${h1}:N${h2}`);
-    ht(h1, 24); ht(h2, 48); r = h2 + 1;
-    const num = v => /^\d+(?:[.,]\d+)?$/.test(String(v).trim()) ? Number(String(v).replace(",", ".")) : v;
-    const first = r;
-    items.forEach((it, i) => {
-      const x = dayRow(it);
-      const vals = [i + 1, x.typ, x.owner, x.nuoc, x.code, x.used, x.last, x.next, num(x.load), num(x.weight), num(x.time), x.obs, x.kq, ""];
-      vals.forEach((v, c) => put(r, c, v, c === 2 ? S.cellL : c === 12 ? S.cellB : S.cell));
-      ht(r, 20.25); r++;
-    });
-    const last = r - 1, N = items.length, rng = `$M$${first}:$M$${Math.max(first, last)}`;
-    // --- Phần cuối ---
-    ht(r, 10); r++;
-    put(r, 1, `Tổng số ${noun} thử: ${d2(N)} sợi.`, S.txt); ht(r, 17.25); r++;
-    const okN = items.filter(it => dayRow(it).kq === "Đạt").length;
-    put(r, 1, {f: `"Tổng số ${noun} đạt: "&TEXT(COUNTIF(${rng},"Đạt"),"00")&"/${d2(N)} sợi."`, v: `Tổng số ${noun} đạt: ${d2(okN)}/${d2(N)} sợi.`}, S.txt); ht(r, 17.25); r++;
-    put(r, 1, {f: `"Tổng số ${noun} không đạt: "&TEXT(${N}-COUNTIF(${rng},"Đạt"),"00")&"/${d2(N)} sợi."`, v: `Tổng số ${noun} không đạt: ${d2(N - okN)}/${d2(N)} sợi.`}, S.txt); ht(r, 17.25); r++;
-    put(r, 1, "Bản ghi kết quả kiểm tra và thử nghiệm Dây an toàn trên đây là cơ sở cho phép người sử dụng tiếp tục sử dụng Dây an toàn trong khi làm việc trên cao theo đúng quy trình.", S.txt); ht(r, 17.25); r++;
-    ht(r, 8); r++;
-    put(r, 1, `Các thành phần tham gia kiểm tra và thử nghiệm định kỳ ${noun} cùng đồng ý ký tên./.`, S.txt); ht(r, 17.25); r++;
-    const lines = v => String(v || "").split(/\n/).map(x => x.trim()).filter(Boolean);
-    const L = lines(rpCfg.signL), R = lines(rpCfg.signR), SBT = lines(rpCfg.dSignBT);
-    if(rpCfg.signLT || rpCfg.signRT){
-      if(rpCfg.signLT){ put(r, 1, rpCfg.signLT, S.signT); merges.push(`B${r}:E${r}`); }
-      if(rpCfg.signRT){ put(r, 9, rpCfg.signRT, S.signT); merges.push(`J${r}:${LAST}${r}`); }
-      ht(r, 24); r++;
-    }
-    const dots = "……………";
-    for(let k = 0; k < Math.max(L.length, R.length); k++){
-      const clean = s => s.replace(/^\d+\s*[\/.)-]*\s*-?\s*/, "");
-      if(L[k]){ put(r, 2, `${k + 1}/- ${clean(L[k])}     ${dots}`, S.signN); merges.push(`C${r}:F${r}`); }
-      if(R[k]){ put(r, 10, `${k + 1}/- ${clean(R[k])}     ${dots}`, S.signN); merges.push(`K${r}:${LAST}${r}`); }
-      ht(r, 26); r++;
-    }
-    ht(r, 10); r++;
-    for(const t of SBT){ put(r, 5, t, S.orgB); merges.push(`F${r}:J${r}`); ht(r, 18.75); r++; }
-    if(SBT.length || rpCfg.signB){
-      for(let k = 0; k < 4; k++){ ht(r, 18.75); r++; }
-      if(rpCfg.signB){ put(r, 5, rpCfg.signB, S.orgB); merges.push(`F${r}:J${r}`); ht(r, 18.75); r++; }
-    }
-    const widths = [5.3, 6, 24, 9.5, 15.5, 10.5, 11, 11, 8.5, 9, 8.5, 16.5, 11.5, 11.5];
-    const cell = (c, n, v, st) => {
-      const ref = `${colName(c)}${n}`;
-      if(v && typeof v === "object") return `<c r="${ref}" s="${st}" t="str"><f>${xesc(v.f)}</f><v>${xesc(v.v)}</v></c>`;
-      if(typeof v === "number") return `<c r="${ref}" s="${st}"><v>${v}</v></c>`;
-      if(v === "" || v == null) return `<c r="${ref}" s="${st}"/>`;
-      return `<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`;
-    };
-    const sheetRows = [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([n, {ht, cells}]) => `<row r="${n}"${ht ? ` ht="${ht}" customHeight="1"` : ""}>${cells.sort((a, b) => a[0] - b[0]).map(([c, v, st]) => cell(c, n, v, st)).join("")}</row>`).join("");
-    const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${LAST}${r}"/>
-<sheetViews><sheetView workbookViewId="0"${gi === 0 ? ` tabSelected="1"` : ""} zoomScale="85"/></sheetViews>
-<sheetFormatPr defaultRowHeight="17.25"/>
-<cols>${widths.map((w, i) => `<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols>
-<sheetData>${sheetRows}</sheetData>
-<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join("")}</mergeCells>
-<printOptions horizontalCentered="1"/>
-<pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>
-<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>
-</worksheet>`;
-    // Tên trang tính: tối đa 31 ký tự, không có : \ / ? * [ ]
-    let nm = String(type || "Day an toan").replace(/[:\\\/?*\[\]]/g, " ").trim();
-    if(nm.length > 31) nm = nm.slice(0, 31).replace(/\s+\S*$/, "");
-    nm = nm || `Trang ${gi + 1}`;
-    return {nm, xml, titleRows: `'${nm.replace(/'/g, "''")}'!$${h1}:$${h2}`};
-  });
-  // trùng tên trang tính thì thêm số
-  const seen = {}; for(const s of sheets){ const k = s.nm.toLowerCase(); if(seen[k]){ s.nm = s.nm.slice(0, 28) + " " + (++seen[k]); } else seen[k] = 1; }
-  const F = (sz, b, i) => `<font>${b ? "<b/>" : ""}${i ? "<i/>" : ""}<sz val="${sz}"/><name val="Times New Roman"/><family val="1"/></font>`;
-  const fonts = [`<font><sz val="11"/><name val="Calibri"/><family val="2"/></font>`, F(13), F(13, 1), F(14, 1), F(13, 0, 1), F(12, 1), F(12)];
-  const BT = `<border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border>`;
-  const BB = `<border><left/><right/><top/><bottom style="thin"><color auto="1"/></bottom><diagonal/></border>`;
-  const borders = [`<border><left/><right/><top/><bottom/><diagonal/></border>`, BT, BB];
-  const X = (font, border, h, v, wrap) => `<xf numFmtId="0" fontId="${font}" fillId="0" borderId="${border}" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${h}" vertical="${v}"${wrap ? ` wrapText="1"` : ""}/></xf>`;
-  const xfs = [
-    X(1,0,"general","center"),   // 0 plain
-    X(1,0,"center","center"),    // 1 org
-    X(2,0,"center","center"),    // 2 orgB
-    X(2,0,"center","center"),    // 3 natB
-    X(4,0,"center","center"),    // 4 ital
-    X(3,0,"center","center"),    // 5 title
-    X(1,0,"left","center"),      // 6 txt
-    X(5,1,"center","center",1),  // 7 th
-    X(6,1,"center","center",1),  // 8 cell
-    X(6,1,"left","center",1),    // 9 cellL
-    X(5,1,"center","center",1),  // 10 cellB
-    X(1,2,"center","center"),    // 11 lineB
-    X(2,0,"left","center"),      // 12 signT
-    X(2,0,"left","center"),      // 13 signN
-    X(1,0,"right","center"),     // 14 txtR
-  ];
-  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<fonts count="${fonts.length}">${fonts.join("")}</fonts>
-<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>
-<borders count="${borders.length}">${borders.join("")}</borders>
-<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="${xfs.length}">${xfs.join("")}</cellXfs>
-<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
-</styleSheet>`;
-  const H = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>`;
-  return zipStore([
-    ["[Content_Types].xml", `${H}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((s, k) => `<Override PartName="/xl/worksheets/sheet${k + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
-    ["_rels/.rels", `${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
-    ["xl/workbook.xml", `${H}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s, k) => `<sheet name="${xesc(s.nm)}" sheetId="${k + 1}" r:id="rId${k + 1}"/>`).join("")}</sheets><definedNames>${sheets.map((s, k) => `<definedName name="_xlnm.Print_Titles" localSheetId="${k}">${xesc(`'${s.nm.replace(/'/g, "''")}'!${s.titleRows.split("!")[1]}`)}</definedName>`).join("")}</definedNames></workbook>`],
-    ["xl/_rels/workbook.xml.rels", `${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s, k) => `<Relationship Id="rId${k + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${k + 1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
-    ["xl/styles.xml", styles],
-    ...sheets.map((s, k) => [`xl/worksheets/sheet${k + 1}.xml`, s.xml]),
-  ]);
-}
 // Chỉ xuất các dụng cụ đã tích chọn trong danh sách
 function exportXlsxSelected(){
   const items = state.items.filter(x => picked.has(x.id)).sort((a, b) => a.type.localeCompare(b.type, "vi") || (a.code || "").localeCompare(b.code || "", "vi", {numeric: true}));
@@ -2529,11 +2401,14 @@ function exportXlsxSelected(){
   const XM = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   // Dây an toàn (đai lưng, dây quàng trụ…) theo mẫu "Bảng ghi … định kỳ", mỗi loại một trang tính; loại khác theo mẫu cũ
   const day = items.filter(isDayAT), other = items.filter(x => !isDayAT(x));
-  if(day.length){
-    const g = new Map(); for(const it of day){ if(!g.has(it.type)) g.set(it.type, []); g.get(it.type).push(it); }
-    download(`Bang-ghi-thu-nghiem-day-an-toan-${stamp}.xlsx`, buildDayXlsx([...g.entries()]), XM);
+  const jobs = [];
+  const g = new Map(); for(const it of day){ if(!g.has(it.type)) g.set(it.type, []); g.get(it.type).push(it); }
+  for(const [type, list] of g){
+    const slug = noAccent(type).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    jobs.push(() => download(`Bang-ghi-${slug}-${stamp}.xlsx`, buildReportXlsx(list, type), XM));
   }
-  if(other.length) setTimeout(() => download(`Ban-ghi-ket-qua-kiem-tra-${stamp}.xlsx`, buildReportXlsx(other), XM), day.length ? 600 : 0);
+  if(other.length) jobs.push(() => download(`Ban-ghi-ket-qua-kiem-tra-${stamp}.xlsx`, buildReportXlsx(other), XM));
+  jobs.forEach((f, k) => setTimeout(f, k * 700));
 }
 $("btnXlsx").onclick = exportXlsxSelected;
 $("btnXlsxSel").onclick = exportXlsxSelected;
