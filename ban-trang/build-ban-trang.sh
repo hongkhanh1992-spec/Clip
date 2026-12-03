@@ -57,6 +57,8 @@ h, n = re.subn(r"([\x22\x27\x60])dcat-([A-Za-z0-9_-]+)\1", r"\1dcatw-\2\1", h)
 if n < 5: sys.exit(f"Chỉ thấy {n} khoá lưu trữ dcat-")
 assert not re.search(r"[\x22\x27\x60]dcat-", h), "Còn khoá dcat- chưa đổi"
 sub("https://hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan/", url)
+# Bản trắng in tem bằng địa chỉ của chính nó, không dùng trang Laivung-D11 của bản chính.
+sub('const QR_BASE = "https://Laivung-D11.github.io/";', "const QR_BASE = PUBLIC_BASE;", 1)
 sub('const PRESET_SYNC_URL = "";', 'const PRESET_SYNC_URL = "";', 1)   # phải để trống
 sub('const PRESET_REPORT = null;', 'const PRESET_REPORT = null;', 1)  # phải để trống
 assert not re.search(r"macros/s/[A-Za-z0-9_-]{20,}", h), "Có địa chỉ đồng bộ trong mã!"
