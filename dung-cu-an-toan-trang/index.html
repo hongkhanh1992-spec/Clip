@@ -5,7 +5,7 @@
 <script>
 // Địa chỉ chính của app là https://Laivung-D11.github.io/ (thanh địa chỉ hiện Laivung-D11).
 // Mở địa chỉ cũ (hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan/) thì tự chuyển sang địa chỉ mới,
-// mang theo sổ, kết nối đồng bộ và đăng nhập của máy này (qua #move=…) để khỏi đăng nhập lại.
+// mang theo sổ và kết nối đồng bộ của máy này (qua #move=…); vẫn phải đăng nhập lại (tên điền sẵn).
 (function(){
   var MOVE_FROM = "https://hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan-trang/";
   var MOVE_TO = "";
@@ -33,10 +33,19 @@
       if(/^https:\/\/hongkhanh1992-spec\.github\.io\//i.test(document.referrer || "")){
         var p = JSON.parse(dec(location.hash.slice(6)));
         h0 = p.h || "";
+        // Đăng nhập không mang sang: địa chỉ mới vẫn hiện cửa sổ đăng nhập (tên đã điền sẵn, bấm "Đăng nhập lại", không cần quét mã).
+        var acc = null; try { acc = JSON.parse(p.l["dcatw-account"] || "null"); } catch(e){}
+        if(acc && typeof acc === "object"){ acc.ok = 0; acc.rem = true; p.l["dcatw-account"] = JSON.stringify(acc); }
         Object.keys(p.l || {}).forEach(function(k){ if(/^dcat-/.test(k) && localStorage.getItem(k) === null) localStorage.setItem(k, p.l[k]); });
-        try { if(p.s && !sessionStorage.getItem("dcatw-session")) sessionStorage.setItem("dcatw-session", p.s); } catch(e){}
       }
       history.replaceState(null, "", location.pathname + location.search + h0);
+    }
+    // Một lần: máy đã được mang đăng nhập sang (bản 03/12) thì đăng xuất để hiện lại cửa sổ đăng nhập.
+    if(MOVE_TO && location.hostname.toLowerCase() === "laivung-d11.github.io" && localStorage.getItem("dcatw-relogin1") === null){
+      localStorage.setItem("dcatw-relogin1", "1");
+      var a1 = null; try { a1 = JSON.parse(localStorage.getItem("dcatw-account") || "null"); } catch(e){}
+      if(a1 && a1.ok){ a1.ok = 0; a1.rem = true; localStorage.setItem("dcatw-account", JSON.stringify(a1)); }
+      try { sessionStorage.removeItem("dcatw-session"); } catch(e){}
     }
   } catch(e){}
 })();
