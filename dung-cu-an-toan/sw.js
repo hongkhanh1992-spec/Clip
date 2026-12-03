@@ -1,6 +1,6 @@
 // Lưu sẵn ứng dụng để chạy khi không có mạng. Đổi VERSION mỗi khi sửa file.
-const VERSION = "dcat-v58";
-const FILES = ["./", "./index.html", "./manifest.webmanifest", "./apple-touch-icon.png", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
+const VERSION = "dcat-v59";
+const FILES = ["./", "./index.html", "./config.js", "./manifest.webmanifest", "./apple-touch-icon.png", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
