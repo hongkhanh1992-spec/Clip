@@ -2661,7 +2661,7 @@ function syncUi(){
 // Địa chỉ đồng bộ dạng "fb2:<mã đơn vị>" (không còn khoá bí mật). Địa chỉ kiểu cũ "fb:<mã>.<khoá>" được hiểu là
 // cùng mã đơn vị trên máy chủ mới (để chuyển dữ liệu), khoá cũ không còn tác dụng.
 const FBS = (() => {
-  // Bản trắng dùng khoá lưu riêng (window.DCAT_PREFIX = "dcatw" đặt trước mô-đun) để không lẫn với bản Lai Vung cùng địa chỉ web.
+  // Bản trắng dùng khoá lưu riêng (window.DCAT_PREFIX = "dcatw" đặt trước mô-đun) để không lẫn với bản chính khi cùng địa chỉ web.
   const PFX = (typeof window !== "undefined" && window.DCAT_PREFIX) || "dcat";
   const AUTH_KEY = PFX + "-fbauth", CFG_KEY = PFX + "-fb";
   const CH = 250000;   // ký tự mỗi đoạn (≤ 750 KB UTF-8, dưới giới hạn 1 MiB của Firestore)
@@ -3036,7 +3036,7 @@ function fbOpenLogin(msg){
   $("fbPw").value = ""; $("fbInvite").value = "";
   if(fbMa()) $("fbMa").value = fbMa();
   $("fbMore").classList.add("hide");
-  $("fbMsg").textContent = FBS.cfg() ? (msg || "") : "Máy này chưa có cấu hình máy chủ Firebase (file config.js cạnh index.html). Liên hệ người cài đặt.";
+  $("fbMsg").textContent = FBS.cfg() ? (msg || "") : "Máy này chưa có cấu hình máy chủ Firebase (file config.js cạnh index.html, hoặc dán ở Cài đặt › Máy chủ Firebase của đơn vị).";
   $("fbDialog").hidden = false;
   setTimeout(() => { try { $(u && !u.anon ? "fbPw" : "fbEmail").focus(); } catch(e){} }, 50);
 }
@@ -3570,7 +3570,7 @@ async function fbAccLoad(force){
 function fbJoinLink(){
   const c = fbAcc.ma === fbMa() && fbAcc.codes; if(!c) return "";
   const p = {f: syncCfg.url, c: c.xem}, k = FBS.cfg();
-  if(!window.DCAT_FB && k) p.cfg = {projectId: k.projectId, apiKey: k.apiKey, authDomain: k.authDomain || "", appId: k.appId || ""};
+  if(!window.DCAT_FB && k) p.cfg = {projectId: k.projectId, apiKey: k.apiKey, authDomain: k.authDomain || "", appId: k.appId || "", ...(k.emuAuth ? {emuAuth: k.emuAuth, emuFs: k.emuFs} : {})};
   return appBase().replace(/[?#].*$/, "") + "#join=" + b64urlEncode(JSON.stringify(p));
 }
 async function fbShowQr(){
