@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tạo Sổ DCAT cho đơn vị</title>
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#eef1f5;--card:#fff;--text:#16202c;--muted:#5b6676;--line:#d9dfe7;--soft:#f5f7fa;
+  --accent:#1f5fbf;--accent-bg:#e6efff;--ok:#17793a;--ok-bg:#e2f5e8;--warn:#9a5400;--warn-bg:#fff0d2;--bad:#b3261e;--bad-bg:#fde3e0}
+@media (prefers-color-scheme: dark){:root{--bg:#0f141a;--card:#19202a;--text:#e8ecf1;--muted:#9ba7b6;--line:#2b3441;--soft:#141a22;
+  --accent:#76a8ff;--accent-bg:#1b2a44;--ok:#6fd394;--ok-bg:#15301f;--warn:#f2b660;--warn-bg:#3a2a10;--bad:#ff8a80;--bad-bg:#3d1714}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:#1f5fbf;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:19px}
+header p{margin:2px 0 0;opacity:.9;font-size:13px}
+main{max-width:680px;margin:0 auto;padding:14px 16px 40px}
+section.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+h2{margin:0 0 8px;font-size:17px}
+label{display:block;margin:12px 0 4px;font-weight:600}
+input{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--text)}
+input:focus{outline:2px solid var(--accent);outline-offset:0}
+button,.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--soft);color:var(--text);border-radius:8px;padding:9px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.main{background:#1f5fbf;border-color:#1f5fbf;color:#fff}
+button:disabled{opacity:.55;cursor:default}
+.big{font-size:17px;padding:12px 22px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.muted{color:var(--muted);font-size:13.5px}
+.msg{margin-top:10px;padding:9px 12px;border-radius:8px;font-size:14px;white-space:pre-line}
+.msg.ok{background:var(--ok-bg);color:var(--ok)}
+.msg.bad{background:var(--bad-bg);color:var(--bad)}
+.msg.warn{background:var(--warn-bg);color:var(--warn)}
+.msg:empty{display:none}
+ol.how{margin:8px 0 0;padding-left:22px}
+ol.how li{margin:4px 0}
+.addr{font-family:ui-monospace,Consolas,monospace;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 6px;word-break:break-all}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tạo Sổ dụng cụ an toàn điện cho đơn vị</h1>
+  <p>Chỉ cần tên đơn vị. Không cần tài khoản Google hay GitHub. Miễn phí.</p>
+</header>
+<main>
+
+<section class="card" id="sDone" hidden>
+  <h2>Sổ dụng cụ an toàn điện · <span id="dTen"></span></h2>
+  <p class="muted" id="dAuto">Đang mở sổ…</p>
+  <div class="row">
+    <button class="main big" id="dOpen">Mở sổ</button>
+    <button id="dMt">Mở Mượn trả DCAT</button>
+    <button id="dKey">Tải lại tệp khôi phục</button>
+    <button id="dNew">Tạo sổ cho đơn vị khác</button>
+  </div>
+</section>
+
+<section class="card" id="sNew" hidden>
+  <h2>Thông tin đơn vị</h2>
+  <label for="ten">Tên đơn vị (VD: Điện lực ABC – Đội QLĐ XYZ)</label>
+  <input id="ten" autocomplete="off" placeholder="Điện lực ABC">
+  <label for="ma">Mã đơn vị (chữ thường không dấu, số, dấu gạch ngang; VD: dienluc-abc)</label>
+  <input id="ma" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="dienluc-abc">
+  <p class="muted">Mã đơn vị in kèm trên tem QR để máy lạ quét tem vẫn xem được tên, BBTN, đơn vị. Mỗi mã chỉ một đơn vị dùng.</p>
+  <div class="msg" id="mNew"></div>
+  <div class="row"><button class="main big" id="go">Tạo sổ</button></div>
+  <details style="margin-top:14px"><summary>Đơn vị đã có sổ? Mở lại bằng tệp khôi phục</summary>
+    <p class="muted">Dán dòng "Mã kết nối" (bắt đầu bằng fb:) trong tệp khôi phục đã tải lúc tạo sổ.</p>
+    <input id="old" autocomplete="off" spellcheck="false" placeholder="fb:dienluc-abc.…">
+    <div class="row"><button id="goOld">Mở sổ</button></div>
+    <div class="msg" id="mOld"></div>
+  </details>
+</section>
+
+<section class="card" id="sOk" hidden>
+  <h2>Đã tạo sổ cho <span id="oTen"></span></h2>
+  <div class="msg warn">Tệp khôi phục <b id="oFile"></b> vừa được tải về (thư mục Tải xuống). Cất giữ cẩn thận, không đưa người ngoài: mất hết các máy thì dùng tệp này để mở lại sổ.</div>
+  <ol class="how">
+    <li>Bấm <b>Mở sổ trên máy này</b>: sổ tự kết nối máy chủ chung, vào được ngay với quyền người quản lý.</li>
+    <li>Vào <b>Cá nhân → Cài đặt</b>: đặt <b>Mật khẩu chỉnh sửa</b>, nhập dụng cụ (hoặc <b>Nhập Excel</b>), rồi bật <b>bắt buộc đăng ký</b> nếu muốn.</li>
+    <li>Máy khác, điện thoại: mở sổ, quét <b>mã QR kết nối</b> trong Cài đặt của máy này (hoặc mã QR cho phép xem). Sửa ở máy nào, máy khác thấy sau vài giây.</li>
+    <li>Mượn trả DCAT: <span class="addr" id="oMt"></span> (cùng máy đã mở sổ thì tự kết nối).</li>
+  </ol>
+  <div class="row"><button class="main big" id="oOpen">Mở sổ trên máy này</button><button id="oKey">Tải lại tệp khôi phục</button></div>
+</section>
+</main>
+<script>
+"use strict";
+const APP = "https://hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan-trang/";
+const MT = "https://hongkhanh1992-spec.github.io/Clip/muon-tra-dcat-trang/";
+/*FBS*/
+const KEY = "sodcat-donvi2";
+const $ = id => document.getElementById(id);
+let st = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ return {}; } })();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e){} };
+const msg = (id, t, cls) => { const e = $(id); e.textContent = t || ""; e.className = "msg" + (cls ? " " + cls : ""); };
+const b64url = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const noAcc = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
+const cleanMa = v => noAcc(v).trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+function show(id){ for(const s of ["sDone", "sNew", "sOk"]) $(s).hidden = s !== id; scrollTo(0, 0); }
+
+function keyFile(){
+  const fn = "Khoi-phuc-So-DCAT-" + FBS.parse(st.url).ma + ".txt";
+  const txt = "SỔ DỤNG CỤ AN TOÀN ĐIỆN – TỆP KHÔI PHỤC\r\n\r\nĐơn vị: " + st.ten + "\r\nTạo lúc: " + new Date(st.at || Date.now()).toLocaleString("vi-VN") +
+    "\r\n\r\nMã kết nối: " + st.url + "\r\n\r\nMở lại sổ trên máy mới: bấm vào link dưới (hoặc mở bộ cài, chọn \"Mở lại bằng tệp khôi phục\", dán Mã kết nối).\r\n" +
+    APP + "#sync=" + b64url(JSON.stringify({u: st.url, k: ""})) + "\r\n\r\nKHÔNG đưa tệp này cho người ngoài: ai có mã này đều sửa được sổ của đơn vị.\r\n";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["﻿" + txt], {type: "text/plain;charset=utf-8"}));
+  a.download = fn; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  return fn;
+}
+function openApp(){
+  const first = !st.opened;
+  st.opened = true; save();
+  location.href = APP + (first ? "#sync=" + b64url(JSON.stringify({u: st.url, k: ""})) : "");
+}
+
+$("ten").oninput = () => { if(!$("ma").dataset.touched) $("ma").value = cleanMa($("ten").value); };
+$("ma").oninput = () => { $("ma").dataset.touched = "1"; };
+$("ma").onchange = () => { $("ma").value = cleanMa($("ma").value); };
+$("go").onclick = async () => {
+  const ten = $("ten").value.trim().replace(/\s+/g, " "), ma = cleanMa($("ma").value);
+  $("ma").value = ma;
+  if(!ten) return msg("mNew", "Nhập tên đơn vị.", "bad");
+  if(!/^[a-z0-9][a-z0-9-]{1,39}$/.test(ma)) return msg("mNew", "Mã đơn vị cần 2–40 ký tự: chữ thường không dấu, số, dấu gạch ngang.", "bad");
+  const b = $("go"); b.disabled = true; msg("mNew", "Đang tạo sổ…");
+  try {
+    const url = await FBS.register(ma, ten);
+    st = {ten, url, at: Date.now(), opened: false}; save();
+    const fn = keyFile();
+    $("oTen").textContent = ten; $("oFile").textContent = fn; $("oMt").textContent = MT;
+    msg("mNew"); show("sOk");
+  } catch(e){ msg("mNew", e.message || String(e), "bad"); }
+  b.disabled = false;
+};
+$("goOld").onclick = async () => {
+  let v = $("old").value.trim();
+  const m = v.match(/fb:[a-z0-9-]+\.[A-Za-z0-9_-]+/); if(m) v = m[0];
+  if(!FBS.parse(v)) return msg("mOld", "Mã kết nối không đúng (dạng fb:ma-don-vi.xxxxxxxx…).", "bad");
+  msg("mOld", "Đang kiểm tra…");
+  try {
+    const j = await FBS.call(v, null, 0);
+    if(!j.rev) return msg("mOld", "Không tìm thấy sổ với mã này.", "bad");
+    st = {ten: j.ten || FBS.parse(v).ma, url: v, at: Date.now(), opened: false}; save(); openApp();
+  } catch(e){ msg("mOld", e.message, "bad"); }
+};
+$("oOpen").onclick = openApp;
+$("oKey").onclick = $("dKey").onclick = () => keyFile();
+$("dOpen").onclick = openApp;
+$("dMt").onclick = () => { location.href = MT; };
+let autoT = 0;
+$("dNew").onclick = () => { clearTimeout(autoT); $("dAuto").hidden = true; $("ten").value = ""; $("ma").value = ""; delete $("ma").dataset.touched; show("sNew"); };
+
+if(st.url && FBS.parse(st.url)){
+  $("dTen").textContent = st.ten || "";
+  show("sDone");
+  autoT = setTimeout(openApp, 1500);
+  ["dKey", "dMt", "dNew"].forEach(id => $(id).addEventListener("click", () => { clearTimeout(autoT); $("dAuto").hidden = true; }));
+} else { $("dAuto").hidden = true; show("sNew"); }
+</script>
+</body>
+</html>
