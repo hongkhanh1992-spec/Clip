@@ -13,14 +13,19 @@ cd "$(dirname "$0")"
 HERE=$(pwd)
 SRC=../dung-cu-an-toan
 WEB=../dung-cu-an-toan-trang
-URL="https://hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan-trang/"
+# Bản trắng chạy thẳng ở https://dcat-vn.github.io/so/ (tổ chức GitHub DCAT-VN, kho dcat-vn.github.io tự chép từ đây).
+# Địa chỉ cũ .../Clip/dung-cu-an-toan-trang/ (cùng file) tự chuyển sang, mang theo sổ của máy; tem cũ vẫn quét được.
+URL="https://dcat-vn.github.io/so/"
+OLD_URL="https://hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan-trang/"
+MT_URL="https://dcat-vn.github.io/muon-tra/"
+OLD_MT_URL="https://hongkhanh1992-spec.github.io/Clip/muon-tra-dcat-trang/"
 
 # ---------- 1. Bản web ----------
 rm -rf "$WEB"; mkdir -p "$WEB"
 cp "$SRC"/*.png "$SRC"/manifest.webmanifest "$SRC"/dong-bo-google-sheets.gs "$WEB"/
-python3 - "$SRC" "$WEB" "$URL" <<'PY'
+python3 - "$SRC" "$WEB" "$URL" "$OLD_URL" <<'PY'
 import sys, re
-src, web, url = sys.argv[1:]
+src, web, url, old_url = sys.argv[1:]
 UNIT_HTML = """<section class="card set edit-only" id="unitCard">
           <h2>Địa chỉ đơn vị trên tem QR</h2>
           <label>Tên địa chỉ của đơn vị (VD: laivung-D11)
@@ -123,11 +128,15 @@ h = h[:i] + setup_js + h[i:]
 h, n = re.subn(r"([\x22\x27\x60])dcat-([A-Za-z0-9_-]+)\1", r"\1dcatw-\2\1", h)
 if n < 5: sys.exit(f"Chỉ thấy {n} khoá lưu trữ dcat-")
 assert not re.search(r"[\x22\x27\x60]dcat-", h), "Còn khoá dcat- chưa đổi"
+sub('var MOVE_FROM = "https://hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan/";', 'var MOVE_FROM = "' + old_url + '";', 1)
 sub("https://hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan/", url)
 # Bản trắng in tem bằng địa chỉ của chính nó, không dùng trang Laivung-D11 của bản chính.
 sub('const QR_BASE = "https://Laivung-D11.github.io/";', "const QR_BASE = PUBLIC_BASE;", 1)
 # ...và không tự chuyển sang địa chỉ Laivung-D11.
-sub('var MOVE_TO = "https://Laivung-D11.github.io/";', 'var MOVE_TO = "";', 1)
+sub('var MOVE_TO = "https://Laivung-D11.github.io/";', 'var MOVE_TO = "' + url + '";', 1)
+# Mang sang địa chỉ mới các khoá của bản trắng (dcatw-…)
+h, n = re.subn(r"/\^dcat-/\.test\(k\)", "/^dcatw-/.test(k)", h)
+if n != 2: sys.exit(f"MOVE: thấy {n} chỗ /^dcat-/")
 sub('const PRESET_SYNC_URL = "";', 'const PRESET_SYNC_URL = "";', 1)   # phải để trống
 sub('const PRESET_REPORT = null;', 'const PRESET_REPORT = null;', 1)  # phải để trống
 # Tra cứu tem công khai trỏ vào dữ liệu của bản chính -> bản trắng tắt.
@@ -160,16 +169,19 @@ PY
 if [ -d ../muon-tra-dcat ]; then
   MT=../muon-tra-dcat-trang
   rm -rf "$MT"; mkdir -p "$MT"; cp ../muon-tra-dcat/* "$MT"/
-  python3 - "$MT" "$WEB" <<'PY2'
+  python3 - "$MT" "$WEB" "$MT_URL" "$OLD_MT_URL" "$URL" <<'PY2'
 import sys, re
-mt, web = sys.argv[1:]
+mt, web, mt_url, old_mt, app_url = sys.argv[1:]
 h = open(f"{mt}/index.html", encoding="utf-8").read()
 h, n = re.subn(r'(["\x27\x60])mtdc-', r'\1mtdcw-', h)
 assert n >= 4, n
 h = h.replace('["dcat", "dcatw"]', '["dcatw"]')
 assert '"dcat"' not in h
 assert not re.search(r"macros/s/[A-Za-z0-9_-]{20,}", h)
-h = h.replace("/Clip/dung-cu-an-toan/", "/Clip/dung-cu-an-toan-trang/")
+h = h.replace("https://hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan/", app_url)
+assert "hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan" not in h
+# Địa chỉ cũ của trang Mượn trả (bản trắng) tự chuyển sang địa chỉ mới
+h = h.replace("<head>", '<head>\n<script>if(location.href.toLowerCase().indexOf(' + repr(old_mt.lower()) + ') === 0) location.replace(' + repr(mt_url) + ' + location.search + location.hash);</script>', 1)
 h = h.replace(" Lai Vung", "")
 open(f"{mt}/index.html", "w", encoding="utf-8").write(h)
 s = open(f"{mt}/sw.js", encoding="utf-8").read()
@@ -178,7 +190,8 @@ s = s.replace("ks.filter(k => k !== VERSION)", 'ks.filter(k => k !== VERSION && 
 assert 'startsWith("mtdcw-")' in s
 open(f"{mt}/sw.js", "w", encoding="utf-8").write(s)
 w = open(f"{web}/index.html", encoding="utf-8").read()
-w = w.replace("/Clip/muon-tra-dcat/", "/Clip/muon-tra-dcat-trang/")
+w = w.replace("https://hongkhanh1992-spec.github.io/Clip/muon-tra-dcat/", mt_url)
+assert "Clip/muon-tra-dcat" not in w
 open(f"{web}/index.html", "w", encoding="utf-8").write(w)
 PY2
 fi

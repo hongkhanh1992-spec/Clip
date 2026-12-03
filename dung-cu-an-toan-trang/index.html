@@ -8,7 +8,7 @@
 // mang theo sổ và kết nối đồng bộ của máy này (qua #move=…); vẫn phải đăng nhập lại (tên điền sẵn).
 (function(){
   var MOVE_FROM = "https://hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan-trang/";
-  var MOVE_TO = "";
+  var MOVE_TO = "https://dcat-vn.github.io/so/";
   function enc(s){ return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
   function dec(s){ s = s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length % 4) s += "="; return decodeURIComponent(escape(atob(s))); }
   try {
@@ -16,7 +16,7 @@
     var here = (location.origin + location.pathname).toLowerCase();
     if(here.indexOf(MOVE_FROM.toLowerCase()) === 0){
       var l = {}, n = 0, k, i, sess = null;
-      for(i = 0; i < localStorage.length; i++){ k = localStorage.key(i); if(/^dcat-/.test(k)){ l[k] = localStorage.getItem(k); n++; } }
+      for(i = 0; i < localStorage.length; i++){ k = localStorage.key(i); if(/^dcatw-/.test(k)){ l[k] = localStorage.getItem(k); n++; } }
       try { sess = sessionStorage.getItem("dcatw-session"); } catch(e){}
       var tail = location.search + location.hash;
       if(n){
@@ -36,7 +36,7 @@
         // Đăng nhập không mang sang: địa chỉ mới vẫn hiện cửa sổ đăng nhập (tên đã điền sẵn, bấm "Đăng nhập lại", không cần quét mã).
         var acc = null; try { acc = JSON.parse(p.l["dcatw-account"] || "null"); } catch(e){}
         if(acc && typeof acc === "object"){ acc.ok = 0; acc.rem = true; p.l["dcatw-account"] = JSON.stringify(acc); }
-        Object.keys(p.l || {}).forEach(function(k){ if(/^dcat-/.test(k) && localStorage.getItem(k) === null) localStorage.setItem(k, p.l[k]); });
+        Object.keys(p.l || {}).forEach(function(k){ if(/^dcatw-/.test(k) && localStorage.getItem(k) === null) localStorage.setItem(k, p.l[k]); });
       }
       history.replaceState(null, "", location.pathname + location.search + h0);
     }
@@ -572,7 +572,7 @@ body.labels #labelView{display:block}
       </section>
       <section class="card" id="loansCard" style="grid-column:1/-1">
         <h2>Mượn trả dụng cụ an toàn</h2>
-        <p class="sub">Ai đang mượn dụng cụ nào và các lượt đã trả. Ghi mượn trả bằng trang <a href="https://hongkhanh1992-spec.github.io/Clip/muon-tra-dcat-trang/" target="_blank" rel="noopener">Mượn trả DCAT</a>; dữ liệu tự cập nhật theo đồng bộ.</p>
+        <p class="sub">Ai đang mượn dụng cụ nào và các lượt đã trả. Ghi mượn trả bằng trang <a href="https://dcat-vn.github.io/muon-tra/" target="_blank" rel="noopener">Mượn trả DCAT</a>; dữ liệu tự cập nhật theo đồng bộ.</p>
         <div class="seg" id="loanSeg"><button type="button" data-lv="open" class="on">Đang mượn</button><button type="button" data-lv="done">Đã trả</button></div>
         <input id="loanQ" type="text" placeholder="Tìm theo tên người, mã số, loại…" autocomplete="off" style="margin:8px 0">
         <div id="loanList"></div>
@@ -991,7 +991,7 @@ function load(){
   if(!s || !Array.isArray(s.items)) s = {items:[], types:null, warnDays:30};
   if(!s.types) s.types = Object.fromEntries(DEFAULT_TYPES);
   if(!s.warnDays) s.warnDays = 30;
-  if(s.qrBase === undefined) s.qrBase = "https://hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan-trang/";
+  if(s.qrBase === undefined) s.qrBase = "https://dcat-vn.github.io/so/";
   if(!s.deleted || typeof s.deleted !== "object") s.deleted = {};
   return s;
 }
@@ -1673,7 +1673,7 @@ function qrPayload(it){
   return b64urlEncode(JSON.stringify(o));
 }
 // Địa chỉ web công khai của app: tem QR luôn là đường link, nên quét bằng Zalo / camera thường cũng mở ra thông tin.
-const PUBLIC_BASE = "https://hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan-trang/";
+const PUBLIC_BASE = "https://dcat-vn.github.io/so/";
 // Địa chỉ in trên tem: app chạy thẳng ở Laivung-D11.github.io (repo Laivung-D11 tự lấy bản mới từ đây).
 // Tem cũ in địa chỉ PUBLIC_BASE vẫn quét được: địa chỉ cũ tự chuyển sang Laivung-D11 (xem đầu trang).
 const QR_BASE = PUBLIC_BASE;
