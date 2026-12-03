@@ -21,6 +21,73 @@ cp "$SRC"/*.png "$SRC"/manifest.webmanifest "$SRC"/dong-bo-google-sheets.gs "$WE
 python3 - "$SRC" "$WEB" "$URL" <<'PY'
 import sys, re
 src, web, url = sys.argv[1:]
+UNIT_HTML = """<section class="card set edit-only" id="unitCard">
+          <h2>Địa chỉ đơn vị trên tem QR</h2>
+          <label>Tên địa chỉ của đơn vị (VD: laivung-D11)
+            <input id="qrUnit" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="laivung-D11"></label>
+          <input id="qrBase" type="hidden">
+          <p class="muted" id="qrUnitShow" style="margin:6px 0 0;font-size:14px"></p>
+          <div class="row" style="margin-top:8px">
+            <button type="button" id="btnUnitPage">Tải trang chuyển tiếp (index.html)</button>
+            <button type="button" id="btnUnitTest">Thử mở địa chỉ</button>
+          </div>
+          <details style="margin-top:8px"><summary>Cách tạo địa chỉ riêng cho đơn vị (miễn phí, làm 1 lần)</summary>
+            <ol style="margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.5">
+              <li>Vào <b>github.com</b>, đăng nhập (chưa có thì bấm Sign up tạo tài khoản miễn phí).</li>
+              <li>Tạo tổ chức miễn phí: mở <b>github.com/account/organizations/new?plan=free</b>, ô Organization name gõ đúng tên ở trên (VD <b>laivung-D11</b>), bấm Next.</li>
+              <li>Trong tổ chức vừa tạo bấm <b>New repository</b>, tên kho gõ <b><span class="unitRepo">laivung-D11.github.io</span></b>, chọn <b>Public</b>, bấm Create repository.</li>
+              <li>Bấm nút <b>Tải trang chuyển tiếp</b> ở trên để lấy file index.html, rồi trong kho bấm <b>uploading an existing file</b> (hoặc Add file → Upload files), kéo file vào, bấm Commit changes.</li>
+              <li>Đợi 1–2 phút rồi bấm <b>Thử mở địa chỉ</b>: mở ra sổ này là xong, in tem mới sẽ mang địa chỉ của đơn vị.</li>
+            </ol>
+            <p class="muted" style="margin:6px 0 0;font-size:14px">Chưa làm các bước trên thì để trống ô này: tem in địa chỉ mặc định của bản trắng và vẫn quét được. Có thể gõ cả địa chỉ web đầy đủ (bắt đầu bằng https://) nếu đơn vị có trang riêng. Tem đã in vẫn đọc được trong ứng dụng dù đổi địa chỉ.</p>
+          </details>
+        </section>"""
+UNIT_JS = r"""
+// Bản trắng: ô "Địa chỉ đơn vị" -> state.qrBase = https://<tên>.github.io/ (đồng bộ sang máy khác như trước).
+(function(){
+  const box = $("qrUnit"), hid = $("qrBase"), show = $("qrUnitShow");
+  if(!box || !hid) return;
+  const toBase = v => {
+    v = String(v || "").trim().replace(/\s+/g, "");
+    if(!v) return "";
+    if(/^https?:\/\//i.test(v)) return v;
+    v = v.replace(/^\/+|\/+$/g, "").replace(/\.github\.io$/i, "");
+    return "https://" + v + ".github.io/";
+  };
+  const toName = b => { const m = /^https:\/\/([A-Za-z0-9-]+)\.github\.io\/?$/i.exec(String(b || "").trim()); return m ? m[1] : String(b || "").trim(); };
+  const okName = v => /^https?:\/\//i.test(v) || /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(v.replace(/\.github\.io$/i, ""));
+  function paint(){
+    const v = box.value.trim(), b = toBase(v);
+    const nm = /^https?:/i.test(v) ? "" : v.replace(/\.github\.io$/i, "");
+    document.querySelectorAll(".unitRepo").forEach(e => e.textContent = (nm || "laivung-D11") + ".github.io");
+    if(v && !okName(v)){ show.textContent = "Tên chỉ gồm chữ không dấu, số và dấu gạch ngang (-), VD: laivung-D11."; show.style.color = "var(--bad, #c00)"; return; }
+    show.style.color = "";
+    show.textContent = "Tem mới sẽ in: " + (b || PUBLIC_BASE) + "?q=…" + (b ? "" : "  (địa chỉ mặc định của bản trắng)");
+  }
+  // Ứng dụng gán $("qrBase").value khi mở / khi nhận dữ liệu đồng bộ -> hiện lại ở ô tên.
+  const d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+  Object.defineProperty(hid, "value", {configurable: true, get(){ return d.get.call(hid); },
+    set(x){ d.set.call(hid, x); if(document.activeElement !== box) box.value = toName(x); paint(); }});
+  box.value = toName(state.qrBase || ""); paint();
+  box.oninput = () => {
+    paint();
+    const v = box.value.trim(); if(v && !okName(v)) return;
+    state.qrBase = toBase(v); d.set.call(hid, state.qrBase); save();
+  };
+  box.onchange = () => { if(okName(box.value.trim())) box.value = toName(state.qrBase || ""); paint(); };
+  $("btnUnitPage").onclick = () => {
+    const nm = toName(state.qrBase || "");
+    const title = (nm && !/^https?:/i.test(nm) ? nm : "Đơn vị") + " · Sổ dụng cụ an toàn điện";
+    const page = '<!doctype html>\n<html lang="vi"><head><meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>' + title + '</title>\n<script>\n// Tem QR mở địa chỉ này, chuyển ngay về sổ, giữ nguyên ?q=… / #join=…\nlocation.replace("' + PUBLIC_BASE + '" + location.search + location.hash);\n</scr' + 'ipt>\n</head><body style="font-family:system-ui,sans-serif;text-align:center;padding:40px 16px">\n<p>Đang mở Sổ dụng cụ an toàn điện…</p>\n<p><a id="go" href="' + PUBLIC_BASE + '">Bấm vào đây nếu không tự mở</a></p>\n<script>document.getElementById("go").href += location.search + location.hash;</scr' + 'ipt>\n</body></html>\n';
+    download("index.html", page, "text/html");
+  };
+  $("btnUnitTest").onclick = () => {
+    const b = toBase(box.value) || PUBLIC_BASE;
+    if(window.Android){ alert("Mở trình duyệt (Chrome) trên điện thoại và gõ địa chỉ:\n" + b + "\nMở ra sổ này là được."); return; }
+    window.open(b, "_blank");
+  };
+})();
+"""
 h = open(f"{src}/index.html", encoding="utf-8").read()
 def sub(old, new, count=None):
     global h
@@ -43,7 +110,7 @@ setup_js = """
   if(row && !fresh()) row.hidden = true;
   if(b) b.onclick = () => {
     if(!fresh()){ row.hidden = true; return; }
-    if(!confirm("Thiết lập sổ mới cho đơn vị trên máy này?\\nSau khi vào: nhập dụng cụ, đặt Mật khẩu chỉnh sửa (người quản lý), bật đồng bộ Google Sheet và bật bắt buộc đăng ký trong Cài đặt.")) return;
+    if(!confirm("Thiết lập sổ mới cho đơn vị trên máy này?\\nSau khi vào: nhập dụng cụ, đặt Mật khẩu chỉnh sửa (người quản lý), Địa chỉ đơn vị trên tem QR, bật đồng bộ Google Sheet và bật bắt buộc đăng ký trong Cài đặt.")) return;
     try { localStorage.setItem("dcat-setup", "1"); } catch(e){}
     location.reload();
   };
@@ -66,6 +133,12 @@ sub('const PRESET_REPORT = null;', 'const PRESET_REPORT = null;', 1)  # phải �
 # Tra cứu tem công khai trỏ vào dữ liệu của bản chính -> bản trắng tắt.
 h, n = re.subn(r'const TAG_LOOKUP_URL = "[^"]*";', 'const TAG_LOOKUP_URL = "";', h)
 if n != 1: sys.exit("Không thấy TAG_LOOKUP_URL")
+# Ô "Địa chỉ đơn vị": mỗi đơn vị tự đặt tên (VD laivung-D11) -> tem in https://<tên>.github.io/?q=…
+# Trang <tên>.github.io do đơn vị tự tạo (tổ chức GitHub miễn phí), chỉ chuyển tiếp về bản trắng.
+h, n = re.subn(r'<section class="card set edit-only">\s*<h2>Địa chỉ trên tem QR</h2>.*?</section>', lambda m: UNIT_HTML, h, count=1, flags=re.S)
+if n != 1: sys.exit("Không thấy mục Địa chỉ trên tem QR")
+i = h.rindex("</script>")
+h = h[:i] + UNIT_JS + h[i:]
 # Mẫu dây an toàn: bỏ tên cơ quan / số văn bản / nơi lập của bản chính
 sub('dOrg: "CÔNG TY\\nĐIỆN LỰC ĐỒNG THÁP\\nĐIỆN LỰC LAI VUNG", dDocNo: "Số: 06/BG-ĐLLV", dCity: "Hòa Long",',
     'dOrg: "CÔNG TY\\n", dDocNo: "Số: …", dCity: "",', 1)

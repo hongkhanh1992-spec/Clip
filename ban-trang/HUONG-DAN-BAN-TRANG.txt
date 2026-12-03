@@ -22,7 +22,12 @@ BẮT ĐẦU DÙNG (người quản lý, làm trên máy đầu tiên của đơ
 4. Bật đồng bộ Google Sheet (xem mục dưới) để các máy khác dùng chung dữ liệu.
 5. Cài đặt -> "Thành viên đăng ký": bật bắt buộc đăng ký và đưa "Mã QR cho phép xem"
    cho thành viên. Thành viên mở app, nhập họ tên, quét mã đó là vào xem được.
-6. Xuất Excel "Bản ghi kết quả kiểm tra, thử nghiệm": tự điền tên đơn vị,
+6. Cài đặt -> "Địa chỉ đơn vị trên tem QR" (không bắt buộc): gõ tên địa chỉ của đơn vị,
+   VD laivung-D11 -> tem in https://laivung-D11.github.io/?q=... Trước đó phải tạo địa chỉ
+   này 1 lần (miễn phí): bấm "Cách tạo địa chỉ riêng cho đơn vị" ngay dưới ô để xem 5 bước
+   (tạo tổ chức GitHub đúng tên đó, tạo kho <tên>.github.io, tải lên file index.html lấy
+   bằng nút "Tải trang chuyển tiếp"). Để trống thì tem in địa chỉ mặc định của bản trắng.
+7. Xuất Excel "Bản ghi kết quả kiểm tra, thử nghiệm": tự điền tên đơn vị,
    địa điểm, thành viên... của đơn vị mình (app nhớ cho lần sau).
 
 ĐỒNG BỘ GIỮA CÁC MÁY (không bắt buộc)
