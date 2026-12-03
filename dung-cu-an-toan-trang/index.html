@@ -718,7 +718,7 @@ body.labels #labelView{display:block}
             <button type="button" id="btnAccNew">Đổi mã QR mới</button>
             <button type="button" class="danger" id="btnAccOff">Tắt bắt buộc đăng ký</button>
           </div>
-          <div id="accQrBox" class="hide" style="max-width:280px;margin-top:10px;text-align:center"></div>
+          <div id="accQrBox" class="hide" style="max-width:420px;margin-top:10px;text-align:center"></div>
           <h3 id="accListHead">Danh sách thành viên đã đăng ký</h3>
           <div style="overflow-x:auto"><table class="ulist"><thead><tr><th>#</th><th>Họ và tên</th><th>Đơn vị / tổ</th><th>Số điện thoại</th><th>Ngày đăng ký</th><th>Trạng thái</th><th></th></tr></thead><tbody id="accList"></tbody></table></div>
           <p class="muted hide" id="accEmpty" style="margin:8px 0 0">Chưa có ai đăng ký.</p>
@@ -1588,6 +1588,11 @@ function appBase(){
   if(!b || b.toLowerCase() === PUBLIC_BASE.toLowerCase()) return QR_BASE;
   return b;
 }
+// Máy còn lưu địa chỉ cũ (mặc định trước đây) thì đổi sang địa chỉ in tem mới, để Cài đặt hiện đúng và đồng bộ sang máy khác.
+function fixQrBase(){
+  if(QR_BASE === PUBLIC_BASE || (state.qrBase || "").trim().toLowerCase() !== PUBLIC_BASE.toLowerCase()) return false;
+  state.qrBase = QR_BASE; return true;
+}
 // Tem QR gọn: chỉ mã hiệu ~ ngày TN ~ chu kỳ (vd ?q=ST-2-LV-0014~20260119~12) để mã thưa, quét nhanh.
 // Máy có sổ sẽ lấy đủ tên, đơn vị theo mã hiệu. Tem cũ dạng ?qr=… vẫn đọc được.
 function qrText(it){
@@ -2023,6 +2028,7 @@ $("btnPrintOne").onclick = () => { $("qrDialog").hidden = true; openLabelTool([q
 $("btnPrintLabels").onclick = () => printList();
 $("btnBackLabels").onclick = () => { setTab("list"); render(); };
 
+if(fixQrBase()){ stamp(); store(); }   // chưa gọi save(): phần đồng bộ ở dưới chưa khởi tạo
 $("qrBase").value = state.qrBase || "";
 $("qrBase").oninput = () => { state.qrBase = $("qrBase").value.trim(); save(); };
 
@@ -2365,6 +2371,7 @@ function applyRemote(remote){
   state = {...merged, labelCfg: keepLabel};
   if(!state.types) state.types = Object.fromEntries(DEFAULT_TYPES);
   snap = snapOf(state); store();
+  if(fixQrBase()) save();
   if(canon(merged) !== canon(remote)) syncCfg.dirty = true;
   if(canon(merged) !== before){
     fillTypeSelects(); $("warnDays").value = state.warnDays; $("qrBase").value = state.qrBase || "";
@@ -2736,8 +2743,19 @@ function showAccQr(){
   const box = $("accQrBox"), link = joinLink();
   box.innerHTML = `<div class="qr" style="background:#fff;padding:8px;border-radius:8px">${qrSvg(link)}</div>
     <p class="muted" style="margin:6px 0 8px;font-size:14px">Người mới mở app (hoặc quét mã này bằng camera / Zalo), nhập họ tên rồi quét mã này. Mã này cũng kết nối máy họ với dữ liệu chung, không đưa cho người ngoài.</p>
-    <button type="button" id="btnAccPng">Lưu ảnh mã QR</button>`;
+    <button type="button" id="btnAccPng">Lưu ảnh mã QR</button>
+    <p style="margin:12px 0 4px;font-weight:600;text-align:left">Đường dẫn đăng ký (gửi qua Zalo / tin nhắn)</p>
+    <input id="accLink" type="text" readonly value="${esc(link)}" style="width:100%;font-size:13px" onclick="this.select()">
+    <div class="row" style="justify-content:center;margin-top:6px"><button type="button" class="primary" id="btnAccCopy">Sao chép đường dẫn</button>${navigator.share ? '<button type="button" id="btnAccShare">Chia sẻ…</button>' : ""}</div>
+    <p class="muted" id="accCopyMsg" style="margin:4px 0 0;font-size:14px"></p>`;
   box.classList.remove("hide");
+  $("btnAccCopy").onclick = async () => {
+    let ok = false;
+    try { await navigator.clipboard.writeText(link); ok = true; } catch(e){}
+    if(!ok){ const i = $("accLink"); i.focus(); i.select(); try { ok = document.execCommand("copy"); } catch(e){} }
+    $("accCopyMsg").textContent = ok ? "Đã sao chép. Dán vào Zalo / tin nhắn để gửi cho thành viên." : "Chưa sao chép được: bấm vào ô trên, chọn hết rồi sao chép.";
+  };
+  if($("btnAccShare")) $("btnAccShare").onclick = () => navigator.share({title: "Đăng ký xem sổ dụng cụ an toàn", text: "Bấm vào đường dẫn, nhập họ tên để đăng ký xem sổ dụng cụ an toàn:", url: link}).catch(() => {});
   $("btnAccPng").onclick = () => {
     const q = qrcode(0, "M"); q.addData(link); q.make();
     const n = q.getModuleCount(), cell = 10, W = (n + 8) * cell, c = document.createElement("canvas");
