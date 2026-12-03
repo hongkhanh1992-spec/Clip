@@ -37,6 +37,7 @@ function xuLy_(p, guiLen) {
         kho.rev += 1; kho.data = gop;
         ghiKho_(kho);
         try { ghiTrangXem_(gop); } catch (err) { /* trang xem lỗi không ảnh hưởng đồng bộ */ }
+        try { ghiTrangTem_(gop); } catch (err) { /* trang tra cứu tem lỗi không ảnh hưởng đồng bộ */ }
       }
     } else if (p.rev && Number(p.rev) === kho.rev) {
       return ra_({ ok: true, rev: kho.rev, same: true });
@@ -146,3 +147,19 @@ function ghiTrangXem_(data) {
   }
   sh.autoResizeColumns(1, head.length);
 }
+
+// ---- Trang "Tra cứu tem" (công bố lên web dạng CSV): chỉ các trường hiện khi quét tem ----
+// Máy chưa đăng nhập quét tem gọn sẽ đọc trang này để hiện tên, BBTN, đơn vị. Không có ghi chú, thành viên, mã kết nối.
+const TRANG_TEM = "Tra cứu tem";
+function ghiTrangTem_(data) {
+  const sh = trang_(TRANG_TEM, false);
+  const head = ["Mã số", "Loại", "Tên", "Cấp điện áp", "Đơn vị", "BBTN", "Ngày TN", "Chu kỳ"];
+  const bb = function (note) { let r = ""; String(note || "").split(/;\s*/).forEach(function (p) { const m = p.match(/^\s*(Số BBTN|Số biên bản)\s*:\s*(.*)$/i); if (m) r = m[2].trim(); }); return r; };
+  const rows = (data.items || []).filter(function (x) { return x && x.code; }).map(function (x) {
+    return [x.code, x.type || "", x.name || "", x.volt || "", x.owner || "", bb(x.note), x.date || "", String(Number(x.cycle) || 12)].map(String);
+  });
+  sh.clear();
+  const all = [head].concat(rows);
+  sh.getRange(1, 1, all.length, head.length).setNumberFormat("@").setValues(all);
+}
+function capNhatTrangTem() { ghiTrangTem_(docKho_().data); }
