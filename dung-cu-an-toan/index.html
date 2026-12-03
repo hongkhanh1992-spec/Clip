@@ -669,7 +669,7 @@ body.labels #labelView{display:block}
       <div>
         <section class="card set edit-only" id="typesCard">
           <h2>Loại dụng cụ và chu kỳ thí nghiệm</h2>
-          <p class="sub">Giá trị tham khảo, hãy sửa theo quy định của đơn vị. Thay đổi chu kỳ chỉ áp dụng cho dụng cụ thêm mới. Bấm <b>Đổi tên</b> để sửa tên loại, mọi dụng cụ thuộc loại đó đổi theo.</p>
+          <p class="sub">Giá trị tham khảo, hãy sửa theo quy định của đơn vị. Sửa chu kỳ xong, app hỏi có áp dụng cho các dụng cụ đã có của loại đó không; nút <b>Áp dụng (N)</b> hiện khi loại đó còn N dụng cụ có chu kỳ khác, bấm để đổi cho đồng bộ. Bấm <b>Đổi tên</b> để sửa tên loại, mọi dụng cụ thuộc loại đó đổi theo.</p>
           <label style="max-width:280px">Cảnh báo "sắp hết hạn" trước (ngày)<input type="number" id="warnDays" min="1" max="365"></label>
           <table style="margin-top:10px"><thead><tr><th>Loại dụng cụ</th><th>Chu kỳ (tháng)</th><th></th></tr></thead><tbody id="cycleTable"></tbody></table>
           <div class="row" style="margin-top:10px">
@@ -983,8 +983,11 @@ function fillTypeSelects(){
   const lv = $("ltType").value;
   $("ltType").innerHTML = `<option value="">Mọi loại</option>` + opts;
   $("ltType").value = lv;
-  $("cycleTable").innerHTML = names.map(n => `<tr><td>${esc(n)} <small class="muted">(${state.items.filter(x => x.type === n).length})</small></td><td><input type="number" min="1" max="120" value="${state.types[n]}" data-type="${esc(n)}" style="width:90px"></td><td style="text-align:right"><button type="button" data-tren="${esc(n)}" title="Đổi tên loại này cho mọi dụng cụ">Đổi tên</button></td></tr>`).join("");
+  $("cycleTable").innerHTML = names.map(n => `<tr><td>${esc(n)} <small class="muted">(${state.items.filter(x => x.type === n).length})</small></td><td><input type="number" min="1" max="120" value="${state.types[n]}" data-type="${esc(n)}" style="width:90px"><button type="button" data-apdung="${esc(n)}" style="display:block;margin-top:4px;white-space:nowrap" title="Đặt chu kỳ này cho mọi dụng cụ thuộc loại, tính lại hạn thí nghiệm"${lechCount(n) ? "" : " hidden"}>${apLabel(n)}</button></td><td style="text-align:right;white-space:nowrap"><button type="button" data-tren="${esc(n)}" title="Đổi tên loại này cho mọi dụng cụ">Đổi tên</button></td></tr>`).join("");
 }
+// Số dụng cụ của loại t đang có chu kỳ khác chu kỳ của loại.
+function lechCount(t){ const c = Number(state.types[t]); return state.items.filter(x => x.type === t && Number(x.cycle) !== c).length; }
+function apLabel(t){ const n = lechCount(t); return n ? `Áp dụng (${n})` : "Áp dụng"; }
 
 let statFilter = "", lastRows = [];
 const picked = new Set();
@@ -1476,12 +1479,33 @@ $("list").onclick = e => {
 
 $("cycleTable").oninput = e => {
   const t = e.target.dataset.type, v = Number(e.target.value);
-  if(t && v > 0){ state.types[t] = v; save(); quick(); }
+  if(t && v > 0){
+    state.types[t] = v; save(); quick();
+    const b = [...$("cycleTable").querySelectorAll("button[data-apdung]")].find(x => x.dataset.apdung === t);
+    if(b){ b.textContent = apLabel(t); b.hidden = !lechCount(t); }
+  }
+};
+// Áp dụng chu kỳ của loại cho mọi dụng cụ thuộc loại đó (tính lại hạn TN, đồng bộ sang các máy khác).
+function applyTypeCycle(t){
+  const c = Number(state.types[t]); if(!(c > 0)) return;
+  const all = state.items.filter(x => x.type === t), lech = all.filter(x => Number(x.cycle) !== c);
+  if(!lech.length){ alert(all.length ? `Cả ${all.length} dụng cụ "${t}" đều đã có chu kỳ ${c} tháng.` : `Chưa có dụng cụ nào thuộc loại "${t}".`); return; }
+  if(!guardEdit()) return;
+  const cu = [...new Set(lech.map(x => Number(x.cycle) || 12))].sort((a, b) => a - b).join(", ");
+  if(!confirm(`Đổi chu kỳ thành ${c} tháng cho ${lech.length}/${all.length} dụng cụ "${t}" (đang là ${cu} tháng)?\n\nHạn thí nghiệm lại sẽ được tính lại theo ngày TN của từng dụng cụ. Tem QR đã in của các dụng cụ này ghi chu kỳ cũ, nên in lại tem.`)) return;
+  for(const it of lech) it.cycle = c;
+  save(); fillTypeSelects(); render(); quick();
+  alert(`Đã đổi chu kỳ ${c} tháng cho ${lech.length} dụng cụ "${t}".`);
+}
+$("cycleTable").onchange = e => {
+  const t = e.target.dataset.type;
+  if(t && Number(e.target.value) > 0 && lechCount(t)) applyTypeCycle(t);
 };
 $("warnDays").value = state.warnDays;
 $("warnDays").oninput = () => { const v = Number($("warnDays").value); if(v > 0){ state.warnDays = v; save(); render(); quick(); preview(); } };
 // Đổi tên loại dụng cụ: đổi luôn cho mọi dụng cụ thuộc loại đó (đồng bộ sang các máy khác).
 $("cycleTable").onclick = e => {
+  const ap = e.target.closest("button[data-apdung]"); if(ap){ applyTypeCycle(ap.dataset.apdung); return; }
   const b = e.target.closest("button[data-tren]"); if(!b || !guardEdit()) return;
   const old = b.dataset.tren, nn = (prompt(`Tên mới cho loại "${old}":`, old) || "").trim();
   if(!nn || nn === old) return;
