@@ -1,0 +1,51 @@
+# Tự đưa Sổ dụng cụ an toàn điện lên web của đơn vị (https://<địa chỉ>.github.io/)
+# và mỗi giờ tự lấy bản mới nhất từ kho hongkhanh1992-spec/Clip (bản trắng, không có dữ liệu).
+# Thông tin đơn vị nằm trong don-vi.json. Do bộ cài "Tạo hệ thống Sổ DCAT cho đơn vị" tạo ra.
+name: Cap nhat app
+on:
+  push:
+    paths: ["don-vi.json", ".github/workflows/**"]
+  workflow_dispatch:
+  schedule:
+    - cron: "23 * * * *"
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  cap-nhat:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lay ban moi nhat tu Clip
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse --branch claude/adoring-babbage-jyjgnb https://github.com/hongkhanh1992-spec/Clip.git clip
+          git -C clip sparse-checkout set dung-cu-an-toan-trang muon-tra-dcat-trang don-vi-web
+          python3 clip/don-vi-web/tao-trang.py clip don-vi.json _site
+      - name: Kiem tra co gi moi
+        id: chk
+        run: |
+          new=$(cat _site/phien-ban.txt); old=$(cat phien-ban.txt 2>/dev/null || true)
+          age=$(( $(date +%s) - $(git log -1 --format=%ct) ))
+          if [ "$new" != "$old" ] || [ "${{ github.event_name }}" != "schedule" ]; then echo "deploy=1" >> $GITHUB_OUTPUT; fi
+          # Ghi lại phiên bản (và cứ ~45 ngày ghi một lần) để GitHub không tự tắt lịch chạy của kho.
+          if [ "$new" != "$old" ] || [ $age -gt 3888000 ]; then
+            cp _site/phien-ban.txt phien-ban.txt; date -u +%FT%TZ > lan-cap-nhat.txt
+            git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add phien-ban.txt lan-cap-nhat.txt && git commit -q -m "Cap nhat app $new" && git push -q || true
+          fi
+      - if: steps.chk.outputs.deploy == '1'
+        uses: actions/configure-pages@v5
+      - if: steps.chk.outputs.deploy == '1'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - if: steps.chk.outputs.deploy == '1'
+        id: deploy
+        uses: actions/deploy-pages@v4

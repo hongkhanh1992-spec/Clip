@@ -1,0 +1,23 @@
+BỘ CÀI "TẠO HỆ THỐNG SỔ DỤNG CỤ AN TOÀN ĐIỆN CHO ĐƠN VỊ"  (SoDCAT-DonVi.exe)
+=============================================================================
+Gửi file SoDCAT-DonVi.exe cho đơn vị muốn dùng. Đơn vị mở file (Windows 10/11, có Edge hoặc Chrome),
+làm theo 5 bước trên màn hình, khoảng 15 phút. Miễn phí, không có dữ liệu của đơn vị khác.
+(Không cài được .exe thì mở bản web: https://hongkhanh1992-spec.github.io/Clip/don-vi-web/bo-cai/)
+
+Đơn vị cần: 1 email, tài khoản GitHub (tạo miễn phí ở github.com/signup) và tài khoản Google.
+
+1. Đơn vị: nhập tên đơn vị (VD Điện lực ABC) và tên địa chỉ web (VD dienluc-abc).
+2. GitHub: bấm "Mở trang tạo mã truy cập" -> Generate token -> chép mã ghp_... dán vào.
+   Nếu tên địa chỉ khác tên tài khoản GitHub: bấm "Mở trang tạo tổ chức", gõ đúng tên địa chỉ, gói Free.
+3. Tạo web: bấm "Tạo web ngay", máy tự làm (1-3 phút):
+   tạo kho <tên>.github.io, chép app Sổ + Mượn trả, bật web, cài tự cập nhật mỗi giờ.
+4. Google Sheet: bấm "Tạo bản sao Sheet mẫu" -> Tạo bản sao -> Tiện ích mở rộng -> Apps Script ->
+   Triển khai -> Tùy chọn triển khai mới -> Ứng dụng web, "Bất kỳ ai" -> Triển khai -> Cho phép
+   (Nâng cao -> Đi tới ... nếu Google cảnh báo) -> chép URL /exec dán vào.
+5. Xong: bấm "Mở sổ trên máy này" -> sổ tự kết nối. Biểu tượng "Sổ dụng cụ an toàn điện" có trên màn hình.
+
+Kết quả cho đơn vị:
+  Sổ dụng cụ:     https://<tên>.github.io/            (tem QR in https://<tên>.github.io/?q=...)
+  Mượn trả DCAT:  https://<tên>.github.io/muon-tra/
+  Dữ liệu:        Google Sheet của chính đơn vị.
+Web của đơn vị tự lấy bản mới theo bản trắng của Sổ mỗi giờ.
