@@ -505,6 +505,8 @@ async function call(post){
   try { r = await fetch(url, {...opt, redirect: "follow", cache: "no-store"}); }
   catch(e){ throw new Error(navigator.onLine === false ? "máy đang không có mạng" : "không kết nối được tới Google"); }
   let j; try { j = JSON.parse(await r.text()); } catch(e){ throw new Error("địa chỉ dữ liệu chung không đúng"); }
+  // Dữ liệu chung đã chuyển sang máy chủ Firebase: tự đổi địa chỉ rồi gửi lại.
+  if(j.moved && FBS.parse(j.moved)){ sync.url = j.moved; sync.key = ""; sync.frev = 0; ls.set(K.sync, sync); return call(post); }
   if(!j.ok) throw new Error(j.error || "máy chủ báo lỗi");
   return j;
 }

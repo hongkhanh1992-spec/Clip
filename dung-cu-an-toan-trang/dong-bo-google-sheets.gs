@@ -25,7 +25,12 @@ function doPost(e) {
   return xuLy_(Object.assign({}, (e && e.parameter) || {}, body), body.data || null);
 }
 
+// Khi dữ liệu đã chuyển sang máy chủ chung Firebase: điền địa chỉ "fb:<mã>.<khoá>" (giữ kín, KHÔNG đưa lên GitHub).
+// App bản mới nhận "moved" sẽ tự đổi sang địa chỉ này; Sheet giữ nguyên làm bản sao lưu, không ghi thêm.
+const DA_CHUYEN = "";
+
 function xuLy_(p, guiLen) {
+  if (DA_CHUYEN) return ra_({ ok: false, moved: DA_CHUYEN, error: "Dữ liệu chung đã chuyển sang máy chủ mới nhanh hơn. Hãy tải lại app (hoặc cài bản mới) rồi mở lại" });
   if (MA_BAO_VE && String(p.key || "") !== MA_BAO_VE) return ra_({ ok: false, error: "Sai mã bảo vệ" });
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);

@@ -1709,6 +1709,8 @@ function fromPayload(d){
 // Tra cứu công khai: trang "Tra cứu tem" của Google Sheet dữ liệu chung, công bố lên web dạng CSV.
 // Chỉ có mã, loại, tên, cấp điện áp, đơn vị, BBTN, ngày TN, chu kỳ (script đồng bộ tự ghi mỗi lần lưu).
 // Để máy chưa đăng nhập / chưa có sổ quét tem gọn vẫn thấy đủ thông tin. "" = tắt.
+// Mã đơn vị trên máy chủ chung Firebase để tra tem cũ (tem chưa có "~mã đơn vị"). "" = tắt.
+const TAG_LOOKUP_MA = "laivung-d11";
 const TAG_LOOKUP_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTTokjJxq2O2hWLsDJ_k-phrR_2_dP2TvyUtbIvacDdbyrl-N0JvdwGcYsG756e-ippFOoJRfi7k_2I/pub?gid=1930130721&single=true&output=csv";
 const tagPub = {};   // mã (chữ thường) -> {it} | "wait" | "fail"
 let tagCsvAt = 0;
@@ -1727,7 +1729,7 @@ function parseCsv(t){
 }
 function lookupTag(code, parsed){
   const k = String(code || "").toLowerCase();
-  const dv = parsed && parsed.data && parsed.data.dv;
+  const dv = parsed && parsed.data && (parsed.data.dv || TAG_LOOKUP_MA);
   if(dv && k && !tagPub[k]){
     // Tem của đơn vị dùng máy chủ chung: đọc trang tra cứu công khai tem/<mã đơn vị>
     tagPub[k] = "wait";
@@ -1776,7 +1778,7 @@ function showCheck(parsed){
         date: /^\d{4}-\d{2}-\d{2}$/.test(p.d || "") ? p.d : fromTag.date, cycle: Number(p.k) || fromTag.cycle, note: p.b ? "Số BBTN: " + p.b : ""};
       note = pubItem.date !== fromTag.date ? `Tem in theo ngày thí nghiệm ${fmt(parseDate(fromTag.date))}; trong sổ đã cập nhật ${fmt(parseDate(pubItem.date))}. Nên in lại tem.` : "";
     }
-    else if(!it && pub === "wait" || !it && !pub && (TAG_LOOKUP_URL || parsed.data.dv)) note = "Đang tải tên và đơn vị của dụng cụ…";
+    else if(!it && pub === "wait" || !it && !pub && (TAG_LOOKUP_URL || TAG_LOOKUP_MA || parsed.data.dv)) note = "Đang tải tên và đơn vị của dụng cụ…";
     else if(!it && document.body.classList.contains("tagonly")) note = "Thông tin đọc từ tem QR dán trên dụng cụ.";
     else if(!it) note = "Dụng cụ này chưa có trong sổ của máy này. Kết quả tính theo thông tin in trên tem.";
   } else {
@@ -2728,6 +2730,8 @@ async function callServer(withData){
   catch(e){ throw new Error(navigator.onLine === false ? "máy đang không có mạng." : "không kết nối được tới Google (kiểm tra mạng)."); }
   const text = await r.text();
   let j; try { j = JSON.parse(text); } catch(e){ throw new Error("địa chỉ không đúng, hoặc Apps Script chưa triển khai với quyền truy cập \"Bất kỳ ai\"."); }
+  // Dữ liệu chung đã chuyển từ Google Sheet sang máy chủ Firebase (nhanh hơn): tự đổi địa chỉ rồi gộp dữ liệu máy này vào đó.
+  if(j.moved && FBS.parse(j.moved)){ syncCfg.url = j.moved; syncCfg.key = ""; syncCfg.rev = 0; saveSyncCfg(); return callServer(withData); }
   if(!j.ok) throw new Error((j.error || "máy chủ báo lỗi") + ".");
   return j;
 }

@@ -140,6 +140,8 @@ if n != 2: sys.exit(f"MOVE: thấy {n} chỗ /^dcat-/")
 sub('const PRESET_SYNC_URL = "";', 'const PRESET_SYNC_URL = "";', 1)   # phải để trống
 sub('const PRESET_REPORT = null;', 'const PRESET_REPORT = null;', 1)  # phải để trống
 # Tra cứu tem công khai trỏ vào dữ liệu của bản chính -> bản trắng tắt.
+h, n = re.subn(r'const TAG_LOOKUP_MA = "[^"]*";', 'const TAG_LOOKUP_MA = "";', h)
+if n != 1: sys.exit("Không thấy TAG_LOOKUP_MA")
 h, n = re.subn(r'const TAG_LOOKUP_URL = "[^"]*";', 'const TAG_LOOKUP_URL = "";', h)
 if n != 1: sys.exit("Không thấy TAG_LOOKUP_URL")
 # Ô "Địa chỉ đơn vị": mỗi đơn vị tự đặt tên (VD laivung-D11) -> tem in https://<tên>.github.io/?q=…
