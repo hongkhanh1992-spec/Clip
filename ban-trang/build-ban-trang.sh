@@ -61,6 +61,9 @@ sub("https://hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan/", url)
 sub('const QR_BASE = "https://Laivung-D11.github.io/";', "const QR_BASE = PUBLIC_BASE;", 1)
 sub('const PRESET_SYNC_URL = "";', 'const PRESET_SYNC_URL = "";', 1)   # phải để trống
 sub('const PRESET_REPORT = null;', 'const PRESET_REPORT = null;', 1)  # phải để trống
+# Tra cứu tem công khai trỏ vào dữ liệu của bản chính -> bản trắng tắt.
+h, n = re.subn(r'const TAG_LOOKUP_URL = "[^"]*";', 'const TAG_LOOKUP_URL = "";', h)
+if n != 1: sys.exit("Không thấy TAG_LOOKUP_URL")
 # Mẫu dây an toàn: bỏ tên cơ quan / số văn bản / nơi lập của bản chính
 sub('dOrg: "CÔNG TY\\nĐIỆN LỰC ĐỒNG THÁP\\nĐIỆN LỰC LAI VUNG", dDocNo: "Số: 06/BG-ĐLLV", dCity: "Hòa Long",',
     'dOrg: "CÔNG TY\\n", dDocNo: "Số: …", dCity: "",', 1)

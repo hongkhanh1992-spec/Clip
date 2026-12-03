@@ -1658,6 +1658,22 @@ function fromPayload(d){
   return {id:d.i || ("x-" + (d.c || "")), type:d.t||"", name:d.n||d.t||"", code:d.c||"", volt:d.u||"", owner:d.o||"", date:d.d, cycle:Number(d.k)||12, note:""};
 }
 
+// Tra cứu công khai theo mã (dự án Apps Script riêng tra-cuu-tem.gs, chỉ trả tên, loại, BBTN, đơn vị, ngày TN, chu kỳ
+// của đúng một dụng cụ). Để máy chưa đăng nhập / chưa có sổ quét tem gọn vẫn thấy đủ thông tin. "" = tắt.
+const TAG_LOOKUP_URL = "";
+const tagPub = {};   // mã (chữ thường) -> {it} | "wait" | "fail"
+function lookupTag(code, parsed){
+  const k = String(code || "").toLowerCase();
+  if(!TAG_LOOKUP_URL || !k || tagPub[k]) return;
+  tagPub[k] = "wait";
+  const ctl = typeof AbortController === "function" ? new AbortController() : null;
+  const tm = setTimeout(() => ctl && ctl.abort(), 12000);
+  fetch(TAG_LOOKUP_URL + "?c=" + encodeURIComponent(code), ctl ? {signal: ctl.signal} : {})
+    .then(r => r.json()).then(j => { tagPub[k] = j && j.ok && j.it ? {it: j.it} : "fail"; })
+    .catch(() => { delete tagPub[k]; })
+    .finally(() => { clearTimeout(tm); if(lastCheck === parsed) showCheck(parsed); });
+}
+
 let lastCheck = null;
 function showCheck(parsed){
   const out = $("scanResult");
@@ -1667,19 +1683,29 @@ function showCheck(parsed){
   lastCheck = parsed;
   if(parsed.error){ out.innerHTML = `<div class="check st-bad"><p class="verdict">Không đọc được tem</p>Mã QR này không phải tem của sổ dụng cụ hoặc bị hỏng.</div>`; return; }
   if(parsed.sync){ out.innerHTML = ""; syncFromQr(parsed.sync); return; }
-  let it = null, fromTag = null, note = "";
+  let it = null, fromTag = null, pubItem = null, note = "";
   if(parsed.data){
     fromTag = fromPayload(parsed.data);
     it = state.items.find(x => x.id === fromTag.id) || (fromTag.code && state.items.find(x => x.code.toLowerCase() === fromTag.code.toLowerCase()));
     if(it && it.date !== fromTag.date) note = `Tem in theo ngày thí nghiệm ${fmt(parseDate(fromTag.date))}; trong sổ đã cập nhật ${fmt(parseDate(it.date))}. Nên in lại tem.`;
-    if(!it && document.body.classList.contains("tagonly")) note = "Thông tin đọc từ tem QR dán trên dụng cụ.";
+    const pk = (fromTag.code || "").toLowerCase(), pub = !it && tagPub[pk];
+    if(!it && !pub) lookupTag(fromTag.code, parsed);
+    if(pub && pub.it){
+      // Lấy đủ tên, BBTN, đơn vị từ dữ liệu chung (không cần đăng nhập)
+      const p = pub.it;
+      pubItem = {id: fromTag.id, type: p.t || fromTag.type, name: p.n || p.t || fromTag.name, code: p.c || fromTag.code, volt: p.u || "", owner: p.o || "",
+        date: /^\d{4}-\d{2}-\d{2}$/.test(p.d || "") ? p.d : fromTag.date, cycle: Number(p.k) || fromTag.cycle, note: p.b ? "Số BBTN: " + p.b : ""};
+      note = pubItem.date !== fromTag.date ? `Tem in theo ngày thí nghiệm ${fmt(parseDate(fromTag.date))}; trong sổ đã cập nhật ${fmt(parseDate(pubItem.date))}. Nên in lại tem.` : "";
+    }
+    else if(!it && pub === "wait" || !it && !pub && TAG_LOOKUP_URL) note = "Đang tải tên và đơn vị của dụng cụ…";
+    else if(!it && document.body.classList.contains("tagonly")) note = "Thông tin đọc từ tem QR dán trên dụng cụ.";
     else if(!it) note = "Dụng cụ này chưa có trong sổ của máy này. Kết quả tính theo thông tin in trên tem.";
   } else {
     const code = parsed.code.toLowerCase();
     it = code && state.items.find(x => x.code.toLowerCase() === code);
     if(!it){ out.innerHTML = `<div class="check st-bad"><p class="verdict">Không tìm thấy</p>Không có dụng cụ mã "${esc(parsed.code)}" trong sổ.</div>`; return; }
   }
-  const x = it || fromTag;
+  const x = it || pubItem || fromTag;
   if(!x.date || !/^\d{4}-\d{2}-\d{2}$/.test(x.date)){ out.innerHTML = `<div class="check st-bad"><p class="verdict">Tem thiếu ngày thí nghiệm</p></div>`; return; }
   const i = info(x.date, x.cycle);
   const bbtn = splitNote(x.note || "").bbtn;
@@ -1704,7 +1730,7 @@ function showCheck(parsed){
     </div></div>`;
   out.querySelectorAll("[data-chk]").forEach(b => b.onclick = () => {
     if(b.dataset.chk === "login"){ document.body.classList.remove("tagonly"); $("scanResult").innerHTML = ""; lastCheck = null; gateUi(); window.scrollTo(0, 0); }
-    else if(b.dataset.chk === "add"){ state.items.push(fromTag); save(); render(); showCheck(parsed); }
+    else if(b.dataset.chk === "add"){ state.items.push(pubItem || fromTag); save(); render(); showCheck(parsed); }
     else if(b.dataset.chk === "qr") openQr(it);
     else { if(guardEdit()) openRenew(it); }
   });
