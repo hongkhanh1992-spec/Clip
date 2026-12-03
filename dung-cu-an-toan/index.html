@@ -1240,7 +1240,7 @@ async function buildLoanBookXlsx(rows, opt){
   const cell = (c, r, v, st) => `<c r="${col(c)}${r}" s="${st}"${v === "" || v == null ? "" : ` t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c`}${v === "" || v == null ? "/" : ""}>`;
   let out = [], images = [];
   out.push(`<row r="1" ht="24" customHeight="1">${cell(0, 1, opt.title || "SỔ GIAO NHẬN PHƯƠNG TIỆN, DỤNG CỤ AN TOÀN", 1)}</row>`);
-  out.push(`<row r="2" ht="18" customHeight="1">${cell(0, 2, opt.sub || "", 2)}</row>`);
+  out.push(opt.sub ? `<row r="2" ht="18" customHeight="1">${cell(0, 2, opt.sub, 2)}</row>` : `<row r="2" ht="6" customHeight="1"/>`);
   const H1 = ["TT", "Tên phương tiện, dụng cụ", "Mã hiệu quản lý", "Sử dụng cho công việc\n(Ghi nội dung công việc; vị trí làm việc hoặc theo số PCT/LCT, ngày cấp (nếu có))", "Giao", "", "", "Trả", "", ""];
   const H2 = ["", "", "", "", "Lúc\n(giờ, phút, ngày)", "Người quản lý dụng cụ\n(Ký, ghi rõ họ tên)", "Người sử dụng\n(Ký, ghi rõ họ tên)", "Lúc\n(giờ, phút, ngày)", "Người quản lý dụng cụ\n(Ký, ghi rõ họ tên)", "Người sử dụng\n(Ký, ghi rõ họ tên)"];
   out.push(`<row r="3" ht="22" customHeight="1">${H1.map((v, i) => cell(i, 3, v, 3)).join("")}</row>`);
@@ -1261,7 +1261,7 @@ async function buildLoanBookXlsx(rows, opt){
     for(const [c, , code] of sigs){ const b = code && sigPngBytes(code, IMG_W, IMG_H); if(b) images.push({col: c, row: R, bytes: b}); }
   });
   const last = rows.length + 4;
-  const merges = ["A1:J1", "A2:J2", "A3:A4", "B3:B4", "C3:C4", "D3:D4", "E3:G3", "H3:J3"];
+  const merges = ["A1:J1", ...(opt.sub ? ["A2:J2"] : []), "A3:A4", "B3:B4", "C3:C4", "D3:D4", "E3:G3", "H3:J3"];
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
 <sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:J${last}"/>
@@ -1403,7 +1403,7 @@ $("loanList").addEventListener("click", async e => {
     .sort((a, b) => a.b - b.b);
   if(!rows.length){ alert("Chưa có lượt trả nào để xuất."); return; }
   const d = new Date(), stamp = d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate());
-  const bytes = await buildLoanBookXlsx(rows, {sub: `Xuất ngày ${fmt(d)} · ${rows.length} lượt`});
+  const bytes = await buildLoanBookXlsx(rows, {});
   download(`So-giao-nhan-dung-cu-${stamp}.xlsx`, bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 });
 $("loanSeg").onclick = e => { const b = e.target.closest("button[data-lv]"); if(!b) return; loanView = b.dataset.lv; quick(); };
