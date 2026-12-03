@@ -59,6 +59,8 @@ assert not re.search(r"[\x22\x27\x60]dcat-", h), "Còn khoá dcat- chưa đổi"
 sub("https://hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan/", url)
 # Bản trắng in tem bằng địa chỉ của chính nó, không dùng trang Laivung-D11 của bản chính.
 sub('const QR_BASE = "https://Laivung-D11.github.io/";', "const QR_BASE = PUBLIC_BASE;", 1)
+# ...và không tự chuyển sang địa chỉ Laivung-D11.
+sub('var MOVE_TO = "https://Laivung-D11.github.io/";', 'var MOVE_TO = "";', 1)
 sub('const PRESET_SYNC_URL = "";', 'const PRESET_SYNC_URL = "";', 1)   # phải để trống
 sub('const PRESET_REPORT = null;', 'const PRESET_REPORT = null;', 1)  # phải để trống
 # Tra cứu tem công khai trỏ vào dữ liệu của bản chính -> bản trắng tắt.
