@@ -368,7 +368,7 @@ let busy = false, again = false, err = "", timer = 0;
 // Địa chỉ đồng bộ dạng "fb2:<mã đơn vị>" (không còn khoá bí mật). Địa chỉ kiểu cũ "fb:<mã>.<khoá>" được hiểu là
 // cùng mã đơn vị trên máy chủ mới (để chuyển dữ liệu), khoá cũ không còn tác dụng.
 const FBS = (() => {
-  // Bản trắng dùng khoá lưu riêng (window.DCAT_PREFIX = "dcatw" đặt trước mô-đun) để không lẫn với bản Lai Vung cùng địa chỉ web.
+  // Bản trắng dùng khoá lưu riêng (window.DCAT_PREFIX = "dcatw" đặt trước mô-đun) để không lẫn với bản chính khi cùng địa chỉ web.
   const PFX = (typeof window !== "undefined" && window.DCAT_PREFIX) || "dcat";
   const AUTH_KEY = PFX + "-fbauth", CFG_KEY = PFX + "-fb";
   const CH = 250000;   // ký tự mỗi đoạn (≤ 750 KB UTF-8, dưới giới hạn 1 MiB của Firestore)
