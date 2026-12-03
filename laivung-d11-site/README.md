@@ -1,0 +1,1 @@
+Nội dung repo `Laivung-D11/laivung-d11.github.io` (GitHub Pages): tem QR in địa chỉ https://Laivung-D11.github.io/?q=…, trang này chuyển tiếp về app ở hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan/.
