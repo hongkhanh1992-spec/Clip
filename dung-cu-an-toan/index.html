@@ -113,6 +113,46 @@ nav.tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
   .user-chip{order:-1}
 }
 
+/* ---------- Bản 2.0 trên máy tính: thanh bên trái như bản Windows 2.0 ---------- */
+.side-only,nav.tabs .side-only,.pagehead,.side-foot{display:none}
+.brand h1 span{white-space:nowrap}
+@media screen and (min-width:1000px){
+  :root{--side:236px}
+  body{padding-left:var(--side)}
+  nav.tabs{position:fixed;left:0;top:0;bottom:0;width:var(--side);flex-direction:column;justify-content:flex-start;gap:3px;
+    padding:86px 10px 96px;background:#10264a;border:0;box-shadow:none;z-index:30;overflow-y:auto}
+  nav.tabs button,nav.tabs a{color:#c6d3ea;border:0;border-radius:8px;padding:10px 14px;font:500 14.5px/1.3 inherit;font-family:inherit;gap:12px;text-decoration:none;align-items:center;justify-content:flex-start;width:100%;flex:0 0 auto}
+  nav.tabs button:hover,nav.tabs a:hover{background:rgba(255,255,255,.08);color:#fff}
+  nav.tabs button.on{background:#2160c4;color:#fff;border:0}
+  body[data-tab=settings] #tabs button[data-tab=me]{color:#c6d3ea}
+  nav.tabs .side-only{display:flex}
+  header.appbar{background:var(--card);color:var(--text);border-bottom:1px solid var(--line);padding:12px 26px;min-height:72px;position:sticky;top:0;z-index:35}
+  .brand{position:fixed;left:0;top:0;width:var(--side);padding:16px 16px 0;color:#fff;z-index:31;margin:0}
+  .brand img{width:42px;height:42px;border-radius:10px}
+  .brand h1{font-size:15.5px}
+  .brand p{display:none}
+  .brand h1{font-size:16px;line-height:1.25}
+  .pagehead{display:block;margin-right:auto;min-width:0}
+  .pagehead h2{margin:0;font-size:22px;line-height:1.2}
+  .pagehead p{margin:2px 0 0;color:var(--muted);font-size:13px}
+  .chips{gap:8px}
+  .sync-chip,.lock-chip,.user-chip{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:6px 12px;font-size:13px;font-weight:600}
+  .sync-chip.ok{background:var(--card);color:var(--ok)}
+  .sync-chip.err{background:#ffd27a;color:#4a2b00;border-color:#ffd27a}
+  .lock-chip.on{background:var(--card);color:var(--ok)}
+  .side-foot{display:block;position:fixed;left:0;bottom:0;width:var(--side);padding:14px 18px;color:#8fa3c6;font-size:12px;line-height:1.5;z-index:31}
+  main{max-width:1280px;margin:0;padding:18px 26px 30px}
+  .finder{top:72px}
+  .stat{border-left-width:1px;border-radius:12px;padding:12px 16px}
+  .stat b{font-size:28px}
+  /* chưa đăng nhập: giữ đầu trang xanh, không có thanh bên */
+  body.gated{padding-left:0}
+  body.gated header.appbar{background:var(--accent);color:#fff;position:static;min-height:0}
+  body.gated .brand{position:static;width:auto;padding:0}
+  body.gated .pagehead,body.gated .side-foot{display:none}
+}
+@media screen and (min-width:1000px) and (prefers-color-scheme: dark){ nav.tabs{background:#0b1830} }
+
 main{max-width:1180px;margin:0 auto;padding:14.5px;padding-left:calc(14.5px + env(safe-area-inset-left));padding-right:calc(14.5px + env(safe-area-inset-right));padding-bottom:calc(21.5px + var(--nav-h) + env(safe-area-inset-bottom))}
 .view{display:none}
 body[data-tab=list] #viewList,body[data-tab=scan] #viewScan,body[data-tab=add] #viewAdd,body[data-tab=settings] #viewSettings,body[data-tab=me] #viewMe{display:block}
@@ -463,8 +503,9 @@ body.labels #labelView{display:block}
 <header class="appbar">
   <div class="brand">
     <img src="icon-192.png" alt="">
-    <div><h1>Sổ dụng cụ an toàn điện</h1><p>Tra hạn thí nghiệm · Quét và in tem QR · Bản 2.0</p></div>
+    <div><h1>Sổ dụng cụ <span>an toàn điện</span></h1><p>Tra hạn thí nghiệm · Quét và in tem QR · Bản 2.0</p></div>
   </div>
+  <div class="pagehead"><h2 id="pageTitle">Danh sách</h2><p id="pageSub"></p></div>
   <div class="chips no-print">
     <button type="button" class="sync-chip hide" id="syncChip" title="Đồng bộ ngay"></button>
     <button type="button" class="lock-chip hide" id="lockChip"></button>
@@ -475,10 +516,13 @@ body.labels #labelView{display:block}
 <nav class="tabs no-print" id="tabs">
   <button type="button" data-tab="list"><svg class="ico"><use href="#i-list"/></svg><span>Danh sách</span></button>
   <button type="button" data-tab="scan"><svg class="ico"><use href="#i-scan"/></svg><span>Quét QR</span></button>
+  <a class="side-only" href="../muon-tra-dcat/"><svg class="ico"><use href="#i-box"/></svg><span>Mượn trả</span></a>
   <button type="button" data-tab="labels"><svg class="ico"><use href="#i-qr"/></svg><span>Tạo tem QR</span></button>
   <button type="button" data-tab="add" class="edit-only"><svg class="ico"><use href="#i-plus"/></svg><span>Thêm</span></button>
   <button type="button" data-tab="me"><svg class="ico"><use href="#i-user"/></svg><span>Cá nhân</span></button>
+  <button type="button" data-tab="settings" class="side-only"><svg class="ico"><use href="#i-gear"/></svg><span>Cài đặt</span></button>
 </nav>
+<div class="side-foot no-print">Phiên bản 2.0 (Web)<br><span id="sideWhere"></span></div>
 <main>
 
   <!-- ============ ĐĂNG KÝ XEM ============ -->
@@ -506,7 +550,7 @@ body.labels #labelView{display:block}
       <div id="gateCam"></div>
       <p class="result" id="gateMsg"></p>
       <p style="margin:10px 0 0;text-align:center"><button type="button" id="btnGateClose" class="hide">Quay lại</button></p>
-      <p style="margin:14px 0 0;text-align:center"><button type="button" id="btnGateAdmin" style="border:0;background:none;color:var(--accent);min-height:0;padding:4px">Tôi là người quản lý (nhập mật khẩu)</button></p>
+      <p style="margin:14px 0 0;text-align:center"><button type="button" id="btnGateAdmin" style="border:0;background:none;color:var(--accent);min-height:0;padding:4px">Tôi là người quản lý (đăng nhập)</button></p>
     </section>
   </section>
 
@@ -1170,8 +1214,12 @@ function render(){
   if(window.__gateReady) meUi();
 }
 
+const PAGE_HEAD = {list: ["Danh sách", "Tra hạn thí nghiệm của các dụng cụ trong sổ"], scan: ["Quét QR", "Kiểm tra dụng cụ bằng tem QR, xem mượn trả"],
+  labels: ["Tạo tem QR", "Chọn dụng cụ, khổ tem và in"], add: ["Thêm dụng cụ", "Nhập dụng cụ mới vào sổ"],
+  me: ["Cá nhân", "Tài khoản, thống kê nhanh và các mục quản lý"], settings: ["Cài đặt", "Đồng bộ, thành viên, mẫu xuất Excel, loại dụng cụ"]};
 function markTab(t){
   document.body.dataset.tab = t;
+  const ph = PAGE_HEAD[t] || PAGE_HEAD.list; $("pageTitle").textContent = ph[0]; $("pageSub").textContent = ph[1];
   $("tabs").querySelectorAll("button[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
   selUi();
 }
@@ -2600,6 +2648,7 @@ function syncUi(){
   chip.textContent = !on ? "" : syncBusy ? "⟳ Đang đồng bộ…" : syncErr ? "⚠ Chưa đồng bộ được" + (syncCfg.dirty ? " – có thay đổi chờ gửi" : "")
     : syncCfg.last ? "✓ Đã đồng bộ " + hhmm(syncCfg.last) : "⟳ Chờ đồng bộ";
   if(window.__gateReady) meUi();
+  $("sideWhere").textContent = !on ? "Dữ liệu chỉ lưu trên máy này" : fbc ? "Máy chủ chung · mã " + fbc.ma : "Google Sheets";
 }
 
 // ===== Máy chủ chung Firebase: đăng nhập thật (Firebase Authentication) + Firestore (REST, không cần thư viện) =====
