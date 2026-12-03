@@ -61,6 +61,9 @@ sub("https://hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan/", url)
 sub('const QR_BASE = "https://Laivung-D11.github.io/";', "const QR_BASE = PUBLIC_BASE;", 1)
 sub('const PRESET_SYNC_URL = "";', 'const PRESET_SYNC_URL = "";', 1)   # phải để trống
 sub('const PRESET_REPORT = null;', 'const PRESET_REPORT = null;', 1)  # phải để trống
+# Mẫu dây an toàn: bỏ tên cơ quan / số văn bản / nơi lập của bản chính
+sub('dOrg: "CÔNG TY\\nĐIỆN LỰC ĐỒNG THÁP\\nĐIỆN LỰC LAI VUNG", dDocNo: "Số: 06/BG-ĐLLV", dCity: "Hòa Long",',
+    'dOrg: "CÔNG TY\\n", dDocNo: "Số: …", dCity: "",', 1)
 assert not re.search(r"macros/s/[A-Za-z0-9_-]{20,}", h), "Có địa chỉ đồng bộ trong mã!"
 open(f"{web}/index.html", "w", encoding="utf-8").write(h)
 m = open(f"{src}/manifest.webmanifest", encoding="utf-8").read()
