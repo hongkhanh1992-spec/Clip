@@ -1,38 +1,114 @@
 rules_version = '2';
-// Máy chủ chung Firebase (dự án so-dcat) cho Sổ dụng cụ an toàn điện của các đơn vị.
-//  donvi/{ma.khoá}         đầu kho dữ liệu của một đơn vị (rev, n, ten, ma, t); id có khoá bí mật nên không đoán được
-//  donvi/{ma.khoá}/p/{i}   các đoạn JSON dữ liệu (s)
-//  tem/{ma}                tra cứu tem công khai: chỉ Mã số, Loại, Tên, Cấp điện áp, Đơn vị, BBTN, Ngày TN, Chu kỳ (csv)
-//  temw/{ma}               giữ chỗ mã đơn vị + khoá ghi (w), không ai đọc được
-// Không cho liệt kê (list) hay xoá: chỉ ai có đúng khoá mới đọc/ghi được kho của đơn vị đó.
+// Máy chủ chung Firebase cho Sổ dụng cụ an toàn điện và Mượn trả DCAT: ĐĂNG NHẬP THẬT (Firebase Authentication).
+// Dùng được nguyên văn cho bất kỳ dự án Firebase nào (dự án chung hay dự án riêng của một đơn vị).
+//
+// Cần bật trong Firebase console → Authentication → Sign-in method: "Email/Password" và "Anonymous".
+//  - Người quản lý: đăng nhập bằng email + mật khẩu.
+//  - Người xem: đăng nhập ẩn danh khi quét "mã QR cho phép xem" (vẫn nhập họ tên, đơn vị, số điện thoại).
+//
+// Cấu trúc dữ liệu:
+//  chu/may-chu              chủ máy chủ {uid, email, t}: người duy nhất được tạo đơn vị mới. Ai đăng nhập email
+//                           TRƯỚC TIÊN và bấm "nhận làm chủ" thì là chủ -> làm ngay khi dựng máy chủ.
+//  donvi/{ma}               đầu kho dữ liệu của đơn vị (rev, n, ten, ma, t)
+//  donvi/{ma}/p/{i}         các đoạn JSON dữ liệu sổ (s)
+//  donvi/{ma}/tv/{uid}      thành viên: vt = "ql" (quản lý, sửa được) | "xem" (chỉ xem); mm = mã mời đã dùng;
+//                           n, dv, sdt (họ tên, đơn vị, điện thoại), email, t. Thu hồi = xoá tài liệu này.
+//  donvi/{ma}/kin/ma        mã mời bí mật {xem, ql, t}: chỉ người quản lý đọc/sửa được
+//  donvi/{ma}/hop/{uid}     hộp gửi của từng thành viên (s = JSON các bản ghi mượn trả, t). Người xem không sửa
+//                           được sổ; lượt mượn/trả của họ nằm ở đây, máy người quản lý gộp vào sổ rồi xoá.
+//  tem/{ma}                 tra cứu tem công khai (csv, t, ten): ai cũng đọc được, chỉ người quản lý ghi.
+// Không cho liệt kê đơn vị. Mọi đường dẫn khác bị chặn (kể cả kho kiểu cũ donvi/{ma.khoá} và temw/*).
 service cloud.firestore {
   match /databases/{db}/documents {
     function okMa(ma) { return ma.matches('^[a-z0-9][a-z0-9-]{1,39}$'); }
-    function okId(id) { return id.matches('^[a-z0-9][a-z0-9-]{1,39}[.][A-Za-z0-9_-]{24,64}$'); }
-    match /donvi/{id} {
-      allow get: if okId(id);
-      allow create, update: if okId(id)
-        && request.resource.data.keys().hasOnly(['rev', 'n', 'ten', 'ma', 't'])
-        && request.resource.data.rev is int && request.resource.data.n is int && request.resource.data.n <= 40;
+    function authed() { return request.auth != null; }
+    function anon() { return request.auth.token.firebase.sign_in_provider == 'anonymous'; }
+    function emailUser() { return authed() && !anon(); }
+    function tvPath(ma) { return /databases/$(db)/documents/donvi/$(ma)/tv/$(request.auth.uid); }
+    function kinPath(ma) { return /databases/$(db)/documents/donvi/$(ma)/kin/ma; }
+    function member(ma) { return authed() && exists(tvPath(ma)); }
+    // Quản lý (đọc): theo dữ liệu hiện có. Quản lý (ghi): theo dữ liệu sau khi ghi, để tạo đơn vị
+    // (thành viên quản lý + đầu kho + các đoạn) trong một lần ghi. Thành viên tự đặt vt = "ql" chỉ được
+    // khi là chủ máy chủ hoặc có đúng mã mời quản lý (xem luật tv bên dưới), nên dùng getAfter vẫn an toàn.
+    function ql(ma) { return emailUser() && exists(tvPath(ma)) && get(tvPath(ma)).data.vt == 'ql'; }
+    function qlW(ma) { return emailUser() && existsAfter(tvPath(ma)) && getAfter(tvPath(ma)).data.vt == 'ql'; }
+    function owner() {
+      return emailUser() && exists(/databases/$(db)/documents/chu/may-chu)
+        && get(/databases/$(db)/documents/chu/may-chu).data.uid == request.auth.uid;
+    }
+    function str(v, n) { return v is string && v.size() <= n; }
+
+    match /chu/may-chu {
+      allow get: if emailUser();
+      allow create: if emailUser() && request.resource.data.keys().hasOnly(['uid', 'email', 't'])
+        && request.resource.data.uid == request.auth.uid;
+      // chuyển quyền chủ cho người khác
+      allow update: if owner() && request.resource.data.keys().hasOnly(['uid', 'email', 't'])
+        && request.resource.data.uid is string;
+    }
+
+    match /donvi/{ma} {
+      function headOk() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['rev', 'n', 'ten', 'ma', 't']) && d.rev is int && d.n is int
+          && d.n >= 0 && d.n <= 40 && d.ma == ma && str(d.ten, 200);
+      }
+      allow get: if member(ma);
+      allow create: if okMa(ma) && owner() && qlW(ma) && headOk();
+      allow update: if qlW(ma) && headOk();
+
       match /p/{i} {
-        allow get: if okId(id);
-        allow create, update: if okId(id) && i.matches('^[0-9]{1,2}$')
+        allow get: if member(ma);
+        allow create, update: if qlW(ma) && i.matches('^[0-9]{1,2}$')
           && request.resource.data.keys().hasOnly(['s']) && request.resource.data.s is string;
+        allow delete: if qlW(ma);
+      }
+
+      match /tv/{uid} {
+        function tvOk() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['vt', 'mm', 'n', 'dv', 'sdt', 'email', 't'])
+            && d.vt in ['ql', 'xem'] && str(d.mm, 64) && str(d.n, 100) && d.n.size() > 0
+            && (!('dv' in d) || str(d.dv, 100)) && (!('sdt' in d) || str(d.sdt, 30))
+            && (!('email' in d) || str(d.email, 200));
+        }
+        function self() { return authed() && uid == request.auth.uid; }
+        allow get: if self() || ql(ma);
+        allow list: if ql(ma);
+        allow create: if self() && okMa(ma) && tvOk() && (
+             (request.resource.data.vt == 'xem' && exists(kinPath(ma))
+               && request.resource.data.mm == get(kinPath(ma)).data.xem)
+          || (request.resource.data.vt == 'ql' && emailUser() && (owner()
+               || (exists(kinPath(ma)) && request.resource.data.mm == get(kinPath(ma)).data.ql)))
+        );
+        // Người quản lý sửa được mọi thành viên (kể cả đổi vai trò); thành viên tự sửa họ tên / đơn vị / điện thoại.
+        allow update: if tvOk() && (ql(ma) || (self()
+          && request.resource.data.vt == resource.data.vt && request.resource.data.mm == resource.data.mm));
+        allow delete: if self() || ql(ma);
+      }
+
+      match /kin/{k} {
+        allow get: if ql(ma);
+        allow create, update: if k == 'ma' && qlW(ma)
+          && request.resource.data.keys().hasOnly(['xem', 'ql', 't'])
+          && request.resource.data.xem is string && request.resource.data.xem.size() >= 12
+          && request.resource.data.ql is string && request.resource.data.ql.size() >= 12;
+      }
+
+      match /hop/{uid} {
+        allow get, list: if member(ma);
+        allow create, update: if authed() && uid == request.auth.uid && member(ma)
+          && request.resource.data.keys().hasOnly(['s', 't'])
+          && request.resource.data.s is string && request.resource.data.s.size() <= 200000;
+        allow delete: if (authed() && uid == request.auth.uid) || qlW(ma);
       }
     }
+
     match /tem/{ma} {
       allow get: if true;
-      allow create, update: if okMa(ma)
+      allow create, update: if okMa(ma) && qlW(ma)
         && request.resource.data.keys().hasOnly(['csv', 't', 'ten'])
-        && request.resource.data.t is string
-        && (resource == null || request.resource.data.t != resource.data.t)
-        && getAfter(/databases/$(db)/documents/temw/$(ma)).data.t == request.resource.data.t;
-    }
-    match /temw/{ma} {
-      allow create: if okMa(ma) && request.resource.data.keys().hasOnly(['w', 't'])
-        && request.resource.data.w is string && request.resource.data.w.size() >= 24 && request.resource.data.t is string;
-      allow update: if request.resource.data.keys().hasOnly(['w', 't']) && request.resource.data.w == resource.data.w
-        && request.resource.data.t is string;
+        && request.resource.data.csv is string && request.resource.data.t is string;
     }
   }
 }
