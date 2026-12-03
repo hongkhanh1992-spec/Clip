@@ -2,6 +2,45 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
+<script>
+// Địa chỉ chính của app là https://Laivung-D11.github.io/ (thanh địa chỉ hiện Laivung-D11).
+// Mở địa chỉ cũ (hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan/) thì tự chuyển sang địa chỉ mới,
+// mang theo sổ, kết nối đồng bộ và đăng nhập của máy này (qua #move=…) để khỏi đăng nhập lại.
+(function(){
+  var MOVE_FROM = "https://hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan/";
+  var MOVE_TO = "https://Laivung-D11.github.io/";
+  function enc(s){ return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+  function dec(s){ s = s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length % 4) s += "="; return decodeURIComponent(escape(atob(s))); }
+  try {
+    if(!MOVE_TO || location.protocol !== "https:") return;
+    var here = (location.origin + location.pathname).toLowerCase();
+    if(here.indexOf(MOVE_FROM.toLowerCase()) === 0){
+      var l = {}, n = 0, k, i, sess = null;
+      for(i = 0; i < localStorage.length; i++){ k = localStorage.key(i); if(/^dcat-/.test(k)){ l[k] = localStorage.getItem(k); n++; } }
+      try { sess = sessionStorage.getItem("dcat-session"); } catch(e){}
+      var tail = location.search + location.hash;
+      if(n){
+        var m = enc(JSON.stringify({l: l, s: sess, h: location.hash}));
+        if(m.length > 1500000){ delete l["dcat-v1"]; m = enc(JSON.stringify({l: l, s: sess, h: location.hash})); }
+        tail = location.search + "#move=" + m;
+      }
+      location.replace(MOVE_TO + tail);
+      return;
+    }
+    // Nhận đồ "chuyển nhà" (chỉ khi đến từ địa chỉ cũ); không ghi đè thứ máy đã có ở địa chỉ mới.
+    if(/^#move=/.test(location.hash)){
+      var h0 = "";
+      if(/^https:\/\/hongkhanh1992-spec\.github\.io\//i.test(document.referrer || "")){
+        var p = JSON.parse(dec(location.hash.slice(6)));
+        h0 = p.h || "";
+        Object.keys(p.l || {}).forEach(function(k){ if(/^dcat-/.test(k) && localStorage.getItem(k) === null) localStorage.setItem(k, p.l[k]); });
+        try { if(p.s && !sessionStorage.getItem("dcat-session")) sessionStorage.setItem("dcat-session", p.s); } catch(e){}
+      }
+      history.replaceState(null, "", location.pathname + location.search + h0);
+    }
+  } catch(e){}
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sổ dụng cụ an toàn điện</title>
 <meta name="theme-color" content="#1f5fbf">
@@ -1610,8 +1649,8 @@ function qrPayload(it){
 }
 // Địa chỉ web công khai của app: tem QR luôn là đường link, nên quét bằng Zalo / camera thường cũng mở ra thông tin.
 const PUBLIC_BASE = "https://hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan/";
-// Địa chỉ in trên tem: trang Laivung-D11.github.io chuyển tiếp (giữ ?q=…, #join=…) về PUBLIC_BASE.
-// Tem cũ in địa chỉ PUBLIC_BASE vẫn mở thẳng app như trước.
+// Địa chỉ in trên tem: app chạy thẳng ở Laivung-D11.github.io (repo Laivung-D11 tự lấy bản mới từ đây).
+// Tem cũ in địa chỉ PUBLIC_BASE vẫn quét được: địa chỉ cũ tự chuyển sang Laivung-D11 (xem đầu trang).
 const QR_BASE = "https://Laivung-D11.github.io/";
 function appBase(){
   let b = (state.qrBase || "").trim();
@@ -1740,7 +1779,7 @@ function showCheck(parsed){
       ${bbtn?`<dt>BBTN</dt><dd>${esc(bbtn)}</dd>`:""}
       ${x.volt?`<dt>Cấp điện áp</dt><dd>${esc(x.volt)}</dd>`:""}
       ${x.owner?`<dt>Đơn vị</dt><dd>${esc(x.owner)}</dd>`:""}
-      <dt>Thí nghiệm</dt><dd>${fmt(parseDate(x.date))} (chu kỳ ${x.cycle} tháng)</dd>
+      <dt>Thí nghiệm</dt><dd>${fmt(parseDate(x.date))}</dd>
       <dt>Hạn thí nghiệm lại</dt><dd>${fmt(i.due)}</dd>
     </dl>
     ${note?`<p class="muted" style="margin:10px 0 0">${esc(note)}</p>`:""}

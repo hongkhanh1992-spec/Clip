@@ -1,0 +1,72 @@
+# Repo Laivung-D11/laivung-d11.github.io: app "Sổ dụng cụ an toàn điện" chạy thẳng ở https://Laivung-D11.github.io/
+# Cứ khoảng 10 phút lấy bản mới nhất của thư mục dung-cu-an-toan/ từ repo hongkhanh1992-spec/Clip
+# (nhánh đang chạy GitHub Pages), chép vào đây và đưa lên web nếu có thay đổi.
+# Bản nguồn của file này: Clip/laivung-d11-site/.github/workflows/dong-bo-app.yml
+name: Dong bo app tu Clip
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: dong-bo-app
+  cancel-in-progress: false
+jobs:
+  lay-ban-moi:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.lay.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: lay
+        name: Lay ban moi tu Clip
+        run: |
+          set -euo pipefail
+          git clone -q --depth 1 --filter=blob:none --sparse -b claude/adoring-babbage-jyjgnb https://github.com/hongkhanh1992-spec/Clip.git /tmp/clip
+          git -C /tmp/clip sparse-checkout set dung-cu-an-toan laivung-d11-site
+          src=/tmp/clip/dung-cu-an-toan
+          test -s "$src/index.html" && test -s "$src/sw.js"
+          grep -q 'Laivung-D11.github.io' "$src/index.html"
+          for f in "$src"/*; do
+            case "$(basename "$f")" in *.gs) continue;; esac
+            cp "$f" ./
+          done
+          cp /tmp/clip/laivung-d11-site/404.html ./404.html
+          cp /tmp/clip/laivung-d11-site/README.md ./README.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "changed=0" >> "$GITHUB_OUTPUT"
+            # Giữ lịch chạy: GitHub tắt lịch nếu repo 60 ngày không có commit.
+            last=$(git log -1 --format=%ct)
+            if [ $(( $(date +%s) - last )) -gt $(( 40 * 86400 )) ]; then
+              git commit -q --allow-empty -m "Giu lich dong bo"
+              git push -q
+            fi
+          else
+            git commit -q -m "Cap nhat app tu Clip $(git -C /tmp/clip rev-parse --short HEAD)"
+            git push -q
+            echo "changed=1" >> "$GITHUB_OUTPUT"
+          fi
+  dua-len-web:
+    needs: lay-ban-moi
+    if: needs.lay-ban-moi.outputs.changed == '1' || github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deploy
+        uses: actions/deploy-pages@v4
