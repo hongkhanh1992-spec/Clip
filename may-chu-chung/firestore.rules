@@ -1,0 +1,38 @@
+rules_version = '2';
+// Máy chủ chung Firebase (dự án so-dcat) cho Sổ dụng cụ an toàn điện của các đơn vị.
+//  donvi/{ma.khoá}         đầu kho dữ liệu của một đơn vị (rev, n, ten, ma, t); id có khoá bí mật nên không đoán được
+//  donvi/{ma.khoá}/p/{i}   các đoạn JSON dữ liệu (s)
+//  tem/{ma}                tra cứu tem công khai: chỉ Mã số, Loại, Tên, Cấp điện áp, Đơn vị, BBTN, Ngày TN, Chu kỳ (csv)
+//  temw/{ma}               giữ chỗ mã đơn vị + khoá ghi (w), không ai đọc được
+// Không cho liệt kê (list) hay xoá: chỉ ai có đúng khoá mới đọc/ghi được kho của đơn vị đó.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function okMa(ma) { return ma.matches('^[a-z0-9][a-z0-9-]{1,39}$'); }
+    function okId(id) { return id.matches('^[a-z0-9][a-z0-9-]{1,39}[.][A-Za-z0-9_-]{24,64}$'); }
+    match /donvi/{id} {
+      allow get: if okId(id);
+      allow create, update: if okId(id)
+        && request.resource.data.keys().hasOnly(['rev', 'n', 'ten', 'ma', 't'])
+        && request.resource.data.rev is int && request.resource.data.n is int && request.resource.data.n <= 40;
+      match /p/{i} {
+        allow get: if okId(id);
+        allow create, update: if okId(id) && i.matches('^[0-9]{1,2}$')
+          && request.resource.data.keys().hasOnly(['s']) && request.resource.data.s is string;
+      }
+    }
+    match /tem/{ma} {
+      allow get: if true;
+      allow create, update: if okMa(ma)
+        && request.resource.data.keys().hasOnly(['csv', 't', 'ten'])
+        && request.resource.data.t is string
+        && (resource == null || request.resource.data.t != resource.data.t)
+        && getAfter(/databases/$(db)/documents/temw/$(ma)).data.t == request.resource.data.t;
+    }
+    match /temw/{ma} {
+      allow create: if okMa(ma) && request.resource.data.keys().hasOnly(['w', 't'])
+        && request.resource.data.w is string && request.resource.data.w.size() >= 24 && request.resource.data.t is string;
+      allow update: if request.resource.data.keys().hasOnly(['w', 't']) && request.resource.data.w == resource.data.w
+        && request.resource.data.t is string;
+    }
+  }
+}

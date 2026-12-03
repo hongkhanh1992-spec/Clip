@@ -1,7 +1,7 @@
 // Bộ cài "Tạo hệ thống Sổ dụng cụ an toàn điện cho đơn vị".
 // Giải nén trình hướng dẫn (index.html, nằm sẵn trong .exe) vào %LOCALAPPDATA%\SoDCAT-DonVi\app,
 // chép chính nó vào đó, tạo biểu tượng "Sổ dụng cụ an toàn điện" trên màn hình, rồi mở bằng Edge/Chrome
-// (cửa sổ ứng dụng, hồ sơ trình duyệt bình thường để dùng luôn đăng nhập GitHub/Google sẵn có).
+// (cửa sổ ứng dụng, hồ sơ trình duyệt bình thường: sổ mở sau đó trong Edge vẫn là cùng dữ liệu).
 // Thiết lập xong, mở lại biểu tượng là vào thẳng web của đơn vị.
 #ifndef UNICODE
 #define UNICODE
