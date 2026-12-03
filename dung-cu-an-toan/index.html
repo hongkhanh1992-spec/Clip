@@ -2656,12 +2656,14 @@ function syncUi(){
 // (chạy: python3 may-chu-chung/chep-fb.py để chép lại vào hai trang sau khi sửa file này). Luật: may-chu-chung/firestore.rules.
 //
 // Cấu hình Firebase (một chỗ): window.DCAT_FB = {projectId, apiKey, authDomain, appId} lấy từ config.js (cạnh index.html),
-// nếu không có thì lấy ở localStorage "dcat-fb" (dán ở màn hình cài đặt). Thử nghiệm với Firebase Emulator: thêm
+// nếu không có thì lấy ở localStorage "<tiền tố>-fb" (dán ở màn hình cài đặt; tiền tố mặc định "dcat"). Thử nghiệm với Firebase Emulator: thêm
 // emuAuth: "http://127.0.0.1:9099", emuFs: "http://127.0.0.1:8080".
 // Địa chỉ đồng bộ dạng "fb2:<mã đơn vị>" (không còn khoá bí mật). Địa chỉ kiểu cũ "fb:<mã>.<khoá>" được hiểu là
 // cùng mã đơn vị trên máy chủ mới (để chuyển dữ liệu), khoá cũ không còn tác dụng.
 const FBS = (() => {
-  const AUTH_KEY = "dcat-fbauth", CFG_KEY = "dcat-fb";
+  // Bản trắng dùng khoá lưu riêng (window.DCAT_PREFIX = "dcatw" đặt trước mô-đun) để không lẫn với bản Lai Vung cùng địa chỉ web.
+  const PFX = (typeof window !== "undefined" && window.DCAT_PREFIX) || "dcat";
+  const AUTH_KEY = PFX + "-fbauth", CFG_KEY = PFX + "-fb";
   const CH = 250000;   // ký tự mỗi đoạn (≤ 750 KB UTF-8, dưới giới hạn 1 MiB của Firestore)
   const MA_RE = /^[a-z0-9][a-z0-9-]{1,39}$/;
   const ls = {
