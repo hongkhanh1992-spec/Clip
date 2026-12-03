@@ -1,0 +1,72 @@
+# Kho DCAT-VN/dcat-vn.github.io: bộ cài đơn vị (/), Sổ bản trắng (/so/), Mượn trả (/muon-tra/).
+# Cứ khoảng 10 phút lấy bản mới nhất từ kho nguồn (nhánh đang chạy GitHub Pages), chép vào đây và đưa lên web nếu có thay đổi.
+# Bản nguồn của file này: Clip/dcat-vn-site/.github/workflows/dong-bo-app.yml
+name: Dong bo app
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: dong-bo-app
+  cancel-in-progress: false
+jobs:
+  lay-ban-moi:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.lay.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: lay
+        name: Lay ban moi
+        run: |
+          set -euo pipefail
+          git clone -q --depth 1 --filter=blob:none --sparse -b claude/adoring-babbage-jyjgnb https://github.com/hongkhanh1992-spec/Clip.git /tmp/clip
+          git -C /tmp/clip sparse-checkout set don-vi-web/bo-cai dung-cu-an-toan-trang muon-tra-dcat-trang dcat-vn-site
+          c=/tmp/clip
+          test -s $c/don-vi-web/bo-cai/index.html && test -s $c/dung-cu-an-toan-trang/index.html && test -s $c/muon-tra-dcat-trang/index.html
+          grep -q 'dcat-vn.github.io/so/' $c/dung-cu-an-toan-trang/index.html
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github -exec rm -rf {} +
+          cp -r $c/don-vi-web/bo-cai/. ./
+          rm -f ./*.exe
+          mkdir -p so muon-tra
+          for f in $c/dung-cu-an-toan-trang/*; do case "$(basename "$f")" in *.gs) continue;; esac; cp "$f" so/; done
+          cp -r $c/muon-tra-dcat-trang/. muon-tra/
+          cp $c/dcat-vn-site/404.html $c/dcat-vn-site/README.md $c/dcat-vn-site/.nojekyll ./
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "changed=0" >> "$GITHUB_OUTPUT"
+            # Giữ lịch chạy: GitHub tắt lịch nếu kho 60 ngày không có commit.
+            last=$(git log -1 --format=%ct)
+            if [ $(( $(date +%s) - last )) -gt $(( 40 * 86400 )) ]; then
+              git commit -q --allow-empty -m "Giu lich dong bo"
+              git push -q
+            fi
+          else
+            git commit -q -m "Cap nhat tu nguon $(git -C /tmp/clip rev-parse --short HEAD)"
+            git push -q
+            echo "changed=1" >> "$GITHUB_OUTPUT"
+          fi
+  dua-len-web:
+    needs: lay-ban-moi
+    if: needs.lay-ban-moi.outputs.changed == '1' || github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deploy
+        uses: actions/deploy-pages@v4

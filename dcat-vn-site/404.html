@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DCAT-VN · Sổ dụng cụ an toàn điện</title>
+<script>
+// Đường dẫn lạ trên dcat-vn.github.io: đường dẫn bắt đầu bằng /muon-tra về Mượn trả, /so về sổ, còn lại về bộ cài. Giữ nguyên ?q=… / #…
+var p = location.pathname.toLowerCase();
+location.replace((p.indexOf("/muon-tra") === 0 ? "/muon-tra/" : p.indexOf("/so") === 0 ? "/so/" : "/") + location.search + location.hash);
+</script>
+</head><body style="font-family:system-ui,sans-serif;text-align:center;padding:40px 16px">
+<p>Đang mở… <a href="/">Bấm vào đây nếu không tự mở</a></p>
+</body></html>
