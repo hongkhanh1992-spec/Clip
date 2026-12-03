@@ -1675,6 +1675,7 @@ function showCheck(parsed){
   const x = it || fromTag;
   if(!x.date || !/^\d{4}-\d{2}-\d{2}$/.test(x.date)){ out.innerHTML = `<div class="check st-bad"><p class="verdict">Tem thiếu ngày thí nghiệm</p></div>`; return; }
   const i = info(x.date, x.cycle);
+  const bbtn = splitNote(x.note || "").bbtn;
   const verdict = i.st === "bad" ? `QUÁ HẠN – KHÔNG ĐƯỢC SỬ DỤNG` : i.st === "warn" ? `Còn sử dụng được – sắp hết hạn` : `CÒN HẠN – ĐƯỢC SỬ DỤNG`;
   out.innerHTML = `<div class="check st-${i.st}">
     <p class="verdict">${verdict}</p>
@@ -1682,6 +1683,7 @@ function showCheck(parsed){
     <dl class="kv">
       <dt>Dụng cụ</dt><dd>${esc(x.type)}${x.name && x.name !== x.type?` – ${esc(x.name)}`:""}</dd>
       ${x.code?`<dt>Mã số</dt><dd>${esc(x.code)}</dd>`:""}
+      ${bbtn?`<dt>BBTN</dt><dd>${esc(bbtn)}</dd>`:""}
       ${x.volt?`<dt>Cấp điện áp</dt><dd>${esc(x.volt)}</dd>`:""}
       ${x.owner?`<dt>Đơn vị</dt><dd>${esc(x.owner)}</dd>`:""}
       <dt>Thí nghiệm</dt><dd>${fmt(parseDate(x.date))} (chu kỳ ${x.cycle} tháng)</dd>
