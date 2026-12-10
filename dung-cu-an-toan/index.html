@@ -571,7 +571,7 @@ body.labels #labelView{display:block}
       </section>
       <section class="card" id="loansCard" style="grid-column:1/-1">
         <h2>Mượn trả dụng cụ an toàn</h2>
-        <p class="sub">Ai đang mượn dụng cụ nào và các lượt đã trả. Ghi mượn trả bằng trang <a href="https://hongkhanh1992-spec.github.io/Clip/muon-tra-dcat/" target="_blank" rel="noopener">Mượn trả DCAT</a>; dữ liệu tự cập nhật theo đồng bộ.</p>
+        <p class="sub">Ai đang mượn dụng cụ nào và các lượt đã trả. Ghi mượn trả bằng trang <a href="https://Laivung-D11.github.io/muon-tra.html" target="_blank" rel="noopener">Mượn trả DCAT</a>; dữ liệu tự cập nhật theo đồng bộ.</p>
         <div class="seg" id="loanSeg"><button type="button" data-lv="open" class="on">Đang mượn</button><button type="button" data-lv="done">Đã trả</button></div>
         <input id="loanQ" type="text" placeholder="Tìm theo tên người, mã số, loại…" autocomplete="off" style="margin:8px 0">
         <div id="loanList"></div>
@@ -1711,7 +1711,7 @@ function fromPayload(d){
 // Để máy chưa đăng nhập / chưa có sổ quét tem gọn vẫn thấy đủ thông tin. "" = tắt.
 // Mã đơn vị trên máy chủ chung Firebase để tra tem cũ (tem chưa có "~mã đơn vị"). "" = tắt.
 const TAG_LOOKUP_MA = "laivung-d11";
-const TAG_LOOKUP_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTTokjJxq2O2hWLsDJ_k-phrR_2_dP2TvyUtbIvacDdbyrl-N0JvdwGcYsG756e-ippFOoJRfi7k_2I/pub?gid=1930130721&single=true&output=csv";
+const TAG_LOOKUP_URL = "";   // trước đọc trang "Tra cứu tem" của Google Sheet cũ; nay chỉ dùng máy chủ Firebase (tem/<mã>)
 const tagPub = {};   // mã (chữ thường) -> {it} | "wait" | "fail"
 let tagCsvAt = 0;
 function parseCsv(t){

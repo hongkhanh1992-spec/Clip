@@ -1727,7 +1727,7 @@ function fromPayload(d){
 // Để máy chưa đăng nhập / chưa có sổ quét tem gọn vẫn thấy đủ thông tin. "" = tắt.
 // Mã đơn vị trên máy chủ chung Firebase để tra tem cũ (tem chưa có "~mã đơn vị"). "" = tắt.
 const TAG_LOOKUP_MA = "";
-const TAG_LOOKUP_URL = "";
+const TAG_LOOKUP_URL = "";   // trước đọc trang "Tra cứu tem" của Google Sheet cũ; nay chỉ dùng máy chủ Firebase (tem/<mã>)
 const tagPub = {};   // mã (chữ thường) -> {it} | "wait" | "fail"
 let tagCsvAt = 0;
 function parseCsv(t){
