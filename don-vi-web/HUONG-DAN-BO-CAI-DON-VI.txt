@@ -1,11 +1,20 @@
 BỘ CÀI "TẠO SỔ DỤNG CỤ AN TOÀN ĐIỆN CHO ĐƠN VỊ"  (SoDCAT-DonVi.exe)
 =====================================================================
-Gửi file SoDCAT-DonVi.exe cho đơn vị muốn dùng. Không cần tài khoản Google hay GitHub, miễn phí.
+Gửi file SoDCAT-DonVi.exe cho đơn vị muốn dùng. Miễn phí.
+Có 2 nơi lưu dữ liệu (chọn ở bước 2):
+ - Tài khoản Google của đơn vị (khuyên dùng): dữ liệu nằm trên Gmail của chính đơn vị, không phụ thuộc ai.
+   Đơn vị chỉ cần có sẵn một Gmail (Google bắt người dùng tự tạo Gmail, app không tạo thay được).
+ - Máy chủ chung: không cần tài khoản, dữ liệu nằm trên máy chủ so-dcat của người phát hành bộ cài.
 (Máy không chạy được .exe thì mở bản web: https://dcat-vn.github.io/)
 
 1. Mở SoDCAT-DonVi.exe (Windows 10/11, có Edge hoặc Chrome). Trên màn hình có thêm biểu tượng
    "Sổ dụng cụ an toàn điện".
-2. Nhập Tên đơn vị (VD Điện lực ABC) và Mã đơn vị (VD dienluc-abc), bấm "Tạo sổ".
+2. Nhập Tên đơn vị (VD Điện lực ABC) và Mã đơn vị (VD dienluc-abc), chọn nơi lưu, bấm "Đăng ký".
+   Chọn "Tài khoản Google của đơn vị": đăng nhập Gmail của đơn vị, bấm Cho phép. App tự tạo dự án
+   Firebase, cơ sở dữ liệu Firestore (Singapore), luật bảo vệ và sổ trên tài khoản đó (1–2 phút).
+   Google báo "ứng dụng chưa được xác minh" thì bấm Nâng cao -> Đi tới dcat-vn.github.io.
+   Google báo chưa đồng ý điều khoản: mở console.cloud.google.com bằng Gmail đó, bấm Đồng ý, rồi Đăng ký lại.
+   Đã tự tạo dự án Firebase: mở mục "Đã tự tạo dự án Firebase? Nhập Project ID", làm 4 bước trong đó.
    Máy tải về tệp "Khoi-phuc-So-DCAT-<mã>.txt": CẤT GIỮ, không đưa người ngoài.
 3. Bấm "Mở sổ trên máy này": sổ đã kết nối, vào với quyền người quản lý.
    Vào Cá nhân > Cài đặt: đặt mật khẩu chỉnh sửa, nhập dụng cụ (hoặc Nhập Excel), bật bắt buộc đăng ký.
@@ -15,7 +24,10 @@ Gửi file SoDCAT-DonVi.exe cho đơn vị muốn dùng. Không cần tài kho�
 5. Mượn trả DCAT: https://dcat-vn.github.io/muon-tra/
 6. Tem QR in từ sổ có kèm mã đơn vị, máy lạ quét tem vẫn thấy tên, BBTN, đơn vị, hạn thí nghiệm.
 
-Dữ liệu nằm trên máy chủ chung Firebase (dự án so-dcat của người phát hành bộ cài), mỗi đơn vị
+Đơn vị chọn máy chủ chung: dữ liệu nằm trên Firebase so-dcat của người phát hành bộ cài, mỗi đơn vị
 một kho riêng có khoá bí mật, đơn vị này không đọc được dữ liệu đơn vị khác.
 Gói miễn phí khoảng 50.000 lượt đọc/ngày; nếu hết thì sổ báo "hết lượt miễn phí hôm nay",
 dữ liệu vẫn lưu trên máy và tự gửi lại hôm sau.
+
+Đơn vị chọn tài khoản Google của mình: dữ liệu nằm trong dự án Firebase của đơn vị (xem, sao lưu ở
+console.firebase.google.com). Hạn mức miễn phí tính riêng cho từng đơn vị. Tệp khôi phục ghi cả tên dự án.

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chính sách bảo mật – Sổ DCAT</title>
+<style>body{margin:0;background:#eef1f5;color:#16202c;font:15px/1.6 system-ui,"Segoe UI",Roboto,sans-serif}main{max-width:720px;margin:0 auto;padding:20px 16px 40px}h1{font-size:22px}h2{font-size:17px;margin-top:22px}</style>
+</head>
+<body>
+<main>
+<h1>Chính sách bảo mật – Sổ dụng cụ an toàn điện (Sổ DCAT)</h1>
+<p>Sổ DCAT là ứng dụng web miễn phí giúp các đơn vị điện lực theo dõi hạn thí nghiệm dụng cụ an toàn điện. Trang này nói rõ ứng dụng làm gì khi bạn đăng nhập Google.</p>
+<h2>Quyền Google mà ứng dụng xin</h2>
+<p>Khi đơn vị bấm <b>Đăng ký</b> và chọn lưu trên tài khoản Google của đơn vị, ứng dụng xin quyền quản lý Google Cloud / Firebase (phạm vi <code>cloud-platform</code>) chỉ để làm một lần các việc sau trên chính tài khoản của đơn vị:</p>
+<ul>
+<li>tạo một dự án Google Cloud / Firebase mới tên "So DCAT &lt;mã đơn vị&gt;";</li>
+<li>bật Cloud Firestore, Firebase Rules, Firebase Management cho dự án đó;</li>
+<li>tạo cơ sở dữ liệu Firestore (Singapore) và dán luật bảo vệ dữ liệu;</li>
+<li>tạo sổ trống cho đơn vị trong cơ sở dữ liệu đó.</li>
+</ul>
+<p>Ứng dụng không đọc, không sửa, không xoá dự án, tệp, email hay dữ liệu nào khác trong tài khoản Google. Mã truy cập Google chỉ nằm trong trình duyệt của bạn trong lúc đăng ký, không gửi đi đâu khác ngoài máy chủ của Google, không lưu lại, và hết hạn sau tối đa 1 giờ.</p>
+<h2>Dữ liệu của đơn vị</h2>
+<p>Danh sách dụng cụ, người mượn trả và các ghi chép của đơn vị lưu trong dự án Firebase của chính đơn vị (hoặc máy chủ chung nếu đơn vị chọn như vậy) và trên các máy đã mở sổ. Người phát hành ứng dụng không thu thập, không bán, không chia sẻ dữ liệu này. Đơn vị có thể xem, xuất hoặc xoá dữ liệu bất cứ lúc nào tại console.firebase.google.com.</p>
+<h2>Thu hồi quyền</h2>
+<p>Bạn có thể thu hồi quyền đã cấp cho "Sổ DCAT" tại <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Việc này không ảnh hưởng sổ đã tạo.</p>
+<h2>Liên hệ</h2>
+<p>Thắc mắc về chính sách này: gửi qua email hỗ trợ hiện trên màn hình đăng nhập Google của ứng dụng.</p>
+<p><a href="./">Về trang Tạo Sổ DCAT cho đơn vị</a></p>
+</main>
+</body>
+</html>
