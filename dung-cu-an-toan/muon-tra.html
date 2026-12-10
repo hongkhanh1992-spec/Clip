@@ -209,7 +209,12 @@ label.f span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
   <section class="view on" id="vHome">
     <div class="card hide" id="needConn">
       <h2>Kết nối với sổ dụng cụ</h2>
-      <p class="muted" style="margin-top:0">Máy này chưa nối với dữ liệu chung của Sổ dụng cụ an toàn điện. Trên máy quản lý mở app Sổ dụng cụ → <b>Cá nhân › Đồng bộ giữa các máy › Mã QR để kết nối máy khác</b>, rồi quét mã đó.</p>
+      <p class="muted" style="margin-top:0">Máy này chưa nối với dữ liệu chung của Sổ dụng cụ an toàn điện. Người quản lý nhập tài khoản admin bên dưới là nối ngay. Hoặc trên máy quản lý mở app Sổ dụng cụ → <b>Cá nhân › Đồng bộ giữa các máy › Mã QR để kết nối máy khác</b>, rồi quét mã đó.</p>
+      <form id="adminForm" style="margin:0 0 12px" autocomplete="on">
+        <label class="f"><span>Tài khoản admin</span><input id="adminUser" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+        <label class="f"><span>Mật khẩu</span><input id="adminPass" type="password" autocomplete="current-password"></label>
+        <button type="submit" class="btn pri">Đăng nhập admin</button> <span class="muted" id="adminMsg"></span>
+      </form>
       <div class="row"><button type="button" class="btn pri" id="btnConnScan"><svg class="ico"><use href="#i-cam"/></svg>Quét mã QR kết nối</button></div>
       <details style="margin-top:10px"><summary class="muted">Hoặc dán địa chỉ dữ liệu chung</summary>
         <label class="f"><span>Địa chỉ (…/exec)</span><input id="connUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec"></label>
@@ -1217,6 +1222,31 @@ ${images.length ? `<drawing r:id="rId1"/>` : ""}
 }
 
 /* ============ Kết nối / cài đặt ============ */
+// ===== Tài khoản quản trị (admin) chính =====
+// ADMIN_LOGIN = địa chỉ dữ liệu chung đã mã hoá bằng "tài khoản + mật khẩu" (PBKDF2-SHA256 + AES-GCM).
+// Máy mới mở web chỉ cần nhập đúng tài khoản admin là giải mã được địa chỉ, tự nối dữ liệu chung.
+// Không có mật khẩu nào nằm trong mã nguồn. Sinh bằng: node may-chu-chung/tao-tai-khoan-admin.mjs
+const ADMIN_LOGIN = {"n": 310000, "s": "CslDtrWpk_mQyBWx4GLOmw", "iv": "7oPWlyNbHiY4QqDN", "c": "VKz1h1HHeEH_S1okEe3hLwD941zK2f7FJvMnGYmVpC3SqLSdnp5ZAFK0HsvNKmbXBabMou_PMQ3N2cnDX86o"};
+async function adminOpen(u, p){
+  const A = ADMIN_LOGIN;
+  if(!A || !window.crypto || !crypto.subtle) return null;
+  const d = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+  try {
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(String(u).trim().toLowerCase() + "\n" + p), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey({name: "PBKDF2", hash: "SHA-256", salt: d(A.s), iterations: A.n}, base, {name: "AES-GCM", length: 256}, false, ["decrypt"]);
+    return new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: d(A.iv)}, key, d(A.c)));
+  } catch(e){ return null; }
+}
+$("adminForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const m = t => $("adminMsg").textContent = t;
+  m("Đang kiểm tra tài khoản…");
+  const url = await adminOpen($("adminUser").value, $("adminPass").value);
+  if(!url){ m("Sai tài khoản hoặc mật khẩu."); $("adminPass").select(); return; }
+  m(""); $("adminPass").value = "";
+  await connect(url, "");
+});
+if(!ADMIN_LOGIN) $("adminForm").classList.add("hide");
 async function connect(url, key){
   url = String(url || "").trim();
   if(!FBS.parse(url) && !/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(url)){ toast("Địa chỉ không đúng (phải là …/exec của Google Apps Script)."); return; }

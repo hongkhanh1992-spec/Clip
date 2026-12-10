@@ -139,6 +139,9 @@ h, n = re.subn(r"/\^dcat-/\.test\(k\)", "/^dcatw-/.test(k)", h)
 if n != 2: sys.exit(f"MOVE: thấy {n} chỗ /^dcat-/")
 sub('const PRESET_SYNC_URL = "";', 'const PRESET_SYNC_URL = "";', 1)   # phải để trống
 sub('const PRESET_REPORT = null;', 'const PRESET_REPORT = null;', 1)  # phải để trống
+# Tài khoản admin chính của Lai Vung (địa chỉ dữ liệu đã mã hoá) -> bản trắng không có.
+h, n = re.subn(r'const ADMIN_LOGIN = [^;\n]*;', 'const ADMIN_LOGIN = null;', h)
+if n != 1: sys.exit("Không thấy ADMIN_LOGIN")
 # Tra cứu tem công khai trỏ vào dữ liệu của bản chính -> bản trắng tắt.
 h, n = re.subn(r'const TAG_LOOKUP_MA = "[^"]*";', 'const TAG_LOOKUP_MA = "";', h)
 if n != 1: sys.exit("Không thấy TAG_LOOKUP_MA")
@@ -190,6 +193,8 @@ h = h.replace("<head>", '<head>\n<script>if(location.href.toLowerCase().indexOf(
 h = h.replace(" Lai Vung", "")
 h, n = re.subn(r'var MOVE_TO = "[^"]*";', 'var MOVE_TO = "";', h)
 assert n == 1, "MOVE_TO"
+h, n = re.subn(r'const ADMIN_LOGIN = [^;\n]*;', 'const ADMIN_LOGIN = null;', h)
+assert n == 1, "ADMIN_LOGIN"
 open(f"{mt}/index.html", "w", encoding="utf-8").write(h)
 s = open(f"{mt}/sw.js", encoding="utf-8").read()
 s = re.sub(r'"mtdc-v(\d+)"', r'"mtdcw-v\1"', s)
