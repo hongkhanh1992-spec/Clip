@@ -191,7 +191,7 @@ assert not re.search(r"macros/s/[A-Za-z0-9_-]{20,}", h)
 h = h.replace("https://hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan/", app_url)
 assert "hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan" not in h
 # Địa chỉ cũ của trang Mượn trả (bản trắng) tự chuyển sang địa chỉ mới
-h = h.replace("<head>", '<head>\n<script>if(location.href.toLowerCase().indexOf(' + repr(old_mt.lower()) + ') === 0) location.replace(' + repr(mt_url) + ' + location.search + location.hash);</script>', 1)
+h = h.replace("<head>", '<head>\n<script>if(location.href.toLowerCase().indexOf(' + repr(old_mt.lower()) + ') === 0) location.replace(' + repr(mt_url) + ' + location.search + location.hash.replace(/^#move=.*/, ""));</script>', 1)
 h = h.replace(" Lai Vung", "")
 h, n = re.subn(r'var MOVE_TO = "[^"]*";', 'var MOVE_TO = "";', h)
 assert n == 1, "MOVE_TO"
