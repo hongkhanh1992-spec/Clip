@@ -18,6 +18,7 @@ assert h.count('/*RULES*/""') == 1
 h = h.replace('/*RULES*/""', json.dumps(open("../may-chu-chung/firestore.rules", encoding="utf-8").read(), ensure_ascii=False))
 open("bo-cai/index.html", "w", encoding="utf-8").write(h)
 shutil.copy("../dung-cu-an-toan/icon-192.png", "bo-cai/icon-192.png")
+shutil.copy("bao-mat.html", "bo-cai/bao-mat.html")
 PY
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/windows" "$T/dung-cu-an-toan"
