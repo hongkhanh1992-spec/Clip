@@ -4,6 +4,8 @@ rules_version = '2';
 //  donvi/{ma.khoá}/p/{i}   các đoạn JSON dữ liệu (s)
 //  tem/{ma}                tra cứu tem công khai: chỉ Mã số, Loại, Tên, Cấp điện áp, Đơn vị, BBTN, Ngày TN, Chu kỳ (csv)
 //  dn/{ma}                 tài khoản admin chính: địa chỉ kho đã mã hoá (c), công khai đọc
+//  tk/{tên đăng nhập}      danh bạ tài khoản đơn vị: địa chỉ sổ mã hoá bằng tên đăng nhập + mật khẩu (c), công khai đọc
+//  tkw/{tên đăng nhập}     giữ chỗ tên đăng nhập + khoá ghi (w), không ai đọc được
 //  temw/{ma}               giữ chỗ mã đơn vị + khoá ghi (w), không ai đọc được
 // Không cho liệt kê (list) hay xoá: chỉ ai có đúng khoá mới đọc/ghi được kho của đơn vị đó.
 service cloud.firestore {
@@ -39,6 +41,23 @@ service cloud.firestore {
         && request.resource.data.t is string
         && (resource == null || request.resource.data.t != resource.data.t)
         && getAfter(/databases/$(db)/documents/temw/$(ma)).data.t == request.resource.data.t;
+    }
+    // tk/{u}: danh bạ tài khoản đơn vị (đăng nhập bằng tên + mật khẩu trên trang dcat-vn.github.io).
+    function okTk(u) { return u.matches('^[a-z0-9][a-z0-9._-]{2,39}$'); }
+    match /tk/{u} {
+      allow get: if true;
+      allow create, update: if okTk(u)
+        && request.resource.data.keys().hasOnly(['c', 't'])
+        && request.resource.data.c is string && request.resource.data.c.size() < 4000
+        && request.resource.data.t is string
+        && (resource == null || request.resource.data.t != resource.data.t)
+        && getAfter(/databases/$(db)/documents/tkw/$(u)).data.t == request.resource.data.t;
+    }
+    match /tkw/{u} {
+      allow create: if okTk(u) && request.resource.data.keys().hasOnly(['w', 't'])
+        && request.resource.data.w is string && request.resource.data.w.size() >= 24 && request.resource.data.t is string;
+      allow update: if request.resource.data.keys().hasOnly(['w', 't']) && request.resource.data.w == resource.data.w
+        && request.resource.data.t is string;
     }
     match /temw/{ma} {
       allow create: if okMa(ma) && request.resource.data.keys().hasOnly(['w', 't'])

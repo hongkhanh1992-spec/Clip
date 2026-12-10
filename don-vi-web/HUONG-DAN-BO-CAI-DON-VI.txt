@@ -9,7 +9,11 @@ Có 2 nơi lưu dữ liệu (chọn ở bước 2):
 
 1. Mở SoDCAT-DonVi.exe (Windows 10/11, có Edge hoặc Chrome). Trên màn hình có thêm biểu tượng
    "Sổ dụng cụ an toàn điện".
-2. Nhập Tên đơn vị (VD Điện lực ABC) và Mã đơn vị (VD dienluc-abc), chọn nơi lưu, bấm "Đăng ký".
+2. Trang mở ra có 2 nút: ĐĂNG KÝ (đơn vị chưa có sổ) và ĐĂNG NHẬP (đơn vị đã có sổ).
+   Đăng ký: nhập Tên đơn vị (VD Điện lực ABC), Mã đơn vị (VD dienluc-abc), Tên đăng nhập, Mật khẩu
+   (ít nhất 8 ký tự), chọn nơi lưu, bấm "Đăng ký".
+   Đăng nhập (máy khác, điện thoại): mở https://dcat-vn.github.io/, bấm Đăng nhập, gõ tên đăng nhập
+   + mật khẩu là vào đúng sổ của đơn vị, có quyền chỉnh sửa.
    Chọn "Tài khoản Google của đơn vị": đăng nhập Gmail của đơn vị, bấm Cho phép. App tự tạo dự án
    Firebase, cơ sở dữ liệu Firestore (Singapore), luật bảo vệ và sổ trên tài khoản đó (1–2 phút).
    Google báo "ứng dụng chưa được xác minh" thì bấm Nâng cao -> Đi tới dcat-vn.github.io.
