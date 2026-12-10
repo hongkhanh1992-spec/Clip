@@ -3212,7 +3212,7 @@ function meUi(){
   const ini = s => (String(s).trim().split(/\s+/).pop() || "?").charAt(0).toUpperCase();
   $("meWho").innerHTML = on
     ? `<div class="who"><span class="ava">${esc(ini(a.n))}</span><div><b>${esc(a.n)}</b><small>${esc([a.dv, a.sdt].filter(Boolean).join(" · ") || "Người xem đã đăng ký")}${admin ? " · đang đăng nhập admin" : ""}</small></div><button type="button" class="out" id="meOut">Đăng xuất</button></div>`
-    : `<div class="who"><span class="ava">${admin ? "QL" : `<svg class="ico" style="width:26px;height:26px"><use href="#i-user"/></svg>`}</span><div><b>${admin ? "Admin" + (state.pw.u ? " (" + esc(state.pw.u) + ")" : "") : "Chưa đăng nhập"}</b><small>${admin ? "Đang đăng nhập admin, chỉnh sửa được" : "Đăng nhập để hiện tên của bạn"}</small></div>${admin ? `<button type="button" class="out" id="meLock">Khoá lại</button>` : ""}</div>
+    : `<div class="who"><span class="ava">${admin ? "QL" : `<svg class="ico" style="width:26px;height:26px"><use href="#i-user"/></svg>`}</span><div><b>${admin ? (state.pw.u ? esc(state.pw.u) : "Admin") : "Chưa đăng nhập"}</b><small>${admin ? "Đang đăng nhập admin, chỉnh sửa được" : "Đăng nhập để hiện tên của bạn"}</small></div>${admin ? `<button type="button" class="out" id="meLock">Khoá lại</button>` : ""}</div>
        <div class="row" style="margin-top:12px"><button type="button" class="login" id="meLogin">Đăng nhập / Đăng ký</button>${!admin && state.pw && state.pw.h ? `<button type="button" class="out" id="meUnlock" style="margin-left:0">Đăng nhập admin</button>` : ""}</div>`;
   const c = {bad:0, warn:0, ok:0}; state.items.forEach(it => c[info(it.date, it.cycle).st]++);
   $("meBad").textContent = c.bad; $("meWarn").textContent = c.warn; $("meAll").textContent = state.items.length;
