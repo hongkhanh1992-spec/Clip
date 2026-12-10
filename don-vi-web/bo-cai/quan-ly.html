@@ -67,7 +67,7 @@ code{font-size:13px;background:var(--soft);padding:1px 5px;border-radius:4px}
     <tbody id="tb"></tbody>
   </table>
   </div>
-  <p class="muted">Mật khẩu chỉ lưu dạng đã mã hoá nên không ai xem lại được, kể cả bạn. Đơn vị quên mật khẩu thì bấm <b>Đặt lại mật khẩu</b> để tạo mật khẩu tạm rồi gửi cho họ; họ đăng nhập xong nên đổi lại trong sổ (Cài đặt › Tài khoản admin).</p>
+  <p class="muted">Mật khẩu chỉ lưu dạng đã mã hoá nên không ai xem lại được, kể cả bạn. Đơn vị quên mật khẩu thì bấm <b>Đặt lại mật khẩu</b> để tạo mật khẩu tạm rồi gửi cho họ; họ đăng nhập xong nên đổi lại trong sổ (Cài đặt › Tài khoản admin). Nút <b>Xoá</b> chỉ bỏ tên đăng nhập (VD tên cũ bị trùng), không xoá sổ hay dữ liệu của đơn vị.</p>
 </section>
 
 <section class="card" id="sReset" hidden>
@@ -342,10 +342,21 @@ function draw(){
   $("tb").innerHTML = list.map(r => "<tr><td>" + (r.ten ? esc(r.ten) : '<span class="muted">(chưa có thông tin, đơn vị đăng ký trước khi có danh sách)</span>') + "</td><td>" + esc(r.ma) + "</td><td><b>" + esc(r.un) + "</b></td>" +
     '<td class="opt">' + (r.noi === "g" ? '<span class="tag g">Google riêng' + (r.pj ? " · " + esc(r.pj) : "") + "</span>" : r.noi === "c" ? '<span class="tag">Máy chủ chung</span>' : "") + "</td>" +
     '<td class="opt">' + (r.at ? new Date(r.at).toLocaleDateString("vi-VN") : "") + "</td>" +
-    '<td class="act"><button data-un="' + esc(r.un) + '">Đặt lại mật khẩu</button></td></tr>').join("") ||
+    '<td class="act"><button data-un="' + esc(r.un) + '">Đặt lại mật khẩu</button> <button data-del="' + esc(r.un) + '">Xoá</button></td></tr>').join("") ||
     '<tr><td colspan="6" class="muted">Chưa có đơn vị nào.</td></tr>';
 }
-$("tb").onclick = e => {
+$("tb").onclick = async e => {
+  const x = e.target.closest("button[data-del]");
+  if(x){
+    const un = x.dataset.del;
+    if(!confirm("Xoá tên đăng nhập \"" + un + "\" khỏi danh sách?\n\nChỉ xoá tài khoản đăng nhập trên trang chủ; sổ và dữ liệu của đơn vị vẫn giữ nguyên.")) return;
+    x.disabled = true;
+    try {
+      await fs("POST", ":commit", {writes: ["tk", "tkw", "dk"].map(c => ({delete: P + "/" + c + "/" + un}))});
+      await load(); msg("mList", "Đã xoá tên đăng nhập " + un + ".", "ok");
+    } catch(err){ msg("mList", "Chưa xoá được: " + err.message, "bad"); x.disabled = false; }
+    return;
+  }
   const b = e.target.closest("button[data-un]"); if(!b) return;
   cur = rows.find(r => r.un === b.dataset.un); if(!cur) return;
   $("rUn").textContent = cur.un + (cur.ten ? " (" + cur.ten + ")" : "");
