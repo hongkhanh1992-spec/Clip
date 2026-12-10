@@ -33,6 +33,11 @@ button:disabled{opacity:.55;cursor:default}
 .msg.bad{background:var(--bad-bg);color:var(--bad)}
 .msg.warn{background:var(--warn-bg);color:var(--warn)}
 .msg:empty{display:none}
+.opt{display:grid;gap:6px}
+label.rad{display:flex;gap:8px;align-items:flex-start;font-weight:400;margin:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);cursor:pointer}
+label.rad input{width:auto;margin-top:4px}
+ol.steps li.ok{color:var(--ok)} ol.steps li.ok::marker{content:"✓  "}
+ol.steps li.run{font-weight:600} ol.steps li.bad{color:var(--bad)}
 ol.how{margin:8px 0 0;padding-left:22px}
 ol.how li{margin:4px 0}
 .addr{font-family:ui-monospace,Consolas,monospace;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 6px;word-break:break-all}
@@ -42,7 +47,7 @@ ol.how li{margin:4px 0}
 <body>
 <header>
   <h1>Tạo Sổ dụng cụ an toàn điện cho đơn vị</h1>
-  <p>Chỉ cần tên đơn vị. Không cần tài khoản Google hay GitHub. Miễn phí.</p>
+  <p>Nhập tên, mã đơn vị rồi bấm Đăng ký. Dữ liệu lưu trên tài khoản Google của chính đơn vị. Miễn phí.</p>
 </header>
 <main>
 
@@ -63,9 +68,25 @@ ol.how li{margin:4px 0}
   <input id="ten" autocomplete="off" placeholder="Điện lực ABC">
   <label for="ma">Mã đơn vị (chữ thường không dấu, số, dấu gạch ngang; VD: dienluc-abc)</label>
   <input id="ma" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="dienluc-abc">
-  <p class="muted">Mã đơn vị in kèm trên tem QR để máy lạ quét tem vẫn xem được tên, BBTN, đơn vị. Mỗi mã chỉ một đơn vị dùng.</p>
+  <p class="muted">Mã đơn vị in kèm trên tem QR để máy lạ quét tem vẫn xem được tên, BBTN, đơn vị.</p>
+  <label>Lưu dữ liệu ở đâu</label>
+  <div class="opt"><label class="rad"><input type="radio" name="noi" value="g" checked> <span><b>Tài khoản Google của đơn vị</b> (khuyên dùng): dữ liệu là của đơn vị, không phụ thuộc ai. Cần một Gmail của đơn vị.</span></label>
+  <label class="rad"><input type="radio" name="noi" value="c"> <span><b>Máy chủ chung</b>: không cần tài khoản, dữ liệu nằm trên máy chủ của người phát hành bộ cài.</span></label></div>
+  <ol class="how steps" id="gSteps" hidden></ol>
   <div class="msg" id="mNew"></div>
-  <div class="row"><button class="main big" id="go">Tạo sổ</button></div>
+  <div class="row"><button class="main big" id="go">Đăng ký</button></div>
+  <p class="muted" id="gHint">Bấm Đăng ký, chọn Gmail của đơn vị và bấm Cho phép: app tự tạo dự án Firebase, cơ sở dữ liệu, luật bảo vệ và sổ trên tài khoản đó (khoảng 1–2 phút). Nếu Google báo "ứng dụng chưa được xác minh", bấm <b>Nâng cao</b> → <b>Đi tới dcat-vn.github.io</b>.</p>
+  <details style="margin-top:14px" id="manBox"><summary>Đã tự tạo dự án Firebase? Nhập Project ID</summary>
+    <ol class="how">
+      <li>Vào <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">console.firebase.google.com</a>, đăng nhập Gmail của đơn vị, bấm <b>Tạo dự án</b> (Create a project), đặt tên (VD <b>so-dcat-dienluc-abc</b>), tắt Google Analytics, bấm Tạo.</li>
+      <li>Menu trái: <b>Build › Firestore Database</b> › <b>Create database</b>: chọn <b>Standard</b>, vị trí <b>asia-southeast1 (Singapore)</b>, chọn <b>Start in production mode</b>, bấm Create.</li>
+      <li>Mở thẻ <b>Rules</b>, xoá hết chữ cũ, bấm <button type="button" id="cpRules">Chép luật</button> rồi dán vào, bấm <b>Publish</b>.</li>
+      <li>Bấm bánh răng › <b>Project settings</b>, chép dòng <b>Project ID</b> dán vào ô dưới, bấm Đăng ký với dự án này.</li>
+    </ol>
+    <input id="pj" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="so-dcat-dienluc-abc">
+    <div class="row"><button id="goPj">Đăng ký với dự án này</button></div>
+    <div class="msg" id="mPj"></div>
+  </details>
   <details style="margin-top:14px"><summary>Đơn vị đã có sổ? Mở lại bằng tệp khôi phục</summary>
     <p class="muted">Dán dòng "Mã kết nối" (bắt đầu bằng fb:) trong tệp khôi phục đã tải lúc tạo sổ.</p>
     <input id="old" autocomplete="off" spellcheck="false" placeholder="fb:dienluc-abc.…">
@@ -78,7 +99,7 @@ ol.how li{margin:4px 0}
   <h2>Đã tạo sổ cho <span id="oTen"></span></h2>
   <div class="msg warn">Tệp khôi phục <b id="oFile"></b> vừa được tải về (thư mục Tải xuống). Cất giữ cẩn thận, không đưa người ngoài: mất hết các máy thì dùng tệp này để mở lại sổ.</div>
   <ol class="how">
-    <li>Bấm <b>Mở sổ trên máy này</b>: sổ tự kết nối máy chủ chung, vào được ngay với quyền người quản lý.</li>
+    <li>Bấm <b>Mở sổ trên máy này</b>: sổ tự kết nối <span id="oWhere">máy chủ chung</span>, vào được ngay với quyền người quản lý.</li>
     <li>Vào <b>Cá nhân → Cài đặt</b>: đặt <b>Mật khẩu chỉnh sửa</b>, nhập dụng cụ (hoặc <b>Nhập Excel</b>), rồi bật <b>bắt buộc đăng ký</b> nếu muốn.</li>
     <li>Máy khác, điện thoại: mở sổ, quét <b>mã QR kết nối</b> trong Cài đặt của máy này (hoặc mã QR cho phép xem). Sửa ở máy nào, máy khác thấy sau vài giây.</li>
     <li>Mượn trả DCAT: <span class="addr" id="oMt"></span> (cùng máy đã mở sổ thì tự kết nối).</li>
@@ -90,15 +111,23 @@ ol.how li{margin:4px 0}
 "use strict";
 const APP = "https://dcat-vn.github.io/so/";
 const MT = "https://dcat-vn.github.io/muon-tra/";
-// ===== Máy chủ chung Firebase (dự án so-dcat) cho đơn vị không có Google Sheet riêng =====
-// Địa chỉ đồng bộ dạng "fb:<mã đơn vị>.<khoá bí mật>". Dữ liệu ở donvi/<mã.khoá> (+ các đoạn p/0..n),
+// ===== Máy chủ Firebase: chung (dự án so-dcat) hoặc riêng của đơn vị (dự án Firebase trên tài khoản Google của đơn vị) =====
+// Địa chỉ đồng bộ dạng "fb:<mã đơn vị>.<khoá bí mật>" (máy chủ chung so-dcat)
+// hoặc "fb:<mã đơn vị>.<khoá bí mật>@<Project ID>" (máy chủ riêng của đơn vị, dán cùng luật may-chu-chung/firestore.rules).
+// Dữ liệu ở donvi/<mã.khoá> (+ các đoạn p/0..n),
 // trang tra cứu tem công khai ở tem/<mã> (chỉ mã, loại, tên, cấp điện áp, đơn vị, BBTN, ngày TN, chu kỳ).
 // Bản sao y hệt nằm trong dung-cu-an-toan/index.html và muon-tra-dcat/index.html (nguồn: may-chu-chung/fb-dong-bo.js).
 const FBS = (() => {
-  const P = "projects/so-dcat/databases/(default)/documents";
-  const API = "https://firestore.googleapis.com/v1/" + P;
+  const DEF = "so-dcat";
+  const PJ = /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/;
+  const Pof = pj => "projects/" + (pj || DEF) + "/databases/(default)/documents";
   const CH = 250000;   // ký tự mỗi đoạn (≤ 750 KB UTF-8, dưới giới hạn 1 MiB của Firestore)
-  const parse = u => { const m = /^fb:([a-z0-9][a-z0-9-]{1,39})\.([A-Za-z0-9_-]{24,64})$/.exec(String(u || "").trim()); return m ? {id: m[1] + "." + m[2], ma: m[1], key: m[2]} : null; };
+  const parse = u => {
+    const m = /^fb:([a-z0-9][a-z0-9-]{1,39})\.([A-Za-z0-9_-]{24,64})(?:@([a-z][a-z0-9-]{4,28}[a-z0-9]))?$/.exec(String(u || "").trim());
+    if(!m) return null;
+    const pj = m[3] && m[3] !== DEF ? m[3] : "";
+    return {id: m[1] + "." + m[2], ma: m[1], key: m[2], pj, own: !!pj, where: pj ? "máy chủ của đơn vị" : "máy chủ chung"};
+  };
   const sv = v => typeof v === "number" ? {integerValue: String(Math.round(v))} : {stringValue: String(v == null ? "" : v)};
   const gv = f => !f ? null : f.integerValue !== undefined ? Number(f.integerValue) : f.stringValue !== undefined ? f.stringValue : null;
   const rnd = n => { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, b => "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"[b & 63]).join(""); };
@@ -126,32 +155,44 @@ const FBS = (() => {
     const us = Object.keys(d.users || {}).sort().map(k => [k, d.users[k]]);
     return JSON.stringify([items, del, d.types || null, d.warnDays || 30, d.qrBase || "", d.su || 0, d.pw || null, d.acc || null, us]);
   }
-  async function req(method, path, body){
+  async function req(pj, method, path, body){
     let r;
-    try { r = await fetch(API + path, {method, cache: "no-store", headers: body ? {"Content-Type": "application/json"} : {}, body: body ? JSON.stringify(body) : undefined}); }
-    catch(e){ throw new Error(navigator.onLine === false ? "máy đang không có mạng" : "không kết nối được máy chủ chung (kiểm tra mạng)"); }
+    try { r = await fetch("https://firestore.googleapis.com/v1/" + Pof(pj) + path, {method, cache: "no-store", headers: body ? {"Content-Type": "application/json"} : {}, body: body ? JSON.stringify(body) : undefined}); }
+    catch(e){ throw new Error(navigator.onLine === false ? "máy đang không có mạng" : "không kết nối được " + (pj ? "máy chủ của đơn vị" : "máy chủ chung") + " (kiểm tra mạng)"); }
     let j = null; try { j = await r.json(); } catch(e){}
     return {s: r.status, j};
   }
-  function fail(r){
+  // Lỗi dễ hiểu. Với máy chủ riêng của đơn vị, phân biệt: sai Project ID, chưa tạo Firestore, chưa dán luật.
+  function fail(r, pj){
     const er = (r.j && (Array.isArray(r.j) ? r.j[0] && r.j[0].error : r.j.error)) || {};
-    const code = er.status || "";
-    const e = new Error(r.s === 429 || code === "RESOURCE_EXHAUSTED" ? "máy chủ chung đã hết lượt miễn phí hôm nay, ngày mai tự chạy lại"
-      : code === "PERMISSION_DENIED" ? "máy chủ chung từ chối (mã kết nối không đúng)" : "máy chủ chung báo lỗi " + (code || r.s));
-    e.code = code; return e;
+    const code = er.status || "", txt = String(er.message || ""), w = pj ? "máy chủ của đơn vị" : "máy chủ chung";
+    let m = r.s === 429 || code === "RESOURCE_EXHAUSTED" ? w + " đã hết lượt miễn phí hôm nay, ngày mai tự chạy lại"
+      : code === "PERMISSION_DENIED" ? w + " từ chối (mã kết nối không đúng)" : w + " báo lỗi " + (code || r.s);
+    let kind = "";
+    if(pj){
+      if(code === "PERMISSION_DENIED" && /on the service|has not been used|is disabled|does not exist|not found/i.test(txt)){ kind = "project"; m = "không tìm thấy dự án Firebase \"" + pj + "\" hoặc dự án chưa bật Firestore (kiểm tra lại Project ID)"; }
+      else if(code === "PERMISSION_DENIED"){ kind = "rules"; m = "máy chủ của đơn vị từ chối: chưa dán luật Firestore (bước Rules) hoặc mã kết nối không đúng"; }
+      else if(code === "NOT_FOUND" && /database/i.test(txt) && !/document/i.test(txt)){ kind = "db"; m = "dự án \"" + pj + "\" chưa tạo Firestore Database"; }
+      else if(code === "FAILED_PRECONDITION" && /datastore mode|database/i.test(txt)){ kind = "db"; m = "dự án \"" + pj + "\" chưa có Firestore Database đúng loại (chọn Firestore Native, Standard)"; }
+    }
+    const e = new Error(m);
+    e.code = kind === "db" ? "NO_DB" : code; e.kind = kind; return e;
   }
-  async function head(id){
-    const r = await req("GET", "/donvi/" + id);
-    if(r.s === 404) return null;
-    if(r.s !== 200) throw fail(r);
+  const missing = r => r.s === 404 && !/database/i.test(String(((r.j || {}).error || {}).message || "").replace(/projects\/[^"]*/g, ""));
+  async function head(c){
+    const id = c.id, pj = c.pj;
+    const r = await req(pj, "GET", "/donvi/" + id);
+    if(missing(r)) return null;
+    if(r.s !== 200) throw fail(r, pj);
     const f = r.j.fields || {};
     return {rev: gv(f.rev) || 0, n: gv(f.n) || 0, ten: gv(f.ten) || "", ut: r.j.updateTime};
   }
-  async function body(id, n){
+  async function body(c, n){
     if(!n) return {items: [], deleted: {}};
-    const docs = Array.from({length: n}, (_, i) => P + "/donvi/" + id + "/p/" + i);
-    const r = await req("POST", ":batchGet", {documents: docs});
-    if(r.s !== 200 || !Array.isArray(r.j)) throw fail(r);
+    const id = c.id, pj = c.pj;
+    const docs = Array.from({length: n}, (_, i) => Pof(pj) + "/donvi/" + id + "/p/" + i);
+    const r = await req(pj, "POST", ":batchGet", {documents: docs});
+    if(r.s !== 200 || !Array.isArray(r.j)) throw fail(r, pj);
     const parts = new Array(n).fill(null);
     r.j.forEach(x => { if(x.found){ const i = docs.indexOf(x.found.name); if(i >= 0) parts[i] = gv((x.found.fields || {}).s); } });
     if(parts.some(p => p == null)) throw Object.assign(new Error("dữ liệu chung đang được ghi"), {code: "ABORTED"});
@@ -168,7 +209,8 @@ const FBS = (() => {
   async function write(c, h, data, ten, tem){
     const json = JSON.stringify(data), parts = [];
     for(let i = 0; i < json.length; i += CH) parts.push(json.slice(i, i + CH));
-    if(parts.length > 40) throw new Error("dữ liệu quá lớn cho máy chủ chung");
+    if(parts.length > 40) throw new Error("dữ liệu quá lớn cho " + c.where);
+    const P = Pof(c.pj);
     const rev = (h ? h.rev : 0) + 1, t = rnd(12), nm = ten || (h && h.ten) || "";
     const w = parts.map((s, i) => ({update: {name: P + "/donvi/" + c.id + "/p/" + i, fields: {s: sv(s)}}}));
     w.push({update: {name: P + "/donvi/" + c.id, fields: {rev: sv(rev), n: sv(parts.length), ten: sv(nm), ma: sv(c.ma), t: sv(Date.now())}},
@@ -177,22 +219,22 @@ const FBS = (() => {
       w.push({update: {name: P + "/temw/" + c.ma, fields: {w: sv(c.key), t: sv(t)}}});
       w.push({update: {name: P + "/tem/" + c.ma, fields: {csv: sv(tagCsv(data)), t: sv(t), ten: sv(nm)}}});
     }
-    const r = await req("POST", ":commit", {writes: w});
+    const r = await req(c.pj, "POST", ":commit", {writes: w});
     if(r.s === 200) return rev;
-    throw fail(r);
+    throw fail(r, c.pj);
   }
   // Như một lần gọi Apps Script: send = null -> chỉ đọc (same nếu rev chưa đổi); send = dữ liệu -> gộp rồi ghi.
   async function call(url, send, rev){
-    const c = parse(url); if(!c) throw new Error("mã kết nối máy chủ chung không đúng");
+    const c = parse(url); if(!c) throw new Error("mã kết nối máy chủ Firebase không đúng");
     let tem = true;
     for(let n = 0; n < 6; n++){
       try {
-        const h = await head(c.id);
+        const h = await head(c);
         if(!send){
           if(h && rev && h.rev === rev) return {ok: true, rev, same: true, ten: h.ten};
-          return {ok: true, rev: h ? h.rev : 0, data: h ? await body(c.id, h.n) : {items: [], deleted: {}}, ten: h ? h.ten : ""};
+          return {ok: true, rev: h ? h.rev : 0, data: h ? await body(c, h.n) : {items: [], deleted: {}}, ten: h ? h.ten : ""};
         }
-        const cur = h ? await body(c.id, h.n) : {items: [], deleted: {}};
+        const cur = h ? await body(c, h.n) : {items: [], deleted: {}};
         const m = merge(cur, send);
         if(h && canon(m) === canon(cur)) return {ok: true, rev: h.rev, data: cur, ten: h.ten};
         return {ok: true, rev: await write(c, h, m, "", tem), data: m, ten: h ? h.ten : ""};
@@ -204,27 +246,53 @@ const FBS = (() => {
     }
     throw new Error("nhiều máy đang ghi cùng lúc, thử lại sau");
   }
-  // Đăng ký đơn vị mới: giữ mã đơn vị, tạo kho trống. Trả về địa chỉ đồng bộ "fb:…".
-  async function register(ma, ten){
-    ma = String(ma || "").trim().toLowerCase();
-    if(!/^[a-z0-9][a-z0-9-]{1,39}$/.test(ma)) throw new Error("Mã đơn vị chỉ gồm chữ thường không dấu, số, dấu gạch ngang (2–40 ký tự).");
-    const c = parse("fb:" + ma + "." + rnd(32));
-    try { await write(c, null, {items: [], deleted: {}}, ten, true); }
-    catch(e){ if(e.code === "PERMISSION_DENIED" || e.code === "ALREADY_EXISTS" || e.code === "FAILED_PRECONDITION") throw new Error("Mã đơn vị \"" + ma + "\" đã có đơn vị khác dùng. Chọn mã khác."); throw e; }
-    return "fb:" + c.id;
+  // Kiểm tra máy chủ riêng của đơn vị (Project ID) đã sẵn sàng: có dự án, có Firestore, đã dán luật.
+  // Trả về "" nếu được, hoặc câu báo lỗi dễ hiểu.
+  async function check(pj){
+    pj = String(pj || "").trim().toLowerCase();
+    if(!PJ.test(pj)) return "Project ID gồm 6–30 ký tự: chữ thường không dấu, số, dấu gạch ngang (VD: so-dcat-dienluc-abc).";
+    try {
+      const r = await req(pj, "GET", "/tem/zz-kiem-tra");
+      if(missing(r) || r.s === 200) return "";
+      return fail(r, pj).message;
+    } catch(e){ return e.message; }
   }
-  // Tra cứu tem công khai theo mã đơn vị -> chuỗi CSV ("" nếu chưa có)
-  async function tem(ma){
+  // Đăng ký đơn vị mới: giữ mã đơn vị, tạo kho trống. pj = Project ID Firebase riêng của đơn vị ("" = máy chủ chung).
+  // Trả về địa chỉ đồng bộ "fb:…" (thêm "@<Project ID>" khi dùng máy chủ riêng).
+  async function register(ma, ten, pj){
+    ma = String(ma || "").trim().toLowerCase();
+    pj = String(pj || "").trim().toLowerCase();
+    if(!/^[a-z0-9][a-z0-9-]{1,39}$/.test(ma)) throw new Error("Mã đơn vị chỉ gồm chữ thường không dấu, số, dấu gạch ngang (2–40 ký tự).");
+    if(pj && !PJ.test(pj)) throw new Error("Project ID không đúng (6–30 ký tự: chữ thường không dấu, số, dấu gạch ngang).");
+    const url = "fb:" + ma + "." + rnd(32) + (pj && pj !== DEF ? "@" + pj : "");
+    const c = parse(url);
+    try { await write(c, null, {items: [], deleted: {}}, ten, true); }
+    catch(e){
+      if(e.kind === "rules" && !(await check(c.pj))) e.kind = "";   // luật đã dán: bị từ chối vì mã đơn vị đã có kho khác giữ
+      if(e.kind) throw new Error(e.message.charAt(0).toUpperCase() + e.message.slice(1) + ".");
+      if(e.code === "PERMISSION_DENIED" || e.code === "ALREADY_EXISTS" || e.code === "FAILED_PRECONDITION") throw new Error("Mã đơn vị \"" + ma + "\" đã có đơn vị khác dùng" + (c.own ? " trên máy chủ này" : "") + ". Chọn mã khác.");
+      throw e;
+    }
+    return url;
+  }
+  // Tra cứu tem công khai theo mã đơn vị (+ Project ID nếu máy chủ riêng) -> chuỗi CSV ("" nếu chưa có)
+  async function tem(ma, pj){
     if(!/^[a-z0-9][a-z0-9-]{1,39}$/.test(String(ma || ""))) return "";
-    const r = await req("GET", "/tem/" + ma);
-    if(r.s === 404) return "";
-    if(r.s !== 200) throw fail(r);
+    pj = PJ.test(String(pj || "")) && pj !== DEF ? pj : "";
+    const r = await req(pj, "GET", "/tem/" + ma);
+    if(missing(r)) return "";
+    if(r.s !== 200) throw fail(r, pj);
     return gv((r.j.fields || {}).csv) || "";
   }
-  return {parse, call, register, tem, merge, canon};
+  return {parse, call, register, check, tem, merge, canon, PJ};
 })();
 
 const KEY = "sodcat-donvi2";
+const HOME = "https://dcat-vn.github.io/";
+// Mã OAuth (Web client ID) của ứng dụng "Sổ DCAT" trên Google Cloud: để đơn vị đăng nhập Google rồi app tự tạo
+// dự án Firebase + Firestore + luật trên tài khoản của chính đơn vị. "" = chưa bật, đơn vị làm tay (mục Project ID).
+const OAUTH_CLIENT_ID = "";
+const RULES = "rules_version = '2';\n// Máy chủ chung Firebase (dự án so-dcat) cho Sổ dụng cụ an toàn điện của các đơn vị.\n//  donvi/{ma.khoá}         đầu kho dữ liệu của một đơn vị (rev, n, ten, ma, t); id có khoá bí mật nên không đoán được\n//  donvi/{ma.khoá}/p/{i}   các đoạn JSON dữ liệu (s)\n//  tem/{ma}                tra cứu tem công khai: chỉ Mã số, Loại, Tên, Cấp điện áp, Đơn vị, BBTN, Ngày TN, Chu kỳ (csv)\n//  temw/{ma}               giữ chỗ mã đơn vị + khoá ghi (w), không ai đọc được\n// Không cho liệt kê (list) hay xoá: chỉ ai có đúng khoá mới đọc/ghi được kho của đơn vị đó.\nservice cloud.firestore {\n  match /databases/{db}/documents {\n    function okMa(ma) { return ma.matches('^[a-z0-9][a-z0-9-]{1,39}$'); }\n    function okId(id) { return id.matches('^[a-z0-9][a-z0-9-]{1,39}[.][A-Za-z0-9_-]{24,64}$'); }\n    match /donvi/{id} {\n      allow get: if okId(id);\n      allow create, update: if okId(id)\n        && request.resource.data.keys().hasOnly(['rev', 'n', 'ten', 'ma', 't'])\n        && request.resource.data.rev is int && request.resource.data.n is int && request.resource.data.n <= 40;\n      match /p/{i} {\n        allow get: if okId(id);\n        allow create, update: if okId(id) && i.matches('^[0-9]{1,2}$')\n          && request.resource.data.keys().hasOnly(['s']) && request.resource.data.s is string;\n      }\n    }\n    match /tem/{ma} {\n      allow get: if true;\n      allow create, update: if okMa(ma)\n        && request.resource.data.keys().hasOnly(['csv', 't', 'ten'])\n        && request.resource.data.t is string\n        && (resource == null || request.resource.data.t != resource.data.t)\n        && getAfter(/databases/$(db)/documents/temw/$(ma)).data.t == request.resource.data.t;\n    }\n    match /temw/{ma} {\n      allow create: if okMa(ma) && request.resource.data.keys().hasOnly(['w', 't'])\n        && request.resource.data.w is string && request.resource.data.w.size() >= 24 && request.resource.data.t is string;\n      allow update: if request.resource.data.keys().hasOnly(['w', 't']) && request.resource.data.w == resource.data.w\n        && request.resource.data.t is string;\n    }\n  }\n}\n";
 const $ = id => document.getElementById(id);
 let st = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ return {}; } })();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e){} };
@@ -237,7 +305,7 @@ function show(id){ for(const s of ["sDone", "sNew", "sOk"]) $(s).hidden = s !== 
 function keyFile(){
   const fn = "Khoi-phuc-So-DCAT-" + FBS.parse(st.url).ma + ".txt";
   const txt = "SỔ DỤNG CỤ AN TOÀN ĐIỆN – TỆP KHÔI PHỤC\r\n\r\nĐơn vị: " + st.ten + "\r\nTạo lúc: " + new Date(st.at || Date.now()).toLocaleString("vi-VN") +
-    "\r\n\r\nMã kết nối: " + st.url + "\r\n\r\nMở lại sổ trên máy mới: bấm vào link dưới (hoặc mở bộ cài, chọn \"Mở lại bằng tệp khôi phục\", dán Mã kết nối).\r\n" +
+    "\r\n\r\nMã kết nối: " + st.url + (FBS.parse(st.url).own ? "\r\nDữ liệu lưu trên tài khoản Google của đơn vị, dự án Firebase: " + FBS.parse(st.url).pj + " (xem tại console.firebase.google.com)" : "") + "\r\n\r\nMở lại sổ trên máy mới: bấm vào link dưới (hoặc mở bộ cài, chọn \"Mở lại bằng tệp khôi phục\", dán Mã kết nối).\r\n" +
     APP + "#sync=" + b64url(JSON.stringify({u: st.url, k: ""})) + "\r\n\r\nKHÔNG đưa tệp này cho người ngoài: ai có mã này đều sửa được sổ của đơn vị.\r\n";
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["﻿" + txt], {type: "text/plain;charset=utf-8"}));
@@ -250,6 +318,140 @@ function openApp(){
   location.href = APP + (first ? "#sync=" + b64url(JSON.stringify({u: st.url, k: ""})) : "");
 }
 
+const noi = () => (document.querySelector('input[name="noi"]:checked') || {}).value || "g";
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function syncNoi(){
+  const g = noi() === "g";
+  $("gHint").hidden = !g || !OAUTH_CLIENT_ID;
+  $("manBox").hidden = !g;
+  if(g && !OAUTH_CLIENT_ID) $("manBox").open = true;
+}
+document.querySelectorAll('input[name="noi"]').forEach(r => r.onchange = syncNoi);
+$("cpRules").onclick = async () => {
+  try { await navigator.clipboard.writeText(RULES); $("cpRules").textContent = "Đã chép ✓"; }
+  catch(e){ const t = document.createElement("textarea"); t.value = RULES; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); $("cpRules").textContent = "Đã chép ✓"; }
+  setTimeout(() => { $("cpRules").textContent = "Chép luật"; }, 2500);
+};
+
+// ---------- Đăng ký tự động trên tài khoản Google của đơn vị ----------
+const STEPS = ["Đăng nhập Google của đơn vị", "Tạo dự án trên tài khoản Google", "Bật Firestore", "Tạo cơ sở dữ liệu (Singapore)", "Dán luật bảo vệ dữ liệu", "Tạo sổ cho đơn vị"];
+function stepUi(i, bad){
+  const ol = $("gSteps"); ol.hidden = false;
+  ol.innerHTML = STEPS.map((t, k) => "<li class='" + (k < i ? "ok" : k === i ? (bad ? "bad" : "run") : "") + "'>" + t + (k === i && !bad ? "…" : "") + "</li>").join("");
+}
+let gisP = null;
+function loadGis(){
+  if(gisP) return gisP;
+  gisP = new Promise((ok, no) => {
+    const sc = document.createElement("script");
+    sc.src = "https://accounts.google.com/gsi/client"; sc.async = true;
+    sc.onload = () => ok(); sc.onerror = () => { gisP = null; no(new Error("Không tải được phần đăng nhập Google (kiểm tra mạng).")); };
+    document.head.appendChild(sc);
+  });
+  return gisP;
+}
+function gToken(){
+  return new Promise((ok, no) => {
+    const tc = google.accounts.oauth2.initTokenClient({
+      client_id: OAUTH_CLIENT_ID,
+      scope: "https://www.googleapis.com/auth/cloud-platform https://www.googleapis.com/auth/firebase",
+      callback: r => r && r.access_token ? ok(r.access_token) : no(new Error("Chưa cho phép truy cập Google.")),
+      error_callback: e => no(new Error(e && e.type === "popup_closed" ? "Đã đóng cửa sổ đăng nhập Google. Bấm Đăng ký lại." : e && e.type === "popup_failed_to_open" ? "Trình duyệt chặn cửa sổ đăng nhập Google: cho phép cửa sổ bật lên rồi bấm Đăng ký lại." : "Đăng nhập Google không thành công."))
+    });
+    tc.requestAccessToken({prompt: "select_account consent"});
+  });
+}
+async function gApi(tok, method, url, body){
+  let r;
+  try { r = await fetch(url, {method, headers: Object.assign({Authorization: "Bearer " + tok}, body ? {"Content-Type": "application/json"} : {}), body: body ? JSON.stringify(body) : undefined}); }
+  catch(e){ throw new Error("Không kết nối được Google (kiểm tra mạng)."); }
+  let j = {}; try { j = await r.json(); } catch(e){}
+  if(r.ok) return j;
+  const er = j.error || {}, e = new Error(er.message || ("Google báo lỗi " + r.status));
+  e.status = er.status || ""; e.http = r.status; throw e;
+}
+async function gWait(tok, base, op, what){
+  for(let n = 0; n < 90 && op && !op.done; n++){ await sleep(2000); op = await gApi(tok, "GET", base + op.name); }
+  if(op && op.error) throw new Error(what + ": " + (op.error.message || "lỗi"));
+  if(op && !op.done) throw new Error(what + " quá lâu, bấm Đăng ký lại.");
+  return op;
+}
+function newPj(ma){
+  const a = "abcdefghijklmnopqrstuvwxyz0123456789", r = new Uint8Array(4); crypto.getRandomValues(r);
+  const base = ("dcat-" + ma).slice(0, 25).replace(/-+$/, "");
+  return base + "-" + Array.from(r, b => a[b % 36]).join("");
+}
+function tosErr(e){
+  return /terms of service|ToS/i.test(e.message || "")
+    ? new Error("Tài khoản Google này chưa đồng ý điều khoản Google Cloud. Mở console.cloud.google.com (cùng Gmail), bấm Đồng ý (Agree), rồi quay lại bấm Đăng ký.")
+    : /quota|limit/i.test(e.message || "") && e.http !== 401 ? new Error("Tài khoản Google này đã hết số dự án được tạo. Xoá bớt dự án cũ hoặc dùng Gmail khác.") : e;
+}
+async function autoRegister(ten, ma){
+  stepUi(0); await loadGis();
+  const tok = await gToken();
+  // Lần trước làm dở (cùng mã đơn vị) thì làm tiếp trên dự án đó
+  let pj = st.pend && st.pend.ma === ma ? st.pend.pj : newPj(ma);
+  st.pend = {pj, ma, ten}; save();
+  stepUi(1);
+  const CRM = "https://cloudresourcemanager.googleapis.com/v3/";
+  let have = false;
+  try { await gApi(tok, "GET", CRM + "projects/" + pj); have = true; } catch(e){}
+  for(let n = 0; !have; n++){
+    try { await gWait(tok, CRM, await gApi(tok, "POST", CRM + "projects", {projectId: pj, displayName: ("So DCAT " + ma).slice(0, 30)}), "Tạo dự án"); have = true; }
+    catch(e){
+      if((e.status === "ALREADY_EXISTS" || e.http === 409) && n < 3){ pj = newPj(ma); st.pend.pj = pj; save(); continue; }
+      throw tosErr(e);
+    }
+  }
+  stepUi(2);
+  const SU = "https://serviceusage.googleapis.com/v1/";
+  for(let n = 0; ; n++){
+    try { await gWait(tok, SU, await gApi(tok, "POST", SU + "projects/" + pj + "/services:batchEnable", {serviceIds: ["firestore.googleapis.com", "firebaserules.googleapis.com", "firebase.googleapis.com"]}), "Bật Firestore"); break; }
+    catch(e){ if(n < 5){ await sleep(5000); continue; } throw tosErr(e); }
+  }
+  // Gắn Firebase để đơn vị xem/quản lý dữ liệu ở console.firebase.google.com (không bắt buộc)
+  try { const FB = "https://firebase.googleapis.com/v1beta1/"; await gWait(tok, FB, await gApi(tok, "POST", FB + "projects/" + pj + ":addFirebase", {}), "Gắn Firebase"); } catch(e){}
+  stepUi(3);
+  const FS = "https://firestore.googleapis.com/v1/";
+  for(let n = 0; ; n++){
+    try { await gWait(tok, FS, await gApi(tok, "POST", FS + "projects/" + pj + "/databases?databaseId=%28default%29", {type: "FIRESTORE_NATIVE", locationId: "asia-southeast1"}), "Tạo cơ sở dữ liệu"); break; }
+    catch(e){
+      if(e.status === "ALREADY_EXISTS" || e.http === 409) break;
+      if(n < 5){ await sleep(6000); continue; }
+      throw e;
+    }
+  }
+  stepUi(4);
+  const RU = "https://firebaserules.googleapis.com/v1/projects/" + pj;
+  for(let n = 0; ; n++){
+    try {
+      const rs = await gApi(tok, "POST", RU + "/rulesets", {source: {files: [{name: "firestore.rules", content: RULES}]}});
+      const rel = {name: "projects/" + pj + "/releases/cloud.firestore", rulesetName: rs.name};
+      try { await gApi(tok, "POST", RU + "/releases", rel); }
+      catch(e){ if(e.status === "ALREADY_EXISTS" || e.http === 409) await gApi(tok, "PATCH", RU + "/releases/cloud.firestore", {release: rel}); else throw e; }
+      break;
+    } catch(e){ if(n < 5){ await sleep(5000); continue; } throw e; }
+  }
+  stepUi(5);
+  // Luật mới cần khoảng 1 phút mới có hiệu lực
+  let url = "", last = "";
+  for(let n = 0; n < 36 && !url; n++){
+    last = await FBS.check(pj);
+    if(!last){ try { url = await FBS.register(ma, ten, pj); } catch(e){ last = e.message; if(/đã có đơn vị khác/.test(last)) throw e; } }
+    if(!url) await sleep(5000);
+  }
+  if(!url) throw new Error("Máy chủ của đơn vị chưa sẵn sàng (" + last + "). Đợi 1 phút rồi bấm Đăng ký lại.");
+  stepUi(STEPS.length);
+  return {url, pj};
+}
+async function done(ten, url){
+  st = {ten, url, at: Date.now(), opened: false}; save();
+  const fn = keyFile(), c = FBS.parse(url);
+  $("oTen").textContent = ten; $("oFile").textContent = fn; $("oMt").textContent = MT;
+  $("oWhere").textContent = c.own ? "máy chủ trên tài khoản Google của đơn vị (dự án " + c.pj + ")" : "máy chủ chung";
+  msg("mNew"); msg("mPj"); show("sOk");
+}
+
 $("ten").oninput = () => { if(!$("ma").dataset.touched) $("ma").value = cleanMa($("ten").value); };
 $("ma").oninput = () => { $("ma").dataset.touched = "1"; };
 $("ma").onchange = () => { $("ma").value = cleanMa($("ma").value); };
@@ -258,19 +460,38 @@ $("go").onclick = async () => {
   $("ma").value = ma;
   if(!ten) return msg("mNew", "Nhập tên đơn vị.", "bad");
   if(!/^[a-z0-9][a-z0-9-]{1,39}$/.test(ma)) return msg("mNew", "Mã đơn vị cần 2–40 ký tự: chữ thường không dấu, số, dấu gạch ngang.", "bad");
-  const b = $("go"); b.disabled = true; msg("mNew", "Đang tạo sổ…");
+  if(noi() === "g"){
+    if(!OAUTH_CLIENT_ID){ $("manBox").open = true; return msg("mNew", "Đăng ký tự động chưa bật. Làm 4 bước trong mục \"Đã tự tạo dự án Firebase?\" bên dưới.", "warn"); }
+    // Trang mở từ bộ cài (file://) không đăng nhập Google được: chuyển sang bản web, mang theo tên + mã
+    if(location.protocol === "file:"){ location.href = HOME + "#dk=" + b64url(JSON.stringify({ten, ma})); return; }
+  }
+  const b = $("go"); b.disabled = true; msg("mNew", noi() === "g" ? "Đang đăng ký, đừng đóng trang…" : "Đang tạo sổ…");
   try {
-    const url = await FBS.register(ma, ten);
-    st = {ten, url, at: Date.now(), opened: false}; save();
-    const fn = keyFile();
-    $("oTen").textContent = ten; $("oFile").textContent = fn; $("oMt").textContent = MT;
-    msg("mNew"); show("sOk");
-  } catch(e){ msg("mNew", e.message || String(e), "bad"); }
+    if(noi() === "g"){ const r = await autoRegister(ten, ma); delete st.pend; await done(ten, r.url); }
+    else await done(ten, await FBS.register(ma, ten));
+  } catch(e){
+    const ol = $("gSteps"), i = ol.querySelectorAll("li.ok").length;
+    if(noi() === "g" && !ol.hidden) stepUi(i, true);
+    msg("mNew", e.message || String(e), "bad");
+  }
+  b.disabled = false;
+};
+$("goPj").onclick = async () => {
+  const ten = $("ten").value.trim().replace(/\s+/g, " "), ma = cleanMa($("ma").value), pj = $("pj").value.trim().toLowerCase();
+  $("ma").value = ma; $("pj").value = pj;
+  if(!ten) return msg("mPj", "Nhập tên đơn vị ở trên.", "bad");
+  if(!/^[a-z0-9][a-z0-9-]{1,39}$/.test(ma)) return msg("mPj", "Mã đơn vị cần 2–40 ký tự: chữ thường không dấu, số, dấu gạch ngang.", "bad");
+  const b = $("goPj"); b.disabled = true; msg("mPj", "Đang kiểm tra dự án…");
+  try {
+    const er = await FBS.check(pj);
+    if(er) throw new Error(er.charAt(0).toUpperCase() + er.slice(1) + ".");
+    await done(ten, await FBS.register(ma, ten, pj));
+  } catch(e){ msg("mPj", e.message || String(e), "bad"); }
   b.disabled = false;
 };
 $("goOld").onclick = async () => {
   let v = $("old").value.trim();
-  const m = v.match(/fb:[a-z0-9-]+\.[A-Za-z0-9_-]+/); if(m) v = m[0];
+  const m = v.match(/fb:[a-z0-9-]+\.[A-Za-z0-9_-]+(@[a-z][a-z0-9-]{4,28}[a-z0-9])?/); if(m) v = m[0];
   if(!FBS.parse(v)) return msg("mOld", "Mã kết nối không đúng (dạng fb:ma-don-vi.xxxxxxxx…).", "bad");
   msg("mOld", "Đang kiểm tra…");
   try {
@@ -292,6 +513,19 @@ if(st.url && FBS.parse(st.url)){
   autoT = setTimeout(openApp, 1500);
   ["dKey", "dMt", "dNew"].forEach(id => $(id).addEventListener("click", () => { clearTimeout(autoT); $("dAuto").hidden = true; }));
 } else { $("dAuto").hidden = true; show("sNew"); }
+syncNoi();
+if(OAUTH_CLIENT_ID && location.protocol === "https:") loadGis().catch(() => {});
+// Đến từ bộ cài trên máy (file://): điền sẵn tên + mã, đơn vị bấm Đăng ký lần nữa để mở đăng nhập Google
+(() => {
+  const m = location.hash.match(/#dk=([A-Za-z0-9_-]+)/); if(!m) return;
+  try {
+    const d = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")))));
+    clearTimeout(autoT); $("dAuto").hidden = true; show("sNew");
+    $("ten").value = d.ten || ""; $("ma").value = d.ma || ""; $("ma").dataset.touched = "1";
+    history.replaceState(null, "", location.pathname);
+    msg("mNew", "Bấm Đăng ký để đăng nhập Google của đơn vị.", "warn");
+  } catch(e){}
+})();
 </script>
 </body>
 </html>
