@@ -681,16 +681,23 @@ body.labels #labelView{display:block}
         </section>
         <section class="card set" id="syncCard">
           <h2 id="syncHead">Đồng bộ giữa các máy</h2>
-          <p class="sub">Mọi máy (Windows, điện thoại…) dùng chung một dữ liệu trên Google Sheets: sửa ở máy nào thì máy khác tự cập nhật khi có mạng. Mất mạng app vẫn dùng bình thường.</p>
+          <p class="sub">Mọi máy (Windows, điện thoại…) dùng chung một dữ liệu trên máy chủ: sửa ở máy nào thì máy khác tự cập nhật khi có mạng. Mất mạng app vẫn dùng bình thường.</p>
           <div id="syncOff">
-            <label>Địa chỉ dữ liệu chung (URL Google Apps Script, kết thúc bằng /exec)
-              <input id="syncUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
-            <label style="margin-top:8px;max-width:260px">Mã bảo vệ (nếu có)
-              <input id="syncKey" autocomplete="off"></label>
-            <div class="row" style="margin-top:8px">
-              <button type="button" class="primary" id="btnSyncOn">Kết nối</button>
+            <div class="row">
+              <button type="button" class="primary hide" id="btnSyncRe">Kết nối lại</button>
+              <button type="button" class="primary hide" id="btnSyncAdmin">Đăng nhập admin để kết nối</button>
+              <button type="button" id="btnSyncScan">Quét mã QR kết nối</button>
             </div>
-            <p class="muted" style="margin:8px 0 0;font-size:14px">Máy thứ hai trở đi: không cần gõ địa chỉ, chỉ cần vào mục <b>Quét QR</b> quét mã QR kết nối hiện trên máy đã kết nối.</p>
+            <p class="muted" style="margin:8px 0 0;font-size:14px" id="syncOffHint">Bấm <b>Quét mã QR kết nối</b> rồi quét mã hiện trên máy đã kết nối (mục Cá nhân › Đồng bộ giữa các máy › Mã QR để kết nối máy khác).</p>
+            <details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Nâng cao: dán địa chỉ dữ liệu chung</summary>
+              <label style="margin-top:8px">Địa chỉ dữ liệu chung
+                <input id="syncUrl" placeholder="fb:… hoặc https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+              <label style="margin-top:8px;max-width:260px">Mã bảo vệ (nếu có)
+                <input id="syncKey" autocomplete="off"></label>
+              <div class="row" style="margin-top:8px">
+                <button type="button" id="btnSyncOn">Kết nối</button>
+              </div>
+            </details>
           </div>
           <div id="syncOn" class="hide">
             <p style="margin:0 0 8px">Đang kết nối: <span class="muted" id="syncWhere"></span></p>
@@ -2563,6 +2570,17 @@ function syncUi(){
   const on = !!syncCfg.url;
   $("syncOff").classList.toggle("hide", on); $("syncOn").classList.toggle("hide", !on);
   if(!on){ $("syncQrBox").classList.add("hide"); }
+  // (bọc try: lần gọi đầu chạy trước khi khai báo ADMIN_LOGIN / mật khẩu; lockUi gọi lại sau)
+  try {
+  const prev = !on && syncCfg.prev, adm = !on && !!ADMIN_LOGIN;
+  $("btnSyncRe").classList.toggle("hide", !prev);
+  $("btnSyncAdmin").classList.toggle("hide", !adm || !!prev);
+  $("syncOffHint").innerHTML = prev ? "Máy này vừa ngắt kết nối. Bấm <b>Kết nối lại</b> để dùng lại dữ liệu chung."
+    : adm ? "Người quản lý bấm <b>Đăng nhập admin để kết nối</b>. Người khác bấm <b>Quét mã QR kết nối</b> rồi quét mã hiện trên máy đã kết nối."
+    : "Bấm <b>Quét mã QR kết nối</b> rồi quét mã hiện trên máy đã kết nối (mục Cá nhân › Đồng bộ giữa các máy › Mã QR để kết nối máy khác).";
+  // Chỉ admin được ngắt kết nối (khi đã đặt tài khoản admin)
+  $("btnSyncOff").classList.toggle("hide", !!(state.pw && state.pw.h && !isUnlocked()));
+  } catch(e){}
   const fbc = on && FBS.parse(syncCfg.url);
   $("syncWhere").textContent = !on ? "" : fbc ? "Máy chủ chung · " + (syncCfg.ten ? syncCfg.ten + " · " : "") + "mã " + fbc.ma : syncCfg.url.replace(/^https:\/\//, "").slice(0, 48) + "…";
   let msg, cls = "";
@@ -2783,7 +2801,7 @@ function syncChanged(){
 }
 async function syncConnect(url, key){
   url = String(url || "").trim(); key = String(key || "").trim();
-  if(!FBS.parse(url) && !/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(url)){ alert("Địa chỉ phải là URL ứng dụng web của Google Apps Script, dạng https://script.google.com/macros/s/…/exec"); return false; }
+  if(!FBS.parse(url) && !/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(url)){ alert("Địa chỉ dữ liệu chung không đúng. Cách dễ nhất: quét mã QR kết nối trên máy đã kết nối."); return false; }
   freshBeforeJoin();
   syncCfg = {url, key, dirty: !!state.items.length}; syncErr = "";
   saveSyncCfg(); syncUi();
@@ -2804,9 +2822,13 @@ $("btnSyncOn").onclick = () => syncConnect($("syncUrl").value, $("syncKey").valu
 $("btnSyncNow").onclick = () => syncNow();
 $("syncChip").onclick = () => syncNow();
 $("btnSyncOff").onclick = () => {
-  if(!confirm("Ngắt kết nối? Máy này sẽ giữ dữ liệu hiện có nhưng không cập nhật với các máy khác nữa.")) return;
-  syncCfg = {off: true}; syncErr = ""; saveSyncCfg(); syncUi();
+  if(state.pw && state.pw.h && !isUnlocked()){ askUnlock(); return; }
+  if(!confirm("Ngắt kết nối? Máy này sẽ giữ dữ liệu hiện có nhưng không cập nhật với các máy khác nữa.\nMuốn dùng lại thì bấm Kết nối lại.")) return;
+  syncCfg = {off: true, prev: syncCfg.url, prevKey: syncCfg.key || ""}; syncErr = ""; saveSyncCfg(); syncUi();
 };
+$("btnSyncRe").onclick = () => syncCfg.prev && syncConnect(syncCfg.prev, syncCfg.prevKey);
+$("btnSyncAdmin").onclick = () => askUnlock();
+$("btnSyncScan").onclick = () => { setTab("scan"); setTimeout(() => $("btnScan").click(), 100); };
 $("btnSyncQr").onclick = () => {
   const box = $("syncQrBox");
   if(!box.classList.contains("hide")){ box.classList.add("hide"); return; }
@@ -2906,6 +2928,7 @@ function lockUi(){
   if(has && state.pw.u && !$("pwNewUser").value) $("pwNewUser").value = state.pw.u;
   $("btnPwOff").classList.toggle("hide", !has);
   if(!open && document.body.dataset.tab === "add") markTab("list");
+  syncUi();
   if(window.__gateReady) gateUi();
 }
 function askUnlock(){

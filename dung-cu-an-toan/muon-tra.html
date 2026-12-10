@@ -221,7 +221,7 @@ label.f span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
       </form>
       <div class="row"><button type="button" class="btn pri" id="btnConnScan"><svg class="ico"><use href="#i-cam"/></svg>Quét mã QR kết nối</button></div>
       <details style="margin-top:10px"><summary class="muted">Hoặc dán địa chỉ dữ liệu chung</summary>
-        <label class="f"><span>Địa chỉ (…/exec)</span><input id="connUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec"></label>
+        <label class="f"><span>Địa chỉ dữ liệu chung</span><input id="connUrl" placeholder="fb:… hoặc …/exec"></label>
         <label class="f"><span>Mã bảo vệ (nếu có)</span><input id="connKey"></label>
         <button type="button" class="btn" id="btnConnUrl">Kết nối</button>
       </details>
@@ -1253,7 +1253,7 @@ $("adminForm").addEventListener("submit", async e => {
 if(!ADMIN_LOGIN) $("adminForm").classList.add("hide");
 async function connect(url, key){
   url = String(url || "").trim();
-  if(!FBS.parse(url) && !/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(url)){ toast("Địa chỉ không đúng (phải là …/exec của Google Apps Script)."); return; }
+  if(!FBS.parse(url) && !/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(url)){ toast("Địa chỉ dữ liệu chung không đúng."); return; }
   const old = sync; sync = {url, key: key || ""}; err = "";
   await syncNow();
   if(err){ alert("Chưa kết nối được: " + err); sync = old; ls.set(K.sync, sync); renderAll(); return; }
