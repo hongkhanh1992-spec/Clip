@@ -1231,15 +1231,49 @@ ${images.length ? `<drawing r:id="rId1"/>` : ""}
 // Máy mới mở web chỉ cần nhập đúng tài khoản admin là giải mã được địa chỉ, tự nối dữ liệu chung.
 // Không có mật khẩu nào nằm trong mã nguồn. Sinh bằng: node may-chu-chung/tao-tai-khoan-admin.mjs
 const ADMIN_LOGIN = {"n": 310000, "s": "CslDtrWpk_mQyBWx4GLOmw", "iv": "7oPWlyNbHiY4QqDN", "c": "VKz1h1HHeEH_S1okEe3hLwD941zK2f7FJvMnGYmVpC3SqLSdnp5ZAFK0HsvNKmbXBabMou_PMQ3N2cnDX86o"};
+// Mật khẩu đổi trên web được lưu ở máy chủ (dn/<mã đơn vị>, ai cũng đọc được nhưng chỉ người có khoá kho mới ghi);
+// chưa có trên máy chủ thì dùng bản gắn sẵn ADMIN_LOGIN.
+const ADMIN_MA = "laivung-d11";
+const ADMIN_FS = "https://firestore.googleapis.com/v1/projects/so-dcat/databases/(default)/documents";
+const admB64d = s => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+const admB64e = a => btoa(String.fromCharCode(...a)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+async function adminKey(u, p, salt, n, use){
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(String(u).trim().toLowerCase() + "\n" + p), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name: "PBKDF2", hash: "SHA-256", salt, iterations: n}, base, {name: "AES-GCM", length: 256}, false, [use]);
+}
+async function adminBox(){
+  if(!ADMIN_LOGIN) return null;
+  if(ADMIN_MA){
+    let r; try { r = await fetch(ADMIN_FS + "/dn/" + ADMIN_MA, {cache: "no-store"}); } catch(e){ return null; }
+    if(r.ok){ try { const j = await r.json(); return JSON.parse(j.fields.c.stringValue); } catch(e){ return null; } }
+    if(r.status !== 404) return null;
+  }
+  return ADMIN_LOGIN;
+}
 async function adminOpen(u, p){
-  const A = ADMIN_LOGIN;
-  if(!A || !window.crypto || !crypto.subtle) return null;
-  const d = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+  if(!window.crypto || !crypto.subtle) return null;
+  const A = await adminBox(); if(!A) return null;
   try {
-    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(String(u).trim().toLowerCase() + "\n" + p), "PBKDF2", false, ["deriveKey"]);
-    const key = await crypto.subtle.deriveKey({name: "PBKDF2", hash: "SHA-256", salt: d(A.s), iterations: A.n}, base, {name: "AES-GCM", length: 256}, false, ["decrypt"]);
-    return new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: d(A.iv)}, key, d(A.c)));
+    const key = await adminKey(u, p, admB64d(A.s), A.n, "decrypt");
+    return new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: admB64d(A.iv)}, key, admB64d(A.c)));
   } catch(e){ return null; }
+}
+// Đổi tài khoản / mật khẩu admin: mã hoá lại địa chỉ kho bằng mật khẩu mới, ghi lên máy chủ (cần đúng khoá kho).
+async function adminSave(u, p, url){
+  const m = /^fb:([a-z0-9][a-z0-9-]{1,39})\.([A-Za-z0-9_-]{24,64})$/.exec(String(url || "").trim());
+  if(!m) throw new Error("máy này chưa nối máy chủ chung");
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), n = 310000;
+  const key = await adminKey(u, p, salt, n, "encrypt");
+  const c = new Uint8Array(await crypto.subtle.encrypt({name: "AES-GCM", iv}, key, new TextEncoder().encode(url)));
+  const box = {n, s: admB64e(salt), iv: admB64e(iv), c: admB64e(c)};
+  const t = admB64e(crypto.getRandomValues(new Uint8Array(9))), P = "projects/so-dcat/databases/(default)/documents";
+  const writes = [
+    {update: {name: P + "/temw/" + m[1], fields: {w: {stringValue: m[2]}, t: {stringValue: t}}}},
+    {update: {name: P + "/dn/" + m[1], fields: {c: {stringValue: JSON.stringify(box)}, t: {stringValue: t}}}}];
+  let r; try { r = await fetch(ADMIN_FS + ":commit", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({writes})}); }
+  catch(e){ throw new Error("không có mạng"); }
+  if(!r.ok) throw new Error("máy chủ từ chối (" + r.status + ")");
+  return box;
 }
 $("adminForm").addEventListener("submit", async e => {
   e.preventDefault();
