@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi">
 <head>
-<script>if(location.hostname==="hongkhanh1992-spec.github.io")location.replace("https://dcat-vn.github.io/"+location.search+location.hash);</script>
+<script>if(location.hostname==="hongkhanh1992-spec.github.io")location.replace("https://dcat-vn.github.io/"+location.search+location.hash.replace(/^#move=.*/,""));</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tạo Sổ DCAT cho đơn vị</title>
@@ -392,13 +392,22 @@ const TK = (() => {
   return {re, clean, get, put, info, seal, open, rnd, sha256hex};
 })();
 const UNLOCK = "dcatw-unlock";   // khoá "đã đăng nhập admin" của sổ bản trắng (cùng tên miền dcat-vn.github.io)
+// Mật khẩu yếu (dễ dò): ngắn, toàn một ký tự, dãy số/chữ quen thuộc, hoặc chứa tên đăng nhập.
+function weakPw(p, u){
+  p = String(p || ""); const l = p.toLowerCase(); u = String(u || "").trim().toLowerCase();
+  if(p.length < 8) return "Mật khẩu cần ít nhất 8 ký tự.";
+  if(/^(.)\1+$/.test(p) || "01234567890123456789".includes(l) || "98765432109876543210".includes(l) || "abcdefghijklmnopqrstuvwxyz".includes(l) || "qwertyuiopasdfghjklzxcvbnm".includes(l)
+    || /^(password|matkhau|admin|qwerty|abc|iloveyou|123)\W*\d*$/.test(l) || (u.length >= 3 && l.includes(u)))
+    return "Mật khẩu quá dễ đoán (dãy số, toàn một ký tự, hoặc chứa tên đăng nhập). Hãy chọn mật khẩu khác, nên có cả chữ và số.";
+  return "";
+}
 function regFields(){
   const ten = $("ten").value.trim().replace(/\s+/g, " "), ma = cleanMa($("ma").value), un = TK.clean($("rUser").value), pw = $("rPw").value;
   $("ma").value = ma; $("rUser").value = un;
   if(!ten) throw new Error("Nhập tên đơn vị.");
   if(!/^[a-z0-9][a-z0-9-]{1,39}$/.test(ma)) throw new Error("Mã đơn vị cần 2–40 ký tự: chữ thường không dấu, số, dấu gạch ngang.");
   if(!TK.re.test(un)) throw new Error("Tên đăng nhập cần 3–40 ký tự: chữ thường không dấu, số, dấu chấm, gạch dưới, gạch ngang.");
-  if(pw.length < 8) throw new Error("Mật khẩu cần ít nhất 8 ký tự.");
+  { const w = weakPw(pw, un); if(w) throw new Error(w); }
   if(pw !== $("rPw2").value) throw new Error("Hai lần nhập mật khẩu không giống nhau.");
   return {ten, ma, un, pw};
 }

@@ -10,6 +10,8 @@
   var MOVE_FROM = "https://hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan-trang/";
   var MOVE_TO = "https://dcat-vn.github.io/so/";
   function enc(s){ return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+  // Không chuyển tiếp #move=… nhận từ link lạ: #move chỉ do chính trang cũ tạo ra từ dữ liệu của máy.
+  function noMove(x){ return /^#move=/.test(x || "") ? "" : x; }
   function dec(s){ s = s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length % 4) s += "="; return decodeURIComponent(escape(atob(s))); }
   try {
     if(!MOVE_TO || location.protocol !== "https:") return;
@@ -18,10 +20,10 @@
       var l = {}, n = 0, k, i, sess = null;
       for(i = 0; i < localStorage.length; i++){ k = localStorage.key(i); if(/^dcatw-/.test(k)){ l[k] = localStorage.getItem(k); n++; } }
       try { sess = sessionStorage.getItem("dcatw-session"); } catch(e){}
-      var tail = location.search + location.hash;
+      var tail = location.search + noMove(location.hash);
       if(n){
-        var m = enc(JSON.stringify({l: l, s: sess, h: location.hash}));
-        if(m.length > 1500000){ delete l["dcatw-v1"]; m = enc(JSON.stringify({l: l, s: sess, h: location.hash})); }
+        var m = enc(JSON.stringify({l: l, s: sess, h: noMove(location.hash)}));
+        if(m.length > 1500000){ delete l["dcatw-v1"]; m = enc(JSON.stringify({l: l, s: sess, h: noMove(location.hash)})); }
         tail = location.search + "#move=" + m;
       }
       location.replace(MOVE_TO + tail);
@@ -30,7 +32,7 @@
     // Nhận đồ "chuyển nhà" (chỉ khi đến từ địa chỉ cũ); không ghi đè thứ máy đã có ở địa chỉ mới.
     if(/^#move=/.test(location.hash)){
       var h0 = "";
-      if(/^https:\/\/(hongkhanh1992-spec|laivung-d11)\.github\.io\//i.test(document.referrer || "")){
+      if(/^https:\/\/(hongkhanh1992-spec|laivung-d11)\.github\.io\//i.test(document.referrer || "") && (document.referrer || "").toLowerCase().indexOf(location.origin.toLowerCase() + "/") !== 0){
         var p = JSON.parse(dec(location.hash.slice(6)));
         h0 = p.h || "";
         // Đăng nhập không mang sang: địa chỉ mới vẫn hiện cửa sổ đăng nhập (tên đã điền sẵn, bấm "Đăng nhập lại", không cần quét mã).
@@ -49,10 +51,10 @@
       for(j = 0; j < localStorage.length; j++){ k2 = localStorage.key(j); if(k2.indexOf(pre) === 0){ l2["dcatw-" + k2.slice(pre.length)] = localStorage.getItem(k2); n2++; } }
       try { s2 = sessionStorage.getItem(pre + "session"); } catch(e){}
       var q2 = location.search.replace(/([?&]q=)([^&#]*)/, function(all, a, v){ return v.split("~").length === 3 ? a + v + "~laivung-d11" : all; });
-      var tail2 = q2 + location.hash;
+      var tail2 = q2 + noMove(location.hash);
       if(n2){
-        var m2 = enc(JSON.stringify({l: l2, s: s2, h: location.hash}));
-        if(m2.length > 1500000){ delete l2["dcatw-v1"]; m2 = enc(JSON.stringify({l: l2, s: s2, h: location.hash})); }
+        var m2 = enc(JSON.stringify({l: l2, s: s2, h: noMove(location.hash)}));
+        if(m2.length > 1500000){ delete l2["dcatw-v1"]; m2 = enc(JSON.stringify({l: l2, s: s2, h: noMove(location.hash)})); }
         tail2 = q2 + "#move=" + m2;
       }
       location.replace(SHARED + tail2);
@@ -526,6 +528,7 @@ body.labels #labelView{display:block}
       <p style="margin:10px 0 0;text-align:center"><button type="button" id="btnGateClose" class="hide">Quay lại</button></p>
       <p style="margin:14px 0 0;text-align:center"><button type="button" id="btnGateAdmin" style="border:0;background:none;color:var(--accent);min-height:0;padding:4px">Đăng nhập tài khoản admin (người quản lý)</button></p>
       <p id="gateSetupRow" style="margin:6px 0 0;text-align:center"><button type="button" id="btnGateSetup" style="border:0;background:none;color:var(--accent);min-height:0;padding:4px">Lần đầu dùng: thiết lập sổ mới cho đơn vị</button></p>
+      <p class="muted" style="margin:14px 0 0;font-size:12px;text-align:center">Sổ DCAT: phần mềm miễn phí theo dõi hạn thí nghiệm dụng cụ an toàn điện. Trang không bao giờ hỏi số thẻ, tài khoản ngân hàng hay mật khẩu Google. <a href="https://dcat-vn.github.io/bao-mat.html" target="_blank" rel="noopener">Chính sách bảo mật</a></p>
     </section>
   </section>
 
@@ -1083,7 +1086,7 @@ function fillTypeSelects(){
   const lv = $("ltType").value;
   $("ltType").innerHTML = `<option value="">Mọi loại</option>` + opts;
   $("ltType").value = lv;
-  $("cycleTable").innerHTML = names.map(n => `<tr><td>${esc(n)} <small class="muted">(${state.items.filter(x => x.type === n).length})</small></td><td><input type="number" min="1" max="120" value="${state.types[n]}" data-type="${esc(n)}" style="width:90px"><button type="button" data-apdung="${esc(n)}" style="display:block;margin-top:4px;white-space:nowrap" title="Đặt chu kỳ này cho mọi dụng cụ thuộc loại, tính lại hạn thí nghiệm"${lechCount(n) ? "" : " hidden"}>${apLabel(n)}</button></td><td style="text-align:right;white-space:nowrap"><button type="button" data-tren="${esc(n)}" title="Đổi tên loại này cho mọi dụng cụ">Đổi tên</button></td></tr>`).join("");
+  $("cycleTable").innerHTML = names.map(n => `<tr><td>${esc(n)} <small class="muted">(${state.items.filter(x => x.type === n).length})</small></td><td><input type="number" min="1" max="120" value="${esc(state.types[n])}" data-type="${esc(n)}" style="width:90px"><button type="button" data-apdung="${esc(n)}" style="display:block;margin-top:4px;white-space:nowrap" title="Đặt chu kỳ này cho mọi dụng cụ thuộc loại, tính lại hạn thí nghiệm"${lechCount(n) ? "" : " hidden"}>${apLabel(n)}</button></td><td style="text-align:right;white-space:nowrap"><button type="button" data-tren="${esc(n)}" title="Đổi tên loại này cho mọi dụng cụ">Đổi tên</button></td></tr>`).join("");
 }
 // Số dụng cụ của loại t đang có chu kỳ khác chu kỳ của loại.
 function lechCount(t){ const c = Number(state.types[t]); return state.items.filter(x => x.type === t && Number(x.cycle) !== c).length; }
@@ -1157,7 +1160,7 @@ function render(){
   $("btnFoldAll").classList.toggle("hide", q || gnames.length < 2);
   const rowHtml = x => { const due = fmt(x.i.due), dTN = fmt(parseDate(x.date));
     return `<tr class="it st-${x.i.st}${picked.has(x.id)?" picked":""}">
-    <td class="sel"><input type="checkbox" data-pick="${x.id}" ${picked.has(x.id)?"checked":""} aria-label="Chọn"></td>
+    <td class="sel"><input type="checkbox" data-pick="${esc(x.id)}" ${picked.has(x.id)?"checked":""} aria-label="Chọn"></td>
     <td class="c-main">${x.code?`<span class="code mcode">${hl(x.code, ws)}</span>`:""}<b>${hl(x.type, ws)}</b>${x.name && x.name !== x.type?` <span class="nm">· ${hl(x.name, ws)}</span>`:""}${x.volt?` <span class="nm">· ${hl(x.volt, ws)}</span>`:""}${x.note?`<div class="note">${hl(x.note, ws)}</div>`:""}</td>
     <td class="c-code" data-l="Mã số"><span class="code">${hl(x.code, ws)||"—"}</span></td>
     <td class="c-owner" data-l="Đơn vị">${hl(x.owner, ws)||"—"}</td>
@@ -1166,10 +1169,10 @@ function render(){
     <td class="c-dates">TN ${dTN} · <b>Hạn ${due}</b></td>
     <td class="c-st">${badge(x.i)}</td>
     <td class="act">
-      <button data-act="qr" data-id="${x.id}" class="qrb" title="Xem / in tem mã QR">Tem QR</button>
-      <button data-act="renew" data-id="${x.id}" title="Ghi nhận vừa thí nghiệm lại" class="edit-only">Đã TN lại</button>
-      <button data-act="edit" data-id="${x.id}" class="edit-only">Sửa</button>
-      <button data-act="del" data-id="${x.id}" class="danger edit-only" title="Xoá">Xoá</button>
+      <button data-act="qr" data-id="${esc(x.id)}" class="qrb" title="Xem / in tem mã QR">Tem QR</button>
+      <button data-act="renew" data-id="${esc(x.id)}" title="Ghi nhận vừa thí nghiệm lại" class="edit-only">Đã TN lại</button>
+      <button data-act="edit" data-id="${esc(x.id)}" class="edit-only">Sửa</button>
+      <button data-act="del" data-id="${esc(x.id)}" class="danger edit-only" title="Xoá">Xoá</button>
     </td></tr>`; };
   $("list").innerHTML = gnames.map(g => {
     const xs = groups.get(g), shut = !q && collapsed.has(g);
@@ -1747,7 +1750,7 @@ function parseScanned(text){
   return {code: text};
 }
 function fromPayload(d){
-  return {id:d.i || ("x-" + (d.c || "")), type:d.t||"", name:d.n||d.t||"", code:d.c||"", volt:d.u||"", owner:d.o||"", date:d.d, cycle:Number(d.k)||12, note:""};
+  return {id:(typeof d.i === "string" && /^[\w.:-]{1,80}$/.test(d.i) ? d.i : "") || ("x-" + String(d.c || "").slice(0, 80)), type:d.t||"", name:d.n||d.t||"", code:d.c||"", volt:d.u||"", owner:d.o||"", date:d.d, cycle:Number(d.k)||12, note:""};
 }
 
 // Tra cứu công khai: trang "Tra cứu tem" của Google Sheet dữ liệu chung, công bố lên web dạng CSV.
@@ -2098,7 +2101,7 @@ function pickRows(){
 }
 function renderPick(){
   const rows = pickRows();
-  $("ltPick").innerHTML = rows.length ? rows.map(({it,i}) => `<label><input type="checkbox" data-id="${it.id}" ${ltSelected.has(it.id)?"checked":""}>
+  $("ltPick").innerHTML = rows.length ? rows.map(({it,i}) => `<label><input type="checkbox" data-id="${esc(it.id)}" ${ltSelected.has(it.id)?"checked":""}>
     <span class="nm">${it.code?`<b>${esc(it.code)}</b> · `:""}<small>${esc(it.type)}</small><br><small>${esc(it.owner||"—")} · hạn ${fmt(i.due)}</small></span>${badge(i)}</label>`).join("")
     : `<p class="muted" style="padding:10px;margin:0">Không có dụng cụ nào khớp.</p>`;
 }
@@ -2878,13 +2881,14 @@ function syncChanged(){
 async function syncConnect(url, key){
   url = String(url || "").trim(); key = String(key || "").trim();
   if(!FBS.parse(url) && !/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(url)){ alert("Địa chỉ dữ liệu chung không đúng. Cách dễ nhất: quét mã QR kết nối trên máy đã kết nối."); return false; }
-  freshBeforeJoin();
-  syncCfg = {url, key, dirty: !!state.items.length}; syncErr = "";
+  const other = leavingOther(url), back = backCfg();
+  if(other) resetForOther(); else freshBeforeJoin();
+  syncCfg = {url, key, dirty: !other && !!state.items.length}; syncErr = "";
   saveSyncCfg(); syncUi();
   await syncNow();
   if(syncErr){
     alert("Chưa kết nối được: " + syncErr);
-    syncCfg = {}; syncErr = ""; saveSyncCfg(); syncUi(); return false;
+    syncCfg = other ? back : {}; syncErr = ""; saveSyncCfg(); syncUi(); return false;
   }
   alert(`Đã kết nối. Sổ hiện có ${state.items.length} dụng cụ, dùng chung với các máy khác.`);
   return true;
@@ -2892,6 +2896,11 @@ async function syncConnect(url, key){
 function syncFromQr(cfg){
   if(!cfg || !cfg.u){ alert("Mã QR kết nối không hợp lệ."); return; }
   if(syncCfg.url === cfg.u && (syncCfg.key || "") === (cfg.k || "")){ alert("Máy này đã kết nối với dữ liệu chung này rồi."); syncNow(); return; }
+  if(leavingOther(cfg.u)){
+    if(state.pw && state.pw.h && !isUnlocked()){ alert("Máy này đang dùng dữ liệu chung khác. Đăng nhập admin trước rồi mới chuyển sang dữ liệu chung mới."); askUnlock(); return; }
+    if(confirm("Máy này đang dùng dữ liệu chung KHÁC.\nChuyển sang dữ liệu chung mới? Sổ trên máy sẽ thay bằng sổ của nơi mới (sổ hiện tại vẫn còn ở nơi cũ, không bị gửi sang nơi mới).\nChỉ bấm OK nếu mã/link này do người quản lý của đơn vị đưa.")) syncConnect(cfg.u, cfg.k);
+    return;
+  }
   if(!state.items.length || confirm("Kết nối máy này với dữ liệu chung?\nDụng cụ đang có trên máy này sẽ được gộp vào, không bị mất.")) syncConnect(cfg.u, cfg.k);
 }
 $("btnSyncOn").onclick = () => syncConnect($("syncUrl").value, $("syncKey").value);
@@ -2952,7 +2961,7 @@ function sha256hex(str){
 // ADMIN_LOGIN = địa chỉ dữ liệu chung đã mã hoá bằng "tài khoản + mật khẩu" (PBKDF2-SHA256 + AES-GCM).
 // Máy mới mở web chỉ cần nhập đúng tài khoản admin là giải mã được địa chỉ, tự nối dữ liệu chung.
 // Không có mật khẩu nào nằm trong mã nguồn. Sinh bằng: node may-chu-chung/tao-tai-khoan-admin.mjs
-const ADMIN_LOGIN = null;
+const ADMIN_LOGIN = null;   // 2026-12-10: bỏ bản gắn sẵn khỏi mã nguồn công khai; máy mới đọc dn/<mã> trên máy chủ
 // Mật khẩu đổi trên web được lưu ở máy chủ (dn/<mã đơn vị>, ai cũng đọc được nhưng chỉ người có khoá kho mới ghi);
 // chưa có trên máy chủ thì dùng bản gắn sẵn ADMIN_LOGIN.
 const ADMIN_MA = "";
@@ -3046,6 +3055,14 @@ function setUnlocked(on, rem){
 }
 // Máy mới (chưa có dụng cụ) sắp nối dữ liệu chung: cài đặt trên máy chỉ là mặc định, không được
 // coi là "mới hơn" dữ liệu chung (nếu không, mật khẩu admin / mã cho phép xem trên dữ liệu chung bị xoá).
+// Máy đang (hoặc vừa) dùng một dữ liệu chung khác: chuyển sang nơi mới thì KHÔNG mang sổ trên máy sang đó
+// (tránh link/mã QR lạ lấy mất sổ của đơn vị), sổ trên máy thay bằng sổ của nơi mới; sổ cũ vẫn còn ở nơi cũ.
+function leavingOther(url){ const cur = syncCfg.url || syncCfg.prev || ""; return !!cur && cur !== url; }
+function backCfg(){ return {off: true, prev: syncCfg.url || syncCfg.prev, prevKey: syncCfg.url ? syncCfg.key || "" : syncCfg.prevKey || ""}; }
+function resetForOther(){
+  state = {items: [], deleted: {}, types: Object.fromEntries(DEFAULT_TYPES), warnDays: 30, qrBase: state.qrBase || "", labelCfg: state.labelCfg, su: 0};
+  snap = snapOf(state); store();
+}
 function freshBeforeJoin(){ if(!state.items.length){ state.su = 0; snap = snapOf(state); store(); } }
 // Đúng tài khoản + mật khẩu admin? (dữ liệu cũ chỉ có mật khẩu, không có tên tài khoản)
 function pwMatch(u, p){
@@ -3112,6 +3129,16 @@ $("pwForm").addEventListener("submit", async e => {
   } finally { pwBusy = false; }
 });
 let pwSaving = false;
+// Mật khẩu yếu (dễ dò): ngắn, toàn một ký tự, dãy số/chữ quen thuộc, hoặc chứa tên đăng nhập.
+function rndSalt(){ try { return Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join(""); } catch(e){ return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); } }
+function weakPw(p, u){
+  p = String(p || ""); const l = p.toLowerCase(); u = String(u || "").trim().toLowerCase();
+  if(p.length < 8) return "Mật khẩu cần ít nhất 8 ký tự.";
+  if(/^(.)\1+$/.test(p) || "01234567890123456789".includes(l) || "98765432109876543210".includes(l) || "abcdefghijklmnopqrstuvwxyz".includes(l) || "qwertyuiopasdfghjklzxcvbnm".includes(l)
+    || /^(password|matkhau|admin|qwerty|abc|iloveyou|123)\W*\d*$/.test(l) || (u.length >= 3 && l.includes(u)))
+    return "Mật khẩu quá dễ đoán (dãy số, toàn một ký tự, hoặc chứa tên đăng nhập). Hãy chọn mật khẩu khác, nên có cả chữ và số.";
+  return "";
+}
 $("btnPwSet").onclick = async () => {
   const a = $("pwNew").value, b = $("pwNew2").value, un = $("pwNewUser").value.trim();
   const fixed = !!(ADMIN_LOGIN && state.pw && state.pw.h && state.pw.u);
@@ -3120,7 +3147,7 @@ $("btnPwSet").onclick = async () => {
     // Tài khoản admin chính: lưu lên máy chủ để máy mới đăng nhập bằng mật khẩu mới
     if(pwSaving) return;
     if(!un){ alert("Hãy nhập tên tài khoản."); return; }
-    if(a.length < 8){ alert("Mật khẩu admin cần ít nhất 8 ký tự."); return; }
+    { const w = weakPw(a, un); if(w){ alert(w); return; } }
     if(a !== b){ alert("Hai lần nhập mật khẩu không giống nhau."); return; }
     if(!FBS.parse(syncCfg.url)){ alert("Máy này chưa nối dữ liệu chung nên chưa đổi được mật khẩu admin."); return; }
     if(!confirm(`Đổi tài khoản admin thành "${un}" với mật khẩu mới?\nMật khẩu cũ sẽ không dùng được nữa, trên mọi máy.`)) return;
@@ -3128,7 +3155,7 @@ $("btnPwSet").onclick = async () => {
     try { await adminSave(un, a, syncCfg.url); }
     catch(e){ alert("Chưa đổi được mật khẩu: " + e.message + ". Mật khẩu cũ vẫn dùng được."); return; }
     finally { pwSaving = false; btn.disabled = false; btn.textContent = old; }
-    const s1 = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    const s1 = rndSalt();
     let rem = false; try { rem = !!localStorage.getItem(UNLOCK_KEY); } catch(e){}
     state.pw = {u: un, s: s1, h: pwHash(a, s1)};
     save(); setUnlocked(true, rem); tkSync(un, a);
@@ -3137,9 +3164,9 @@ $("btnPwSet").onclick = async () => {
     alert(`Đã đổi. Từ giờ đăng nhập admin bằng tài khoản "${un}" và mật khẩu mới.`);
     return;
   }
-  if(a.length < 4){ alert("Mật khẩu cần ít nhất 4 ký tự."); return; }
+  { const w = weakPw(a, un); if(w){ alert(w); return; } }
   if(a !== b){ alert("Hai lần nhập mật khẩu không giống nhau."); return; }
-  const salt = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  const salt = rndSalt();
   state.pw = un ? {u: un, s: salt, h: pwHash(a, salt)} : {s: salt, h: pwHash(a, salt)};
   save(); setUnlocked(true); if(un) tkSync(un, a);
   $("pwNew").value = ""; $("pwNew2").value = "";
@@ -3309,11 +3336,13 @@ async function handleJoin(j){
     gateMsg("Hãy nhập họ và tên, rồi quét lại mã QR cho phép xem."); return;
   }
   if(j.u && syncCfg.url !== j.u){
+    const other = leavingOther(j.u), back = backCfg();
+    if(other && !confirm("Máy này đang dùng dữ liệu chung KHÁC.\nChuyển sang dữ liệu chung trong mã/link này? Sổ trên máy sẽ thay bằng sổ của nơi mới.\nChỉ bấm OK nếu mã/link do người quản lý của đơn vị đưa.")){ gateMsg(""); return; }
     gateMsg("Đang kết nối dữ liệu chung…");
-    freshBeforeJoin();
-    syncCfg = {url: j.u, key: j.k || "", dirty: !!state.items.length}; syncErr = ""; saveSyncCfg(); syncUi();
+    if(other) resetForOther(); else freshBeforeJoin();
+    syncCfg = {url: j.u, key: j.k || "", dirty: !other && !!state.items.length}; syncErr = ""; saveSyncCfg(); syncUi();
     await syncNow();
-    if(syncErr){ const m = syncErr; syncCfg = {}; syncErr = ""; saveSyncCfg(); syncUi(); gateMsg("Chưa kết nối được: " + m + " Kiểm tra mạng rồi quét lại."); return; }
+    if(syncErr){ const m = syncErr; syncCfg = other ? back : {}; syncErr = ""; saveSyncCfg(); syncUi(); gateMsg("Chưa kết nối được: " + m + " Kiểm tra mạng rồi quét lại."); return; }
   } else if(syncCfg.url){ gateMsg("Đang kiểm tra…"); await syncNow(); }
   if(gateAdmin){
     gateAdmin = false; gateUi();

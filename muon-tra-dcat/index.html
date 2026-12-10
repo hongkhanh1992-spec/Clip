@@ -9,6 +9,8 @@
   var MOVE_FROM = "https://hongkhanh1992-spec.github.io/Clip/muon-tra-dcat/";
   var MOVE_TO = "https://Laivung-D11.github.io/muon-tra.html";
   function enc(s){ return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+  // Không chuyển tiếp #move=… nhận từ link lạ: #move chỉ do chính trang cũ tạo ra từ dữ liệu của máy.
+  function noMove(x){ return /^#move=/.test(x || "") ? "" : x; }
   function dec(s){ s = s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length % 4) s += "="; return decodeURIComponent(escape(atob(s))); }
   try {
     if(location.protocol !== "https:") return;
@@ -19,15 +21,15 @@
         if(!r.ok) return;
         var l = {}, n = 0, k, i;
         for(i = 0; i < localStorage.length; i++){ k = localStorage.key(i); if(/^mtdc-/.test(k) && k !== "mtdc-data"){ l[k] = localStorage.getItem(k); n++; } }
-        var tail = location.search + location.hash;
-        if(n) tail = location.search + "#move=" + enc(JSON.stringify({l: l, h: location.hash}));
+        var tail = location.search + noMove(location.hash);
+        if(n) tail = location.search + "#move=" + enc(JSON.stringify({l: l, h: noMove(location.hash)}));
         location.replace(MOVE_TO + tail);
       }).catch(function(){});
       return;
     }
     if(/^#move=/.test(location.hash)){
       var h0 = "";
-      if(/^https:\/\/(hongkhanh1992-spec|laivung-d11)\.github\.io\//i.test(document.referrer || "")){
+      if(/^https:\/\/(hongkhanh1992-spec|laivung-d11)\.github\.io\//i.test(document.referrer || "") && (document.referrer || "").toLowerCase().indexOf(location.origin.toLowerCase() + "/") !== 0){
         var p = JSON.parse(dec(location.hash.slice(6)));
         h0 = p.h || "";
         Object.keys(p.l || {}).forEach(function(k){
@@ -52,8 +54,8 @@
     if(SHARED && location.hostname.toLowerCase() === "laivung-d11.github.io"){
       var pre = "mtdc" + "-", l2 = {}, n2 = 0, k2, j;
       for(j = 0; j < localStorage.length; j++){ k2 = localStorage.key(j); if(k2.indexOf(pre) === 0 && k2 !== pre + "data"){ l2["mtdcw-" + k2.slice(pre.length)] = localStorage.getItem(k2); n2++; } }
-      var tail2 = location.search + location.hash;
-      if(n2) tail2 = location.search + "#move=" + enc(JSON.stringify({l: l2, h: location.hash}));
+      var tail2 = location.search + noMove(location.hash);
+      if(n2) tail2 = location.search + "#move=" + enc(JSON.stringify({l: l2, h: noMove(location.hash)}));
       location.replace(SHARED + tail2);
       return;
     }
@@ -680,7 +682,7 @@ function parse(text){
   const m = text.match(/[#?&]qr=([A-Za-z0-9_-]+)/) || text.match(/^DCATD:([A-Za-z0-9_-]+)$/);
   if(m){
     let d; try { d = JSON.parse(b64urlDecode(m[1])); } catch(e){ return {error: "Tem QR bị hỏng, không đọc được."}; }
-    const id = d.i || ("x-" + (d.c || ""));
+    const id = (typeof d.i === "string" && /^[\w.:-]{1,80}$/.test(d.i) ? d.i : "") || ("x-" + String(d.c || "").slice(0, 80));
     const it = items.find(x => x.id === id) || byCode(d.c);
     if(it) return {item: it};
     // Chưa có trong sổ: dùng thông tin in trên tem
@@ -1284,7 +1286,7 @@ ${images.length ? `<drawing r:id="rId1"/>` : ""}
 // ADMIN_LOGIN = địa chỉ dữ liệu chung đã mã hoá bằng "tài khoản + mật khẩu" (PBKDF2-SHA256 + AES-GCM).
 // Máy mới mở web chỉ cần nhập đúng tài khoản admin là giải mã được địa chỉ, tự nối dữ liệu chung.
 // Không có mật khẩu nào nằm trong mã nguồn. Sinh bằng: node may-chu-chung/tao-tai-khoan-admin.mjs
-const ADMIN_LOGIN = {"n": 310000, "s": "CslDtrWpk_mQyBWx4GLOmw", "iv": "7oPWlyNbHiY4QqDN", "c": "VKz1h1HHeEH_S1okEe3hLwD941zK2f7FJvMnGYmVpC3SqLSdnp5ZAFK0HsvNKmbXBabMou_PMQ3N2cnDX86o"};
+const ADMIN_LOGIN = null;   // 2026-12-10: bỏ bản gắn sẵn khỏi mã nguồn công khai
 // Mật khẩu đổi trên web được lưu ở máy chủ (dn/<mã đơn vị>, ai cũng đọc được nhưng chỉ người có khoá kho mới ghi);
 // chưa có trên máy chủ thì dùng bản gắn sẵn ADMIN_LOGIN.
 const ADMIN_MA = "laivung-d11";
@@ -1342,6 +1344,8 @@ if(!ADMIN_LOGIN) $("adminForm").classList.add("hide");
 async function connect(url, key){
   url = String(url || "").trim();
   if(!FBS.parse(url) && !/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(url)){ toast("Địa chỉ dữ liệu chung không đúng."); return; }
+  // Đang dùng dữ liệu chung khác: hỏi trước khi chuyển (tránh link lạ đổi nơi lưu bản ghi mượn trả của máy)
+  if(sync && sync.url && sync.url !== url && !confirm("Máy này đang kết nối dữ liệu chung KHÁC.\nChuyển sang dữ liệu chung mới? Chỉ bấm OK nếu mã/link này do người quản lý của đơn vị đưa.")) return;
   const old = sync; sync = {url, key: key || ""}; err = "";
   await syncNow();
   if(err){ alert("Chưa kết nối được: " + err); sync = old; ls.set(K.sync, sync); renderAll(); return; }
