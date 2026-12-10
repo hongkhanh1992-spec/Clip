@@ -30,7 +30,7 @@
     // Nhận đồ "chuyển nhà" (chỉ khi đến từ địa chỉ cũ); không ghi đè thứ máy đã có ở địa chỉ mới.
     if(/^#move=/.test(location.hash)){
       var h0 = "";
-      if(/^https:\/\/hongkhanh1992-spec\.github\.io\//i.test(document.referrer || "")){
+      if(/^https:\/\/(hongkhanh1992-spec|laivung-d11)\.github\.io\//i.test(document.referrer || "")){
         var p = JSON.parse(dec(location.hash.slice(6)));
         h0 = p.h || "";
         // Đăng nhập không mang sang: địa chỉ mới vẫn hiện cửa sổ đăng nhập (tên đã điền sẵn, bấm "Đăng nhập lại", không cần quét mã).
@@ -39,6 +39,24 @@
         Object.keys(p.l || {}).forEach(function(k){ if(/^dcatw-/.test(k) && localStorage.getItem(k) === null) localStorage.setItem(k, p.l[k]); });
       }
       history.replaceState(null, "", location.pathname + location.search + h0);
+    }
+    // 2026-12-10: Lai Vung dùng chung trang https://dcat-vn.github.io/so/ với mọi đơn vị. Mở Laivung-D11.github.io
+    // thì chuyển sang đó, mang theo sổ + kết nối của máy (khoá dcat- đổi thành dcatw- của trang chung).
+    // Tem cũ chưa có mã đơn vị thì thêm "~laivung-d11" để máy lạ quét vẫn tra được.
+    var SHARED = "https://dcat-vn.github.io/so/";
+    if(SHARED && location.hostname.toLowerCase() === "laivung-d11.github.io" && !/^#move=/.test(location.hash)){
+      var pre = "dcat" + "-", l2 = {}, n2 = 0, k2, j, s2 = null;
+      for(j = 0; j < localStorage.length; j++){ k2 = localStorage.key(j); if(k2.indexOf(pre) === 0){ l2["dcatw-" + k2.slice(pre.length)] = localStorage.getItem(k2); n2++; } }
+      try { s2 = sessionStorage.getItem(pre + "session"); } catch(e){}
+      var q2 = location.search.replace(/([?&]q=)([^&#]*)/, function(all, a, v){ return v.split("~").length === 3 ? a + v + "~laivung-d11" : all; });
+      var tail2 = q2 + location.hash;
+      if(n2){
+        var m2 = enc(JSON.stringify({l: l2, s: s2, h: location.hash}));
+        if(m2.length > 1500000){ delete l2["dcatw-v1"]; m2 = enc(JSON.stringify({l: l2, s: s2, h: location.hash})); }
+        tail2 = q2 + "#move=" + m2;
+      }
+      location.replace(SHARED + tail2);
+      return;
     }
     // Một lần: máy đã được mang đăng nhập sang (bản 03/12) thì đăng xuất để hiện lại cửa sổ đăng nhập.
     if(MOVE_TO && location.hostname.toLowerCase() === "laivung-d11.github.io" && localStorage.getItem("dcatw-relogin1") === null){
@@ -2939,6 +2957,30 @@ const ADMIN_LOGIN = null;
 // chưa có trên máy chủ thì dùng bản gắn sẵn ADMIN_LOGIN.
 const ADMIN_MA = "";
 const ADMIN_FS = "https://firestore.googleapis.com/v1/projects/so-dcat/databases/(default)/documents";
+// Tài khoản đăng nhập trên trang chung https://dcat-vn.github.io/ (danh bạ tk/<tên> trên so-dcat):
+// hộp mã hoá bằng tên + mật khẩu chứa địa chỉ sổ. Khoá ghi danh bạ = khoá kho của sổ (ai có sổ mới sửa được).
+// Admin đăng nhập hoặc đổi mật khẩu trong sổ thì danh bạ tự tạo / cập nhật theo.
+async function tkSync(u, p){
+  try {
+    const c = FBS.parse(syncCfg.url); u = String(u || "").trim().toLowerCase();
+    if(!c || !state.pw || !state.pw.h || !/^[a-z0-9][a-z0-9._-]{2,39}$/.test(u) || !window.crypto || !crypto.subtle) return;
+    let r = await fetch(ADMIN_FS + "/tk/" + u, {cache: "no-store"}), w = c.key;
+    if(r.ok){
+      try { const A = JSON.parse((await r.json()).fields.c.stringValue);
+        const d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: admB64d(A.iv)}, await adminKey(u, p, admB64d(A.s), A.n, "decrypt"), admB64d(A.c))));
+        if(d.u === syncCfg.url && d.s === state.pw.s) return;   // đã đúng
+        if(typeof d.w === "string" && d.w.length >= 24) w = d.w;   // khoá ghi cũ của tài khoản
+      } catch(e){}
+    } else if(r.status !== 404) return;
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), n = 310000;
+    const ct = new Uint8Array(await crypto.subtle.encrypt({name: "AES-GCM", iv}, await adminKey(u, p, salt, n, "encrypt"), new TextEncoder().encode(JSON.stringify({u: syncCfg.url, s: state.pw.s, w}))));
+    const box = {n, s: admB64e(salt), iv: admB64e(iv), c: admB64e(ct)};
+    const t = admB64e(crypto.getRandomValues(new Uint8Array(9))), P = "projects/so-dcat/databases/(default)/documents";
+    await fetch(ADMIN_FS + ":commit", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({writes: [
+      {update: {name: P + "/tkw/" + u, fields: {w: {stringValue: w}, t: {stringValue: t}}}},
+      {update: {name: P + "/tk/" + u, fields: {c: {stringValue: JSON.stringify(box)}, t: {stringValue: t}}}}]})});
+  } catch(e){}
+}
 const admB64d = s => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
 const admB64e = a => btoa(String.fromCharCode(...a)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 async function adminKey(u, p, salt, n, use){
@@ -3055,6 +3097,7 @@ $("pwForm").addEventListener("submit", async e => {
       if(syncErr){ const m = syncErr; syncCfg = {}; syncErr = ""; saveSyncCfg(); syncUi(); return msg("Chưa kết nối được: " + m + " Kiểm tra mạng rồi thử lại."); }
     }
     if(!(state.pw && state.pw.h) || pwMatch(u, p)){
+      if(state.pw && state.pw.h) tkSync(state.pw.u || u, p);
       setUnlocked(true, $("pwRem").checked); $("pwDialog").hidden = true; msg("");
       gateAdmin = false; gateVoluntary = false; gateMsg(""); lockUi(); gateUi(); render(); refreshCheck();
     } else bad();
@@ -3080,7 +3123,7 @@ $("btnPwSet").onclick = async () => {
     const s1 = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
     let rem = false; try { rem = !!localStorage.getItem(UNLOCK_KEY); } catch(e){}
     state.pw = {u: un, s: s1, h: pwHash(a, s1)};
-    save(); setUnlocked(true, rem);
+    save(); setUnlocked(true, rem); tkSync(un, a);
     $("pwNew").value = ""; $("pwNew2").value = "";
     lockUi(); render(); syncNow();
     alert(`Đã đổi. Từ giờ đăng nhập admin bằng tài khoản "${un}" và mật khẩu mới.`);
@@ -3090,7 +3133,7 @@ $("btnPwSet").onclick = async () => {
   if(a !== b){ alert("Hai lần nhập mật khẩu không giống nhau."); return; }
   const salt = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
   state.pw = un ? {u: un, s: salt, h: pwHash(a, salt)} : {s: salt, h: pwHash(a, salt)};
-  save(); setUnlocked(true);
+  save(); setUnlocked(true); if(un) tkSync(un, a);
   $("pwNew").value = ""; $("pwNew2").value = "";
   lockUi(); render();
   alert("Đã đặt tài khoản admin. Các máy khác sẽ chuyển sang chế độ chỉ xem sau khi đồng bộ; đăng nhập admin để chỉnh sửa.");

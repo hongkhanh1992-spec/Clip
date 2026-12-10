@@ -542,7 +542,7 @@ async function done(ten, url, un, pw){
   // Gắn tài khoản quản lý vào sổ (state.pw của Sổ) rồi ghi danh bạ tên đăng nhập -> sổ
   const s1 = TK.rnd(9), h = await TK.sha256hex(s1 + "|" + pw);
   await FBS.call(url, {items: [], deleted: {}, pw: {u: un, s: s1, h}, su: Date.now()}, 0);
-  const w = TK.rnd(24);
+  const w = FBS.parse(url).key;
   await TK.put(un, await TK.seal(un, pw, {u: url, s: s1, w}), w);
   try { localStorage.setItem(UNLOCK, h); } catch(e){}
   st = {ten, url, un, at: Date.now(), opened: false}; save();

@@ -11,9 +11,9 @@
   function enc(s){ return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
   function dec(s){ s = s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length % 4) s += "="; return decodeURIComponent(escape(atob(s))); }
   try {
-    if(!MOVE_TO || location.protocol !== "https:") return;
+    if(location.protocol !== "https:") return;
     var here = (location.origin + location.pathname).toLowerCase();
-    if(here.indexOf(MOVE_FROM.toLowerCase()) === 0){
+    if(MOVE_TO && here.indexOf(MOVE_FROM.toLowerCase()) === 0){
       // Chỉ chuyển khi trang mới đã có trên web (tránh chuyển sang trang trống lúc web mới chưa cập nhật)
       fetch(MOVE_TO, {method: "HEAD", cache: "no-store"}).then(function(r){
         if(!r.ok) return;
@@ -27,13 +27,13 @@
     }
     if(/^#move=/.test(location.hash)){
       var h0 = "";
-      if(/^https:\/\/hongkhanh1992-spec\.github\.io\//i.test(document.referrer || "")){
+      if(/^https:\/\/(hongkhanh1992-spec|laivung-d11)\.github\.io\//i.test(document.referrer || "")){
         var p = JSON.parse(dec(location.hash.slice(6)));
         h0 = p.h || "";
         Object.keys(p.l || {}).forEach(function(k){
-          if(!/^mtdc-/.test(k)) return;
+          if(!/^mtdcw?-/.test(k)) return;
           // Sổ ở địa chỉ mới đã có kết nối thì dùng kết nối đó (mới nhất), không lấy kết nối cũ
-          if(k === "mtdc-sync" && localStorage.getItem("dcat-sync")) return;
+          if(k === "mtdc-sync" && (localStorage.getItem("dcat-sync") || localStorage.getItem("dcatw-sync"))) return;
           var cur = localStorage.getItem(k);
           if(k === "mtdc-pending" && cur){
             // Gộp bản ghi chưa gửi của hai nơi, bản mới hơn thắng
@@ -44,6 +44,18 @@
         });
       }
       history.replaceState(null, "", location.pathname + location.search + h0);
+    }
+    // 2026-12-10: Lai Vung dùng chung trang https://dcat-vn.github.io/muon-tra/ với mọi đơn vị. Mở
+    // Laivung-D11.github.io/muon-tra.html thì chuyển sang đó, mang theo bản ghi chưa gửi và tên người dùng
+    // (khoá "mtdc-…" đổi thành "mtdcw-…" của trang chung).
+    var SHARED = "https://dcat-vn.github.io/muon-tra/";
+    if(SHARED && location.hostname.toLowerCase() === "laivung-d11.github.io"){
+      var pre = "mtdc" + "-", l2 = {}, n2 = 0, k2, j;
+      for(j = 0; j < localStorage.length; j++){ k2 = localStorage.key(j); if(k2.indexOf(pre) === 0 && k2 !== pre + "data"){ l2["mtdcw-" + k2.slice(pre.length)] = localStorage.getItem(k2); n2++; } }
+      var tail2 = location.search + location.hash;
+      if(n2) tail2 = location.search + "#move=" + enc(JSON.stringify({l: l2, h: location.hash}));
+      location.replace(SHARED + tail2);
+      return;
     }
   } catch(e){}
 })();
