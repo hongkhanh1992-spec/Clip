@@ -3,6 +3,7 @@ rules_version = '2';
 //  donvi/{ma.khoá}         đầu kho dữ liệu của một đơn vị (rev, n, ten, ma, t); id có khoá bí mật nên không đoán được
 //  donvi/{ma.khoá}/p/{i}   các đoạn JSON dữ liệu (s)
 //  tem/{ma}                tra cứu tem công khai: chỉ Mã số, Loại, Tên, Cấp điện áp, Đơn vị, BBTN, Ngày TN, Chu kỳ (csv)
+//  dn/{ma}                 tài khoản admin chính: địa chỉ kho đã mã hoá (c), công khai đọc
 //  temw/{ma}               giữ chỗ mã đơn vị + khoá ghi (w), không ai đọc được
 // Không cho liệt kê (list) hay xoá: chỉ ai có đúng khoá mới đọc/ghi được kho của đơn vị đó.
 service cloud.firestore {
@@ -24,6 +25,17 @@ service cloud.firestore {
       allow get: if true;
       allow create, update: if okMa(ma)
         && request.resource.data.keys().hasOnly(['csv', 't', 'ten'])
+        && request.resource.data.t is string
+        && (resource == null || request.resource.data.t != resource.data.t)
+        && getAfter(/databases/$(db)/documents/temw/$(ma)).data.t == request.resource.data.t;
+    }
+    // dn/{ma}: tài khoản admin chính (địa chỉ kho mã hoá bằng tài khoản + mật khẩu, c), ai cũng đọc được;
+    // chỉ ai có khoá kho (ghi cùng temw trong một lần) mới đổi được.
+    match /dn/{ma} {
+      allow get: if true;
+      allow create, update: if okMa(ma)
+        && request.resource.data.keys().hasOnly(['c', 't'])
+        && request.resource.data.c is string && request.resource.data.c.size() < 4000
         && request.resource.data.t is string
         && (resource == null || request.resource.data.t != resource.data.t)
         && getAfter(/databases/$(db)/documents/temw/$(ma)).data.t == request.resource.data.t;

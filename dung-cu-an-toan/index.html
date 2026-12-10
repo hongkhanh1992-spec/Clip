@@ -2877,15 +2877,49 @@ function sha256hex(str){
 // Máy mới mở web chỉ cần nhập đúng tài khoản admin là giải mã được địa chỉ, tự nối dữ liệu chung.
 // Không có mật khẩu nào nằm trong mã nguồn. Sinh bằng: node may-chu-chung/tao-tai-khoan-admin.mjs
 const ADMIN_LOGIN = {"n": 310000, "s": "CslDtrWpk_mQyBWx4GLOmw", "iv": "7oPWlyNbHiY4QqDN", "c": "VKz1h1HHeEH_S1okEe3hLwD941zK2f7FJvMnGYmVpC3SqLSdnp5ZAFK0HsvNKmbXBabMou_PMQ3N2cnDX86o"};
+// Mật khẩu đổi trên web được lưu ở máy chủ (dn/<mã đơn vị>, ai cũng đọc được nhưng chỉ người có khoá kho mới ghi);
+// chưa có trên máy chủ thì dùng bản gắn sẵn ADMIN_LOGIN.
+const ADMIN_MA = "laivung-d11";
+const ADMIN_FS = "https://firestore.googleapis.com/v1/projects/so-dcat/databases/(default)/documents";
+const admB64d = s => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+const admB64e = a => btoa(String.fromCharCode(...a)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+async function adminKey(u, p, salt, n, use){
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(String(u).trim().toLowerCase() + "\n" + p), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name: "PBKDF2", hash: "SHA-256", salt, iterations: n}, base, {name: "AES-GCM", length: 256}, false, [use]);
+}
+async function adminBox(){
+  if(!ADMIN_LOGIN) return null;
+  if(ADMIN_MA){
+    let r; try { r = await fetch(ADMIN_FS + "/dn/" + ADMIN_MA, {cache: "no-store"}); } catch(e){ return null; }
+    if(r.ok){ try { const j = await r.json(); return JSON.parse(j.fields.c.stringValue); } catch(e){ return null; } }
+    if(r.status !== 404) return null;
+  }
+  return ADMIN_LOGIN;
+}
 async function adminOpen(u, p){
-  const A = ADMIN_LOGIN;
-  if(!A || !window.crypto || !crypto.subtle) return null;
-  const d = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+  if(!window.crypto || !crypto.subtle) return null;
+  const A = await adminBox(); if(!A) return null;
   try {
-    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(String(u).trim().toLowerCase() + "\n" + p), "PBKDF2", false, ["deriveKey"]);
-    const key = await crypto.subtle.deriveKey({name: "PBKDF2", hash: "SHA-256", salt: d(A.s), iterations: A.n}, base, {name: "AES-GCM", length: 256}, false, ["decrypt"]);
-    return new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: d(A.iv)}, key, d(A.c)));
+    const key = await adminKey(u, p, admB64d(A.s), A.n, "decrypt");
+    return new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: admB64d(A.iv)}, key, admB64d(A.c)));
   } catch(e){ return null; }
+}
+// Đổi tài khoản / mật khẩu admin: mã hoá lại địa chỉ kho bằng mật khẩu mới, ghi lên máy chủ (cần đúng khoá kho).
+async function adminSave(u, p, url){
+  const m = /^fb:([a-z0-9][a-z0-9-]{1,39})\.([A-Za-z0-9_-]{24,64})$/.exec(String(url || "").trim());
+  if(!m) throw new Error("máy này chưa nối máy chủ chung");
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), n = 310000;
+  const key = await adminKey(u, p, salt, n, "encrypt");
+  const c = new Uint8Array(await crypto.subtle.encrypt({name: "AES-GCM", iv}, key, new TextEncoder().encode(url)));
+  const box = {n, s: admB64e(salt), iv: admB64e(iv), c: admB64e(c)};
+  const t = admB64e(crypto.getRandomValues(new Uint8Array(9))), P = "projects/so-dcat/databases/(default)/documents";
+  const writes = [
+    {update: {name: P + "/temw/" + m[1], fields: {w: {stringValue: m[2]}, t: {stringValue: t}}}},
+    {update: {name: P + "/dn/" + m[1], fields: {c: {stringValue: JSON.stringify(box)}, t: {stringValue: t}}}}];
+  let r; try { r = await fetch(ADMIN_FS + ":commit", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({writes})}); }
+  catch(e){ throw new Error("không có mạng"); }
+  if(!r.ok) throw new Error("máy chủ từ chối (" + r.status + ")");
+  return box;
 }
 const UNLOCK_KEY = "dcat-unlock";
 function pwHash(pw, salt){ return sha256hex(salt + "|" + pw); }
@@ -2919,14 +2953,14 @@ function lockUi(){
   chip.classList.toggle("on", has && open);
   chip.textContent = open ? "🔓 Admin đang chỉnh sửa · bấm để khoá" : "🔒 Chỉ xem · bấm để đăng nhập admin";
   const fixed = !!(ADMIN_LOGIN && has && state.pw.u);
-  $("pwInfo").textContent = fixed ? `Tài khoản admin chính: ${state.pw.u}. Máy nào mở web, nhập tài khoản này là thêm, sửa, xoá được (máy mới cũng tự nối dữ liệu chung); máy khác chỉ xem.` + (open ? " Máy này đang đăng nhập admin." : "") + " Tài khoản được gắn vào web nên đổi mật khẩu phải dựng lại web."
+  $("pwInfo").textContent = fixed ? `Tài khoản admin chính: ${state.pw.u}. Máy nào mở web, nhập tài khoản này là thêm, sửa, xoá được (máy mới cũng tự nối dữ liệu chung); máy khác chỉ xem.` + (open ? " Máy này đang đăng nhập admin. Có thể đổi tên tài khoản và mật khẩu ở dưới (mật khẩu ít nhất 8 ký tự), mọi máy dùng mật khẩu mới ngay." : " Đăng nhập admin để đổi mật khẩu.")
     : !has ? "Chưa đặt tài khoản admin: ai mở app cũng thêm, sửa, xoá được. Đặt tài khoản + mật khẩu để chỉ admin mới chỉnh sửa được (áp dụng cho mọi máy đã kết nối)."
     : open ? "Đã đặt tài khoản admin" + (state.pw.u ? " (" + state.pw.u + ")" : "") + ". Máy này đang đăng nhập admin. Có thể đổi mật khẩu mới hoặc bỏ."
     : "Đã đặt tài khoản admin. Bấm nút 🔒 Chỉ xem ở đầu trang để đăng nhập admin.";
-  $("pwSet").classList.toggle("hide", fixed || (has && !open));
-  $("btnPwSet").textContent = has ? "Đổi mật khẩu" : "Đặt tài khoản admin";
+  $("pwSet").classList.toggle("hide", has && !open);
+  $("btnPwSet").textContent = has ? (fixed ? "Đổi mật khẩu admin" : "Đổi mật khẩu") : "Đặt tài khoản admin";
   if(has && state.pw.u && !$("pwNewUser").value) $("pwNewUser").value = state.pw.u;
-  $("btnPwOff").classList.toggle("hide", !has);
+  $("btnPwOff").classList.toggle("hide", !has || fixed);
   if(!open && document.body.dataset.tab === "add") markTab("list");
   syncUi();
   if(window.__gateReady) gateUi();
@@ -2968,8 +3002,32 @@ $("pwForm").addEventListener("submit", async e => {
     } else bad();
   } finally { pwBusy = false; }
 });
-$("btnPwSet").onclick = () => {
+let pwSaving = false;
+$("btnPwSet").onclick = async () => {
   const a = $("pwNew").value, b = $("pwNew2").value, un = $("pwNewUser").value.trim();
+  const fixed = !!(ADMIN_LOGIN && state.pw && state.pw.h && state.pw.u);
+  if(state.pw && state.pw.h && !isUnlocked()){ askUnlock(); return; }
+  if(fixed){
+    // Tài khoản admin chính: lưu lên máy chủ để máy mới đăng nhập bằng mật khẩu mới
+    if(pwSaving) return;
+    if(!un){ alert("Hãy nhập tên tài khoản."); return; }
+    if(a.length < 8){ alert("Mật khẩu admin cần ít nhất 8 ký tự."); return; }
+    if(a !== b){ alert("Hai lần nhập mật khẩu không giống nhau."); return; }
+    if(!FBS.parse(syncCfg.url)){ alert("Máy này chưa nối dữ liệu chung nên chưa đổi được mật khẩu admin."); return; }
+    if(!confirm(`Đổi tài khoản admin thành "${un}" với mật khẩu mới?\nMật khẩu cũ sẽ không dùng được nữa, trên mọi máy.`)) return;
+    pwSaving = true; const btn = $("btnPwSet"), old = btn.textContent; btn.disabled = true; btn.textContent = "Đang lưu…";
+    try { await adminSave(un, a, syncCfg.url); }
+    catch(e){ alert("Chưa đổi được mật khẩu: " + e.message + ". Mật khẩu cũ vẫn dùng được."); return; }
+    finally { pwSaving = false; btn.disabled = false; btn.textContent = old; }
+    const s1 = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    let rem = false; try { rem = !!localStorage.getItem(UNLOCK_KEY); } catch(e){}
+    state.pw = {u: un, s: s1, h: pwHash(a, s1)};
+    save(); setUnlocked(true, rem);
+    $("pwNew").value = ""; $("pwNew2").value = "";
+    lockUi(); render(); syncNow();
+    alert(`Đã đổi. Từ giờ đăng nhập admin bằng tài khoản "${un}" và mật khẩu mới.`);
+    return;
+  }
   if(a.length < 4){ alert("Mật khẩu cần ít nhất 4 ký tự."); return; }
   if(a !== b){ alert("Hai lần nhập mật khẩu không giống nhau."); return; }
   const salt = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
