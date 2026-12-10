@@ -15,11 +15,15 @@
     if(!MOVE_TO || location.protocol !== "https:") return;
     var here = (location.origin + location.pathname).toLowerCase();
     if(here.indexOf(MOVE_FROM.toLowerCase()) === 0){
-      var l = {}, n = 0, k, i;
-      for(i = 0; i < localStorage.length; i++){ k = localStorage.key(i); if(/^mtdc-/.test(k) && k !== "mtdcw-data"){ l[k] = localStorage.getItem(k); n++; } }
-      var tail = location.search + location.hash;
-      if(n) tail = location.search + "#move=" + enc(JSON.stringify({l: l, h: location.hash}));
-      location.replace(MOVE_TO + tail);
+      // Chỉ chuyển khi trang mới đã có trên web (tránh chuyển sang trang trống lúc web mới chưa cập nhật)
+      fetch(MOVE_TO, {method: "HEAD", cache: "no-store"}).then(function(r){
+        if(!r.ok) return;
+        var l = {}, n = 0, k, i;
+        for(i = 0; i < localStorage.length; i++){ k = localStorage.key(i); if(/^mtdc-/.test(k) && k !== "mtdcw-data"){ l[k] = localStorage.getItem(k); n++; } }
+        var tail = location.search + location.hash;
+        if(n) tail = location.search + "#move=" + enc(JSON.stringify({l: l, h: location.hash}));
+        location.replace(MOVE_TO + tail);
+      }).catch(function(){});
       return;
     }
     if(/^#move=/.test(location.hash)){
