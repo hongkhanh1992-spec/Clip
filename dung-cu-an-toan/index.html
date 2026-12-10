@@ -506,7 +506,7 @@ body.labels #labelView{display:block}
       <div id="gateCam"></div>
       <p class="result" id="gateMsg"></p>
       <p style="margin:10px 0 0;text-align:center"><button type="button" id="btnGateClose" class="hide">Quay lại</button></p>
-      <p style="margin:14px 0 0;text-align:center"><button type="button" id="btnGateAdmin" style="border:0;background:none;color:var(--accent);min-height:0;padding:4px">Tôi là người quản lý (nhập mật khẩu)</button></p>
+      <p style="margin:14px 0 0;text-align:center"><button type="button" id="btnGateAdmin" style="border:0;background:none;color:var(--accent);min-height:0;padding:4px">Đăng nhập tài khoản admin (người quản lý)</button></p>
     </section>
   </section>
 
@@ -642,7 +642,7 @@ body.labels #labelView{display:block}
       </div>
       <div class="me-sec">
         <div class="hd">Quản lý</div>
-        <button type="button" class="me-row" data-go="pw"><svg class="ico"><use href="#i-lock"/></svg><span>Mật khẩu chỉnh sửa<br><small id="mePw"></small></span><svg class="ico chev"><use href="#i-chev"/></svg></button>
+        <button type="button" class="me-row" data-go="pw"><svg class="ico"><use href="#i-lock"/></svg><span>Tài khoản admin<br><small id="mePw"></small></span><svg class="ico chev"><use href="#i-chev"/></svg></button>
         <button type="button" class="me-row" data-go="types"><svg class="ico"><use href="#i-list"/></svg><span>Loại dụng cụ<br><small>Đổi tên loại, chu kỳ thí nghiệm</small></span><svg class="ico chev"><use href="#i-chev"/></svg></button>
         <button type="button" class="me-row" data-go="acc"><svg class="ico"><use href="#i-users"/></svg><span>Thành viên đăng ký<br><small id="meAcc"></small></span><svg class="ico chev"><use href="#i-chev"/></svg></button>
         <button type="button" class="me-row" data-go="excel"><svg class="ico"><use href="#i-xls"/></svg><span>Nhập dữ liệu từ file Excel<br><small>Xoá dữ liệu cũ, nhập dữ liệu mới</small></span><svg class="ico chev"><use href="#i-chev"/></svg></button>
@@ -704,9 +704,10 @@ body.labels #labelView{display:block}
           <p class="result" id="syncStatus">Chưa kết nối. Dữ liệu chỉ lưu trên máy này.</p>
         </section>
         <section class="card set" id="pwCard">
-          <h2>Mật khẩu chỉnh sửa</h2>
+          <h2>Tài khoản admin (quyền chỉnh sửa)</h2>
           <p class="sub" id="pwInfo"></p>
           <div id="pwSet" class="row">
+            <input id="pwNewUser" placeholder="Tên tài khoản (VD: admin)" autocomplete="username" autocapitalize="none" style="flex:1 1 160px;width:auto">
             <input type="password" id="pwNew" placeholder="Mật khẩu mới" autocomplete="new-password" style="flex:1 1 160px;width:auto">
             <input type="password" id="pwNew2" placeholder="Nhập lại mật khẩu" autocomplete="new-password" style="flex:1 1 160px;width:auto">
             <button type="button" class="primary" id="btnPwSet">Đặt mật khẩu</button>
@@ -819,12 +820,14 @@ body.labels #labelView{display:block}
 </div>
 <div class="overlay" id="pwDialog" hidden>
   <form class="dialog" id="pwForm" role="dialog" aria-modal="true" style="text-align:left">
-    <h2 style="margin:0 0 4px;font-size:18px">Mở khoá chỉnh sửa</h2>
-    <p class="muted" style="margin:0 0 10px">Nhập mật khẩu để thêm, sửa, xoá, ghi "Đã TN lại".</p>
-    <input type="password" id="pwIn" autocomplete="current-password" style="width:100%">
+    <h2 style="margin:0 0 4px;font-size:18px">Đăng nhập admin</h2>
+    <p class="muted" style="margin:0 0 10px">Nhập tài khoản admin để thêm, sửa, xoá, ghi "Đã TN lại". Không có tài khoản thì chỉ xem.</p>
+    <label id="pwUserRow" style="display:block;margin-bottom:8px">Tài khoản<input id="pwUser" autocomplete="username" autocapitalize="none" spellcheck="false" style="width:100%"></label>
+    <label style="display:block">Mật khẩu<input type="password" id="pwIn" autocomplete="current-password" style="width:100%"></label>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" id="pwRem"> Ghi nhớ trên máy này (chỉ chọn trên máy riêng của bạn)</label>
     <p id="pwMsg" style="margin:6px 0 0;color:var(--bad,#c62828)"></p>
     <div class="row" style="justify-content:center;margin-top:12px">
-      <button type="submit" class="primary">Mở khoá</button>
+      <button type="submit" class="primary">Đăng nhập</button>
       <button type="button" id="btnPwCancel">Huỷ</button>
     </div>
   </form>
@@ -2781,7 +2784,8 @@ function syncChanged(){
 async function syncConnect(url, key){
   url = String(url || "").trim(); key = String(key || "").trim();
   if(!FBS.parse(url) && !/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(url)){ alert("Địa chỉ phải là URL ứng dụng web của Google Apps Script, dạng https://script.google.com/macros/s/…/exec"); return false; }
-  syncCfg = {url, key, dirty: true}; syncErr = "";
+  freshBeforeJoin();
+  syncCfg = {url, key, dirty: !!state.items.length}; syncErr = "";
   saveSyncCfg(); syncUi();
   await syncNow();
   if(syncErr){
@@ -2846,16 +2850,44 @@ function sha256hex(str){
   }
   return h.map(v => v.toString(16).padStart(8, "0")).join("");
 }
+// ===== Tài khoản quản trị (admin) chính =====
+// ADMIN_LOGIN = địa chỉ dữ liệu chung đã mã hoá bằng "tài khoản + mật khẩu" (PBKDF2-SHA256 + AES-GCM).
+// Máy mới mở web chỉ cần nhập đúng tài khoản admin là giải mã được địa chỉ, tự nối dữ liệu chung.
+// Không có mật khẩu nào nằm trong mã nguồn. Sinh bằng: node may-chu-chung/tao-tai-khoan-admin.mjs
+const ADMIN_LOGIN = {"n": 310000, "s": "CslDtrWpk_mQyBWx4GLOmw", "iv": "7oPWlyNbHiY4QqDN", "c": "VKz1h1HHeEH_S1okEe3hLwD941zK2f7FJvMnGYmVpC3SqLSdnp5ZAFK0HsvNKmbXBabMou_PMQ3N2cnDX86o"};
+async function adminOpen(u, p){
+  const A = ADMIN_LOGIN;
+  if(!A || !window.crypto || !crypto.subtle) return null;
+  const d = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+  try {
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(String(u).trim().toLowerCase() + "\n" + p), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey({name: "PBKDF2", hash: "SHA-256", salt: d(A.s), iterations: A.n}, base, {name: "AES-GCM", length: 256}, false, ["decrypt"]);
+    return new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: d(A.iv)}, key, d(A.c)));
+  } catch(e){ return null; }
+}
 const UNLOCK_KEY = "dcat-unlock";
 function pwHash(pw, salt){ return sha256hex(salt + "|" + pw); }
 function isUnlocked(){
   if(!state.pw || !state.pw.h) return true;
-  try { return sessionStorage.getItem(UNLOCK_KEY) === state.pw.h; } catch(e){ return !!window.__dcatUnlocked && window.__dcatUnlocked === state.pw.h; }
+  if(window.__dcatUnlocked && window.__dcatUnlocked === state.pw.h) return true;
+  try { return sessionStorage.getItem(UNLOCK_KEY) === state.pw.h || localStorage.getItem(UNLOCK_KEY) === state.pw.h; } catch(e){ return false; }
 }
-function setUnlocked(on){
+function setUnlocked(on, rem){
   const v = on && state.pw ? state.pw.h : "";
   window.__dcatUnlocked = v;
-  try { if(v) sessionStorage.setItem(UNLOCK_KEY, v); else sessionStorage.removeItem(UNLOCK_KEY); } catch(e){}
+  try {
+    if(v) sessionStorage.setItem(UNLOCK_KEY, v); else sessionStorage.removeItem(UNLOCK_KEY);
+    if(v && rem) localStorage.setItem(UNLOCK_KEY, v); else localStorage.removeItem(UNLOCK_KEY);
+  } catch(e){}
+}
+// Máy mới (chưa có dụng cụ) sắp nối dữ liệu chung: cài đặt trên máy chỉ là mặc định, không được
+// coi là "mới hơn" dữ liệu chung (nếu không, mật khẩu admin / mã cho phép xem trên dữ liệu chung bị xoá).
+function freshBeforeJoin(){ if(!state.items.length){ state.su = 0; snap = snapOf(state); store(); } }
+// Đúng tài khoản + mật khẩu admin? (dữ liệu cũ chỉ có mật khẩu, không có tên tài khoản)
+function pwMatch(u, p){
+  const w = state.pw; if(!w || !w.h) return false;
+  if(w.u && String(w.u).trim().toLowerCase() !== String(u || "").trim().toLowerCase()) return false;
+  return pwHash(p, w.s) === w.h;
 }
 function lockUi(){
   const has = !!(state.pw && state.pw.h), open = isUnlocked();
@@ -2863,46 +2895,70 @@ function lockUi(){
   const chip = $("lockChip");
   chip.classList.toggle("hide", !has);
   chip.classList.toggle("on", has && open);
-  chip.textContent = open ? "🔓 Đang chỉnh sửa · bấm để khoá" : "🔒 Chỉ xem · bấm để mở khoá";
-  $("pwInfo").textContent = !has ? "Chưa đặt mật khẩu: ai mở app cũng thêm, sửa, xoá được. Đặt mật khẩu để chỉ người biết mật khẩu mới chỉnh sửa được (áp dụng cho mọi máy đã kết nối)."
-    : open ? "Đã đặt mật khẩu. Máy này đang mở khoá. Có thể đổi mật khẩu mới hoặc bỏ mật khẩu."
-    : "Đã đặt mật khẩu. Bấm nút 🔒 Chỉ xem ở đầu trang để mở khoá chỉnh sửa.";
-  $("pwSet").classList.toggle("hide", has && !open);
-  $("btnPwSet").textContent = has ? "Đổi mật khẩu" : "Đặt mật khẩu";
+  chip.textContent = open ? "🔓 Admin đang chỉnh sửa · bấm để khoá" : "🔒 Chỉ xem · bấm để đăng nhập admin";
+  const fixed = !!(ADMIN_LOGIN && has && state.pw.u);
+  $("pwInfo").textContent = fixed ? `Tài khoản admin chính: ${state.pw.u}. Máy nào mở web, nhập tài khoản này là thêm, sửa, xoá được (máy mới cũng tự nối dữ liệu chung); máy khác chỉ xem.` + (open ? " Máy này đang đăng nhập admin." : "") + " Tài khoản được gắn vào web nên đổi mật khẩu phải dựng lại web."
+    : !has ? "Chưa đặt tài khoản admin: ai mở app cũng thêm, sửa, xoá được. Đặt tài khoản + mật khẩu để chỉ admin mới chỉnh sửa được (áp dụng cho mọi máy đã kết nối)."
+    : open ? "Đã đặt tài khoản admin" + (state.pw.u ? " (" + state.pw.u + ")" : "") + ". Máy này đang đăng nhập admin. Có thể đổi mật khẩu mới hoặc bỏ."
+    : "Đã đặt tài khoản admin. Bấm nút 🔒 Chỉ xem ở đầu trang để đăng nhập admin.";
+  $("pwSet").classList.toggle("hide", fixed || (has && !open));
+  $("btnPwSet").textContent = has ? "Đổi mật khẩu" : "Đặt tài khoản admin";
+  if(has && state.pw.u && !$("pwNewUser").value) $("pwNewUser").value = state.pw.u;
   $("btnPwOff").classList.toggle("hide", !has);
   if(!open && document.body.dataset.tab === "add") markTab("list");
   if(window.__gateReady) gateUi();
 }
 function askUnlock(){
   $("pwIn").value = ""; $("pwMsg").textContent = "";
+  const needUser = !!((state.pw && state.pw.u) || (ADMIN_LOGIN && !syncCfg.url));
+  $("pwUserRow").classList.toggle("hide", !needUser);
   $("pwDialog").hidden = false;
-  setTimeout(() => { try { $("pwIn").focus(); } catch(e){} }, 50);
+  setTimeout(() => { try { (needUser && !$("pwUser").value ? $("pwUser") : $("pwIn")).focus(); } catch(e){} }, 50);
 }
 $("lockChip").onclick = () => {
   if(isUnlocked()){ setUnlocked(false); lockUi(); render(); refreshCheck(); }
   else askUnlock();
 };
 $("btnPwCancel").onclick = () => $("pwDialog").hidden = true;
-$("pwForm").addEventListener("submit", e => {
+let pwBusy = false;
+$("pwForm").addEventListener("submit", async e => {
   e.preventDefault();
-  if(state.pw && pwHash($("pwIn").value, state.pw.s) === state.pw.h){
-    setUnlocked(true); $("pwDialog").hidden = true; lockUi(); render(); refreshCheck();
-  } else { $("pwMsg").textContent = "Sai mật khẩu."; $("pwIn").select(); }
+  if(pwBusy) return;
+  const u = $("pwUser").value, p = $("pwIn").value, msg = t => $("pwMsg").textContent = t;
+  const bad = () => { msg(state.pw && state.pw.u || ADMIN_LOGIN ? "Sai tài khoản hoặc mật khẩu." : "Sai mật khẩu."); $("pwIn").select(); };
+  pwBusy = true;
+  try {
+    // Máy mới chưa nối dữ liệu chung: tài khoản admin mở được địa chỉ dữ liệu chung, tự kết nối
+    if(!syncCfg.url && ADMIN_LOGIN){
+      msg("Đang kiểm tra tài khoản…");
+      const url = await adminOpen(u, p);
+      if(!url) return bad();
+      msg("Đang nối dữ liệu chung…");
+      freshBeforeJoin();
+      syncCfg = {url, key: "", dirty: !!state.items.length}; syncErr = ""; saveSyncCfg(); syncUi();
+      await syncNow();
+      if(syncErr){ const m = syncErr; syncCfg = {}; syncErr = ""; saveSyncCfg(); syncUi(); return msg("Chưa kết nối được: " + m + " Kiểm tra mạng rồi thử lại."); }
+    }
+    if(!(state.pw && state.pw.h) || pwMatch(u, p)){
+      setUnlocked(true, $("pwRem").checked); $("pwDialog").hidden = true; msg("");
+      gateAdmin = false; gateVoluntary = false; gateMsg(""); lockUi(); gateUi(); render(); refreshCheck();
+    } else bad();
+  } finally { pwBusy = false; }
 });
 $("btnPwSet").onclick = () => {
-  const a = $("pwNew").value, b = $("pwNew2").value;
+  const a = $("pwNew").value, b = $("pwNew2").value, un = $("pwNewUser").value.trim();
   if(a.length < 4){ alert("Mật khẩu cần ít nhất 4 ký tự."); return; }
   if(a !== b){ alert("Hai lần nhập mật khẩu không giống nhau."); return; }
   const salt = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-  state.pw = {s: salt, h: pwHash(a, salt)};
+  state.pw = un ? {u: un, s: salt, h: pwHash(a, salt)} : {s: salt, h: pwHash(a, salt)};
   save(); setUnlocked(true);
   $("pwNew").value = ""; $("pwNew2").value = "";
   lockUi(); render();
-  alert("Đã đặt mật khẩu. Các máy khác sẽ chuyển sang chế độ chỉ xem sau khi đồng bộ; nhập mật khẩu để chỉnh sửa.");
+  alert("Đã đặt tài khoản admin. Các máy khác sẽ chuyển sang chế độ chỉ xem sau khi đồng bộ; đăng nhập admin để chỉnh sửa.");
 };
 $("btnPwOff").onclick = () => {
   if(!isUnlocked()) return;
-  if(!confirm("Bỏ mật khẩu? Mọi người mở app đều thêm, sửa, xoá được.")) return;
+  if(!confirm("Bỏ tài khoản admin? Mọi người mở app đều thêm, sửa, xoá được.")) return;
   state.pw = null; save(); setUnlocked(false); lockUi(); render();
 };
 // Chặn thao tác sửa khi đang khoá (phòng trường hợp nút vẫn bấm được)
@@ -2965,15 +3021,15 @@ function meUi(){
   const a = readAcct(), on = !!(a.ok && a.n), admin = !!(state.pw && state.pw.h && isUnlocked());
   const ini = s => (String(s).trim().split(/\s+/).pop() || "?").charAt(0).toUpperCase();
   $("meWho").innerHTML = on
-    ? `<div class="who"><span class="ava">${esc(ini(a.n))}</span><div><b>${esc(a.n)}</b><small>${esc([a.dv, a.sdt].filter(Boolean).join(" · ") || "Người xem đã đăng ký")}${admin ? " · đang mở khoá chỉnh sửa" : ""}</small></div><button type="button" class="out" id="meOut">Đăng xuất</button></div>`
-    : `<div class="who"><span class="ava">${admin ? "QL" : `<svg class="ico" style="width:26px;height:26px"><use href="#i-user"/></svg>`}</span><div><b>${admin ? "Người quản lý" : "Chưa đăng nhập"}</b><small>${admin ? "Đang mở khoá chỉnh sửa" : "Đăng nhập để hiện tên của bạn"}</small></div>${admin ? `<button type="button" class="out" id="meLock">Khoá lại</button>` : ""}</div>
-       <div class="row" style="margin-top:12px"><button type="button" class="login" id="meLogin">Đăng nhập / Đăng ký</button>${!admin && state.pw && state.pw.h ? `<button type="button" class="out" id="meUnlock" style="margin-left:0">Mở khoá quản lý</button>` : ""}</div>`;
+    ? `<div class="who"><span class="ava">${esc(ini(a.n))}</span><div><b>${esc(a.n)}</b><small>${esc([a.dv, a.sdt].filter(Boolean).join(" · ") || "Người xem đã đăng ký")}${admin ? " · đang đăng nhập admin" : ""}</small></div><button type="button" class="out" id="meOut">Đăng xuất</button></div>`
+    : `<div class="who"><span class="ava">${admin ? "QL" : `<svg class="ico" style="width:26px;height:26px"><use href="#i-user"/></svg>`}</span><div><b>${admin ? "Admin" + (state.pw.u ? " (" + esc(state.pw.u) + ")" : "") : "Chưa đăng nhập"}</b><small>${admin ? "Đang đăng nhập admin, chỉnh sửa được" : "Đăng nhập để hiện tên của bạn"}</small></div>${admin ? `<button type="button" class="out" id="meLock">Khoá lại</button>` : ""}</div>
+       <div class="row" style="margin-top:12px"><button type="button" class="login" id="meLogin">Đăng nhập / Đăng ký</button>${!admin && state.pw && state.pw.h ? `<button type="button" class="out" id="meUnlock" style="margin-left:0">Đăng nhập admin</button>` : ""}</div>`;
   const c = {bad:0, warn:0, ok:0}; state.items.forEach(it => c[info(it.date, it.cycle).st]++);
   $("meBad").textContent = c.bad; $("meWarn").textContent = c.warn; $("meAll").textContent = state.items.length;
   $("meSync").textContent = syncCfg.url ? (syncCfg.last ? "Đã đồng bộ lúc " + hhmm(syncCfg.last) : "Đã kết nối") : "Chưa kết nối";
-  $("mePw").textContent = !(state.pw && state.pw.h) ? "Chưa đặt" : isUnlocked() ? "Đang mở khoá" : "Đang khoá (chỉ xem)";
+  $("mePw").textContent = !(state.pw && state.pw.h) ? "Chưa đặt" : isUnlocked() ? "Đang đăng nhập admin" : "Chỉ xem (chưa đăng nhập admin)";
   const nu = Object.values(state.users || {}).filter(u => !u.x).length;
-  $("meAcc").textContent = `${nu} người đang được xem · bắt buộc đăng ký: ${state.acc ? "bật" : "tắt"}${isUnlocked() ? "" : " · cần mở khoá"}`;
+  $("meAcc").textContent = `${nu} người đang được xem · bắt buộc đăng ký: ${state.acc ? "bật" : "tắt"}${isUnlocked() ? "" : " · cần đăng nhập admin"}`;
 }
 $("viewMe").addEventListener("click", e => {
   const t = e.target.closest("[data-st],[data-go],[data-do],#meOut,#meLogin,#meLock,#meUnlock"); if(!t) return;
@@ -3049,7 +3105,7 @@ $("btnGatePhoto").onclick = () => { if(!gateAdmin && !gateSaveForm()) return; $(
 // Người quản lý trên máy mới: máy chưa biết mật khẩu (mật khẩu nằm trong dữ liệu chung),
 // nên quét mã QR kết nối / cho phép xem để lấy dữ liệu, rồi tự hiện ô nhập mật khẩu.
 $("btnGateAdmin").onclick = () => {
-  if(state.pw && state.pw.h){ askUnlock(); return; }
+  if((state.pw && state.pw.h) || (ADMIN_LOGIN && !syncCfg.url)){ askUnlock(); return; }
   gateAdmin = true; gateUi();
   gateMsg("Máy này chưa nối với dữ liệu chung nên chưa biết mật khẩu. Hãy quét \"Mã QR để kết nối máy khác\" (trên máy Windows: Cá nhân › Đồng bộ giữa các máy) hoặc \"Mã QR cho phép xem\". Quét xong sẽ hiện ô nhập mật khẩu.");
 };
@@ -3064,7 +3120,8 @@ async function handleJoin(j){
   }
   if(j.u && syncCfg.url !== j.u){
     gateMsg("Đang kết nối dữ liệu chung…");
-    syncCfg = {url: j.u, key: j.k || "", dirty: true}; syncErr = ""; saveSyncCfg(); syncUi();
+    freshBeforeJoin();
+    syncCfg = {url: j.u, key: j.k || "", dirty: !!state.items.length}; syncErr = ""; saveSyncCfg(); syncUi();
     await syncNow();
     if(syncErr){ const m = syncErr; syncCfg = {}; syncErr = ""; saveSyncCfg(); syncUi(); gateMsg("Chưa kết nối được: " + m + " Kiểm tra mạng rồi quét lại."); return; }
   } else if(syncCfg.url){ gateMsg("Đang kiểm tra…"); await syncNow(); }
