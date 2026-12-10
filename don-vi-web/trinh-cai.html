@@ -197,6 +197,14 @@ const TK = (() => {
     if(r.status === 403) throw new Error("Tên đăng nhập này đã có đơn vị khác dùng.");
     if(!r.ok) throw new Error("Máy chủ tài khoản báo lỗi " + r.status + ".");
   }
+  // Thông tin đăng ký cho trang quản lý của chủ hệ thống (dk/<tên>, chỉ chủ dự án so-dcat đọc được). Không bắt buộc.
+  async function info(u, w, d){
+    const t = rnd(9), S = v => ({stringValue: String(v || "")});
+    const writes = [
+      {update: {name: P + "/tkw/" + u, fields: {w: S(w), t: S(t)}}},
+      {update: {name: P + "/dk/" + u, fields: {ten: S(d.ten), ma: S(d.ma), noi: S(d.noi), pj: S(d.pj), url: S(d.url), t: S(t)}}}];
+    try { await fetch(API + ":commit", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({writes})}); } catch(e){}
+  }
   async function seal(u, p, data){
     const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
     const c = new Uint8Array(await crypto.subtle.encrypt({name: "AES-GCM", iv}, await key(u, p, salt, "encrypt"), new TextEncoder().encode(JSON.stringify(data))));
@@ -206,7 +214,7 @@ const TK = (() => {
     try { return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: b64d(box.iv)}, await key(u, p, b64d(box.s), "decrypt"), b64d(box.c)))); }
     catch(e){ return null; }
   }
-  return {re, clean, get, put, seal, open, rnd, sha256hex};
+  return {re, clean, get, put, info, seal, open, rnd, sha256hex};
 })();
 const UNLOCK = "dcatw-unlock";   // khoá "đã đăng nhập admin" của sổ bản trắng (cùng tên miền dcat-vn.github.io)
 function regFields(){
@@ -369,6 +377,10 @@ async function done(ten, url, un, pw){
   await FBS.call(url, {items: [], deleted: {}, pw: {u: un, s: s1, h}, su: Date.now()}, 0);
   const w = FBS.parse(url).key;
   await TK.put(un, await TK.seal(un, pw, {u: url, s: s1, w}), w);
+  // Sổ ở máy chủ chung: lưu kèm địa chỉ để chủ hệ thống đặt lại mật khẩu khi đơn vị quên.
+  // Sổ trên Google riêng của đơn vị: không lưu địa chỉ (chủ hệ thống không mở được sổ).
+  const cc = FBS.parse(url);
+  await TK.info(un, w, {ten, ma: cc.ma, noi: cc.own ? "g" : "c", pj: cc.own ? cc.pj : "", url: cc.own ? "" : url});
   try { localStorage.setItem(UNLOCK, h); } catch(e){}
   st = {ten, url, un, at: Date.now(), opened: false}; save();
   $("oUser").textContent = un;

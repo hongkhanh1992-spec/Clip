@@ -19,6 +19,10 @@ h = h.replace('/*RULES*/""', json.dumps(open("../may-chu-chung/firestore.rules",
 open("bo-cai/index.html", "w", encoding="utf-8").write(h)
 shutil.copy("../dung-cu-an-toan/icon-192.png", "bo-cai/icon-192.png")
 shutil.copy("bao-mat.html", "bo-cai/bao-mat.html")
+# Trang quản lý của chủ hệ thống (đăng nhập Google chủ dự án so-dcat)
+q = open("quan-ly.html", encoding="utf-8").read()
+assert q.count("/*FBS*/") == 1
+open("bo-cai/quan-ly.html", "w", encoding="utf-8").write(q.replace("/*FBS*/", m))
 PY
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/windows" "$T/dung-cu-an-toan"
