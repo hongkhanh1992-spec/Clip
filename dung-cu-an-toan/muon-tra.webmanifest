@@ -1,0 +1,29 @@
+{
+  "name": "Mượn trả dụng cụ an toàn điện",
+  "short_name": "Mượn trả DCAT",
+  "lang": "vi",
+  "start_url": "./muon-tra.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef2f1",
+  "theme_color": "#0f7a5a",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "./muon-tra.html"
+}

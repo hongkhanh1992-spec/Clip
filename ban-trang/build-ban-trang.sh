@@ -161,6 +161,9 @@ open(f"{web}/manifest.webmanifest", "w", encoding="utf-8").write(m)
 s = open(f"{src}/sw.js", encoding="utf-8").read()
 v = re.search(r'const VERSION = "dcat-v(\d+)"', s).group(1)
 s = s.replace(f'"dcat-v{v}"', f'"dcatw-v{v}"')
+# Trang Mượn trả của Lai Vung (muon-tra.html) không có ở bản trắng
+s = s.replace(', "./muon-tra.html", "./muon-tra.webmanifest"', "")
+assert "muon-tra" not in s
 # Chỉ xoá bộ nhớ đệm của chính bản trắng, không đụng bản đang dùng.
 s = s.replace("ks.filter(k => k !== VERSION)", 'ks.filter(k => k !== VERSION && k.startsWith("dcatw-"))')
 assert "dcatw-" in s and 'startsWith("dcatw-")' in s
@@ -185,6 +188,8 @@ assert "hongkhanh1992-spec.github.io/Clip/dung-cu-an-toan" not in h
 # Địa chỉ cũ của trang Mượn trả (bản trắng) tự chuyển sang địa chỉ mới
 h = h.replace("<head>", '<head>\n<script>if(location.href.toLowerCase().indexOf(' + repr(old_mt.lower()) + ') === 0) location.replace(' + repr(mt_url) + ' + location.search + location.hash);</script>', 1)
 h = h.replace(" Lai Vung", "")
+h, n = re.subn(r'var MOVE_TO = "[^"]*";', 'var MOVE_TO = "";', h)
+assert n == 1, "MOVE_TO"
 open(f"{mt}/index.html", "w", encoding="utf-8").write(h)
 s = open(f"{mt}/sw.js", encoding="utf-8").read()
 s = re.sub(r'"mtdc-v(\d+)"', r'"mtdcw-v\1"', s)
@@ -192,8 +197,8 @@ s = s.replace("ks.filter(k => k !== VERSION)", 'ks.filter(k => k !== VERSION && 
 assert 'startsWith("mtdcw-")' in s
 open(f"{mt}/sw.js", "w", encoding="utf-8").write(s)
 w = open(f"{web}/index.html", encoding="utf-8").read()
-w = w.replace("https://hongkhanh1992-spec.github.io/Clip/muon-tra-dcat/", mt_url)
-assert "Clip/muon-tra-dcat" not in w
+w = w.replace("https://Laivung-D11.github.io/muon-tra.html", mt_url)
+assert "muon-tra.html" not in w and "Clip/muon-tra-dcat" not in w
 open(f"{web}/index.html", "w", encoding="utf-8").write(w)
 PY2
 fi

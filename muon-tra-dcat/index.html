@@ -1,6 +1,49 @@
 <!doctype html>
 <html lang="vi">
 <head>
+<script>
+// Địa chỉ chính của Mượn trả là https://Laivung-D11.github.io/muon-tra.html (cùng địa chỉ với Sổ, tự dùng chung kết nối).
+// Mở địa chỉ cũ (hongkhanh1992-spec.github.io/Clip/muon-tra-dcat/) thì tự chuyển sang, mang theo bản ghi chưa gửi
+// và tên người dùng của máy này (qua #move=…); không ghi đè thứ máy đã có ở địa chỉ mới.
+(function(){
+  var MOVE_FROM = "https://hongkhanh1992-spec.github.io/Clip/muon-tra-dcat/";
+  var MOVE_TO = "https://Laivung-D11.github.io/muon-tra.html";
+  function enc(s){ return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+  function dec(s){ s = s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length % 4) s += "="; return decodeURIComponent(escape(atob(s))); }
+  try {
+    if(!MOVE_TO || location.protocol !== "https:") return;
+    var here = (location.origin + location.pathname).toLowerCase();
+    if(here.indexOf(MOVE_FROM.toLowerCase()) === 0){
+      var l = {}, n = 0, k, i;
+      for(i = 0; i < localStorage.length; i++){ k = localStorage.key(i); if(/^mtdc-/.test(k) && k !== "mtdc-data"){ l[k] = localStorage.getItem(k); n++; } }
+      var tail = location.search + location.hash;
+      if(n) tail = location.search + "#move=" + enc(JSON.stringify({l: l, h: location.hash}));
+      location.replace(MOVE_TO + tail);
+      return;
+    }
+    if(/^#move=/.test(location.hash)){
+      var h0 = "";
+      if(/^https:\/\/hongkhanh1992-spec\.github\.io\//i.test(document.referrer || "")){
+        var p = JSON.parse(dec(location.hash.slice(6)));
+        h0 = p.h || "";
+        Object.keys(p.l || {}).forEach(function(k){
+          if(!/^mtdc-/.test(k)) return;
+          // Sổ ở địa chỉ mới đã có kết nối thì dùng kết nối đó (mới nhất), không lấy kết nối cũ
+          if(k === "mtdc-sync" && localStorage.getItem("dcat-sync")) return;
+          var cur = localStorage.getItem(k);
+          if(k === "mtdc-pending" && cur){
+            // Gộp bản ghi chưa gửi của hai nơi, bản mới hơn thắng
+            try { var a = JSON.parse(cur) || {}, b = JSON.parse(p.l[k]) || {};
+              Object.keys(b).forEach(function(id){ if(!a[id] || (b[id].t || 0) > (a[id].t || 0)) a[id] = b[id]; });
+              localStorage.setItem(k, JSON.stringify(a)); } catch(e){}
+          } else if(cur === null) localStorage.setItem(k, p.l[k]);
+        });
+      }
+      history.replaceState(null, "", location.pathname + location.search + h0);
+    }
+  } catch(e){}
+})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mượn trả DCAT</title>
