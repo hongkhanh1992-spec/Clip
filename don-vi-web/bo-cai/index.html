@@ -497,11 +497,13 @@ function tosErr(e){
     ? new Error("Tài khoản Google này chưa đồng ý điều khoản Google Cloud. Mở console.cloud.google.com (cùng Gmail), bấm Đồng ý (Agree), rồi quay lại bấm Đăng ký.")
     : /quota|limit/i.test(e.message || "") && e.http !== 401 ? new Error("Tài khoản Google này đã hết số dự án được tạo. Xoá bớt dự án cũ hoặc dùng Gmail khác.") : e;
 }
-async function autoRegister(ten, ma){
-  stepUi(0); await loadGis();
-  const tok = await gToken();
-  // Lần trước làm dở (cùng mã đơn vị) thì làm tiếp trên dự án đó
-  let pj = st.pend && st.pend.ma === ma ? st.pend.pj : newPj(ma);
+async function autoRegister(ten, ma, tok){
+  stepUi(0);
+  if(!tok){ await loadGis(); tok = await gToken(); }
+  // Lần trước làm dở (cùng mã đơn vị) thì làm tiếp trên dự án đó; đã tạo xong sổ thì dùng luôn sổ đó
+  const resumed = !!(st.pend && st.pend.ma === ma);
+  if(resumed && st.pend.url && FBS.parse(st.pend.url)){ stepUi(STEPS.length); return {url: st.pend.url, pj: st.pend.pj}; }
+  let pj = resumed ? st.pend.pj : newPj(ma);
   st.pend = {pj, ma, ten}; save();
   stepUi(1);
   const CRM = "https://cloudresourcemanager.googleapis.com/v3/";
@@ -548,17 +550,34 @@ async function autoRegister(ten, ma){
   let url = "", last = "";
   for(let n = 0; n < 36 && !url; n++){
     last = await FBS.check(pj);
-    if(!last){ try { url = await FBS.register(ma, ten, pj); } catch(e){ last = e.message; if(/đã có đơn vị khác/.test(last)) throw e; } }
+    if(!last){ try { url = await FBS.register(ma, ten, pj); } catch(e){
+      last = e.message;
+      if(/đã có đơn vị khác/.test(last)){
+        // Dự án của lần làm dở trước đã giữ mã này (sổ lần trước không lưu lại được): làm lại trên dự án mới
+        if(resumed){ delete st.pend; save(); return autoRegister(ten, ma, tok); }
+        throw e;
+      }
+    } }
     if(!url) await sleep(5000);
   }
   if(!url) throw new Error("Máy chủ của đơn vị chưa sẵn sàng (" + last + "). Đợi 1 phút rồi bấm Đăng ký lại.");
+  st.pend.url = url; save();   // lỡ bước sau lỗi thì lần bấm lại dùng tiếp sổ này
   stepUi(STEPS.length);
   return {url, pj};
 }
 async function done(ten, url, un, pw){
   // Gắn tài khoản quản lý vào sổ (state.pw của Sổ) rồi ghi danh bạ tên đăng nhập -> sổ
   const s1 = TK.rnd(9), h = await TK.sha256hex(s1 + "|" + pw);
-  await FBS.call(url, {items: [], deleted: {}, pw: {u: un, s: s1, h}, su: Date.now()}, 0);
+  // Luật Firestore mới dán trên dự án riêng có thể mất 1–2 phút mới có hiệu lực ở mọi máy chủ của Google:
+  // bị từ chối thì đợi rồi thử lại.
+  for(let n = 0; ; n++){
+    try { await FBS.call(url, {items: [], deleted: {}, pw: {u: un, s: s1, h}, su: Date.now()}, 0); break; }
+    catch(e){
+      if(!(FBS.parse(url).own && /từ chối|chưa dán luật/.test(e.message || "") && n < 30)) throw e;
+      msg("mNew", "Đang đợi luật bảo vệ dữ liệu có hiệu lực (thường 1–2 phút)…", "warn");
+      await sleep(5000);
+    }
+  }
   const w = FBS.parse(url).key;
   await TK.put(un, await TK.seal(un, pw, {u: url, s: s1, w}), w);
   // Sổ ở máy chủ chung: lưu kèm địa chỉ để chủ hệ thống đặt lại mật khẩu khi đơn vị quên.
@@ -589,7 +608,7 @@ $("go").onclick = async () => {
   const b = $("go"); b.disabled = true; msg("mNew", noi() === "g" ? "Đang đăng ký, đừng đóng trang…" : "Đang tạo sổ…");
   try {
     await userFree(un);
-    if(noi() === "g"){ const r = await autoRegister(ten, ma); delete st.pend; await done(ten, r.url, un, pw); }
+    if(noi() === "g"){ const r = await autoRegister(ten, ma); await done(ten, r.url, un, pw); }
     else await done(ten, await FBS.register(ma, ten), un, pw);
   } catch(e){
     const ol = $("gSteps"), i = ol.querySelectorAll("li.ok").length;
