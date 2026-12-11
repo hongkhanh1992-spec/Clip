@@ -864,9 +864,9 @@ body.labels #labelView{display:block}
 </div>
 <div class="overlay" id="pwDialog" hidden>
   <form class="dialog" id="pwForm" role="dialog" aria-modal="true" style="text-align:left">
-    <h2 style="margin:0 0 4px;font-size:18px">Đăng nhập admin</h2>
-    <p class="muted" style="margin:0 0 10px">Nhập tài khoản admin để thêm, sửa, xoá, ghi "Đã TN lại". Không có tài khoản thì chỉ xem.</p>
-    <label id="pwUserRow" style="display:block;margin-bottom:8px">Tài khoản<input id="pwUser" autocomplete="username" autocapitalize="none" spellcheck="false" style="width:100%"></label>
+    <h2 style="margin:0 0 4px;font-size:18px">Đăng nhập</h2>
+    <p class="muted" style="margin:0 0 10px">Tên đăng nhập và mật khẩu của đơn vị (giống trang dcat-vn.github.io) để thêm, sửa, xoá, ghi "Đã TN lại". Máy tự mở đúng sổ của tài khoản. Không có tài khoản thì chỉ xem.</p>
+    <label id="pwUserRow" style="display:block;margin-bottom:8px">Tên đăng nhập<input id="pwUser" autocomplete="username" autocapitalize="none" spellcheck="false" style="width:100%"></label>
     <label style="display:block">Mật khẩu<input type="password" id="pwIn" autocomplete="current-password" style="width:100%"></label>
     <label class="chk" style="margin-top:8px"><input type="checkbox" id="pwRem"> Ghi nhớ trên máy này (chỉ chọn trên máy riêng của bạn)</label>
     <p id="pwMsg" style="margin:6px 0 0;color:var(--bad,#c62828)"></p>
@@ -2231,7 +2231,8 @@ function checkHash(){
   if(/^#sync=/.test(location.hash)){
     const p = parseScanned(location.hash);
     try { history.replaceState(null, "", location.pathname + location.search); } catch(e){}
-    if(p.sync && document.body.classList.contains("gated")){
+    if(p.sync && trustedGo(p.sync.u)){ setTimeout(async () => { await goAccount(p.sync.u); lockUi(); render(); refreshCheck(); }, 300); }
+    else if(p.sync && document.body.classList.contains("gated")){
       // Máy chưa vào được (thường là người quản lý mở link trên trình duyệt mới):
       // kết nối luôn, không hỏi, rồi hiện ô nhập mật khẩu quản lý.
       gateAdmin = true; gateUi();
@@ -3180,6 +3181,36 @@ function resetForOther(){
   snap = snapOf(state); store();
 }
 function freshBeforeJoin(){ if(!state.items.length){ state.su = 0; snap = snapOf(state); store(); } }
+// Tài khoản đơn vị (danh bạ tk/<tên> trên so-dcat, cùng tài khoản đăng nhập ở trang chủ):
+// mở hộp bằng tên + mật khẩu -> {u: địa chỉ sổ, s, w, wk (khoá sửa nếu sổ đã bảo vệ)} hoặc null.
+async function tkOpen(u, p){
+  u = String(u || "").trim().toLowerCase();
+  if(!/^[a-z0-9][a-z0-9._-]{2,39}$/.test(u) || !window.crypto || !crypto.subtle) return null;
+  try {
+    const r = await fetch(ADMIN_FS + "/tk/" + u, {cache: "no-store"}); if(!r.ok) return null;
+    const A = JSON.parse((await r.json()).fields.c.stringValue);
+    const d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: admB64d(A.iv)}, await adminKey(u, p, admB64d(A.s), A.n, "decrypt"), admB64d(A.c))));
+    return d && FBS.parse(d.u) ? d : null;
+  } catch(e){ return null; }
+}
+// Mở sổ của tài khoản (đăng nhập đúng tài khoản thì không hỏi gì thêm). Máy đang dùng sổ khác: sổ trên máy thay
+// bằng sổ của tài khoản (sổ cũ vẫn còn trên máy chủ cũ, không mang sang).
+async function goAccount(url){
+  if(syncCfg.url === url){ await syncNow(); return !syncErr; }
+  const other = leavingOther(url), back = backCfg();
+  if(other) resetForOther(); else freshBeforeJoin();
+  syncCfg = {url, key: "", dirty: !other && !!state.items.length}; syncErr = ""; saveSyncCfg(); syncUi();
+  await syncNow();
+  if(syncErr){ const m = syncErr; syncCfg = other ? back : {}; syncErr = ""; saveSyncCfg(); syncUi(); alert("Chưa mở được sổ: " + m); return false; }
+  fillTypeSelects(); lockUi(); render(); if(window.__gateReady) gateUi();
+  return true;
+}
+// Trang chủ vừa đăng nhập đúng tài khoản rồi mở sổ (#sync=…): trang chủ ghi dấu "dcatw-go" ngay trước đó
+// (cùng tên miền, link lạ không làm được) -> mở thẳng sổ, không hỏi.
+function trustedGo(u){
+  try { const g = JSON.parse(localStorage.getItem("dcatw-go") || "null"); localStorage.removeItem("dcatw-go"); return !!g && g.u === u && Date.now() - (g.t || 0) < 180000; }
+  catch(e){ return false; }
+}
 // Bảo vệ sổ (máy chủ Firebase): tạo khoá sửa W, mã hoá bằng tài khoản + mật khẩu admin vào pw, ghi lên máy chủ.
 // Từ đó chỉ máy đăng nhập admin mới sửa được sổ; người xem chỉ ghi được mượn trả / đăng ký.
 // Trả về W, hoặc "" nếu chưa bảo vệ được (máy chủ riêng chưa có luật mới, mất mạng…: sổ vẫn dùng như cũ).
@@ -3205,7 +3236,7 @@ function lockUi(){
   const chip = $("lockChip");
   chip.classList.toggle("hide", !has);
   chip.classList.toggle("on", has && open);
-  chip.textContent = open ? "🔓 Admin đang chỉnh sửa · bấm để khoá" : "🔒 Chỉ xem · bấm để đăng nhập admin";
+  chip.textContent = open ? "🔓 Admin đang chỉnh sửa · bấm để khoá" : "🔒 Chỉ xem · bấm để đăng nhập";
   const fixed = !!(ADMIN_LOGIN && has && state.pw.u);
   $("pwInfo").textContent = fixed ? `Tài khoản admin chính: ${state.pw.u}. Máy nào mở web, nhập tài khoản này là thêm, sửa, xoá được (máy mới cũng tự nối dữ liệu chung); máy khác chỉ xem.` + (open ? " Máy này đang đăng nhập admin. Có thể đổi tên tài khoản và mật khẩu ở dưới (mật khẩu ít nhất 8 ký tự), mọi máy dùng mật khẩu mới ngay." : " Đăng nhập admin để đổi mật khẩu.")
     : !has ? "Chưa đặt tài khoản admin: ai mở app cũng thêm, sửa, xoá được. Đặt tài khoản + mật khẩu để chỉ admin mới chỉnh sửa được (áp dụng cho mọi máy đã kết nối)."
@@ -3223,7 +3254,7 @@ function lockUi(){
 }
 function askUnlock(){
   $("pwIn").value = ""; $("pwMsg").textContent = "";
-  const needUser = !!((state.pw && state.pw.u) || (ADMIN_LOGIN && !syncCfg.url));
+  const needUser = true;   // đăng nhập bằng tài khoản đơn vị (danh bạ tk), giống trang chủ
   $("pwUserRow").classList.toggle("hide", !needUser);
   $("pwDialog").hidden = false;
   setTimeout(() => { try { (needUser && !$("pwUser").value ? $("pwUser") : $("pwIn")).focus(); } catch(e){} }, 50);
@@ -3253,12 +3284,20 @@ $("pwForm").addEventListener("submit", async e => {
       if(syncErr){ const m = syncErr; syncCfg = {}; syncErr = ""; saveSyncCfg(); syncUi(); return msg("Chưa kết nối được: " + m + " Kiểm tra mạng rồi thử lại."); }
     }
     let wk = "";
-    if(state.pw && state.pw.v === 2){
+    // Tài khoản đơn vị: mở đúng sổ của tài khoản; sổ đã bảo vệ thì hộp tài khoản có sẵn khoá sửa
+    msg("Đang kiểm tra…");
+    const acct = await tkOpen(u, p);
+    if(acct){
+      if(acct.u !== syncCfg.url){ msg("Đang mở sổ của tài khoản…"); if(!(await goAccount(acct.u))) return msg(""); }
+      if(acct.wk && wkOk(acct.wk)) wk = acct.wk;
+    }
+    if(wk){}
+    else if(state.pw && state.pw.v === 2){
       msg("Đang kiểm tra…");
       wk = await FBS.openPw(state.pw, u, p);
       if(!wk) return bad();
     } else if(state.pw && state.pw.h){
-      if(!pwMatch(u, p)) return bad();
+      if(!pwMatch(u, p) && !(acct && acct.s === state.pw.s && pwHash(p, acct.s) === state.pw.h)) return bad();
       // Sổ cũ trên máy chủ Firebase: lần đầu admin đăng nhập thì bảo vệ sổ bằng khoá sửa
       if(FBS.parse(syncCfg.url)){ msg("Đang bảo vệ sổ bằng khoá sửa…"); wk = await protectStore(state.pw.u || u, p, state.pw.s); }
     }
@@ -3499,7 +3538,8 @@ async function handleJoin(j){
   } else if(syncCfg.url){ gateMsg("Đang kiểm tra…"); await syncNow(); }
   if(gateAdmin){
     gateAdmin = false; gateUi();
-    if(state.pw && state.pw.h){ gateMsg("Đã kết nối dữ liệu chung. Nhập mật khẩu quản lý."); askUnlock(); }
+    if(state.pw && state.pw.h && !isUnlocked()){ gateMsg("Đã kết nối dữ liệu chung. Nhập mật khẩu quản lý."); askUnlock(); }
+    else if(state.pw && state.pw.h){ gateMsg(""); lockUi(); gateUi(); render(); }
     else {
       // Dữ liệu chung chưa có mật khẩu quản lý: ai có link/mã kết nối là người quản lý, cho vào luôn.
       const a = readAcct(); if(!a.id) a.id = "u" + Date.now().toString(36);

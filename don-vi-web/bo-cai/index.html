@@ -526,9 +526,10 @@ function keyFile(){
   return fn;
 }
 function openApp(){
-  const first = !st.opened;
   st.opened = true; save();
-  location.href = APP + (first ? "#sync=" + b64url(JSON.stringify({u: st.url, k: ""})) : "");
+  // Dấu cho sổ biết đây là tài khoản vừa đăng nhập đúng: sổ mở thẳng sổ này, không hỏi gì thêm
+  try { localStorage.setItem("dcatw-go", JSON.stringify({u: st.url, t: Date.now()})); } catch(e){}
+  location.href = APP + "#sync=" + b64url(JSON.stringify({u: st.url, k: ""}));
 }
 
 const noi = () => (document.querySelector('input[name="noi"]:checked') || {}).value || "g";

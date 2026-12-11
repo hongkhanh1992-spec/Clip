@@ -97,6 +97,33 @@ async function ctx(b){
   await A.evaluate(() => { state.items.push({id: 'i3', code: 'C-3', type: 'Ủng', name: 'Ủng', date: '2026-03-01', cycle: 6}); save(); });
   await A.waitForTimeout(4000);
   ok((await FBS.call(url, null, 0)).data.items.length === 3, 'admin still writes after password change');
+  // device on another (legacy) book: account login opens the account's book
+  const urlB = await FBS.register('bb' + Date.now().toString(36), 'Đơn vị B');
+  const hb = crypto.createHash('sha256').update('sb|Bpass#2026').digest('hex');
+  await FBS.call(urlB, {items: [{id: 'b1', code: 'BB-1', type: 'Sào', name: 'Sào', date: '2026-01-01', cycle: 12, u: 1}], deleted: {}, pw: {u: 'bbb', s: 'sb', h: hb}, su: 3}, 0);
+  const D = await ctx(b); await D.goto(B + '/so/');
+  await D.evaluate(u => { localStorage.setItem('dcatw-sync', JSON.stringify({url: u, key: ''})); localStorage.setItem('dcatw-account', JSON.stringify({id: 'ud', n: 'D', ok: 1, rem: true})); }, urlB);
+  await D.reload(); await D.waitForTimeout(2500);
+  ok(await D.evaluate(() => state.items.length) === 1, 'device D on book B');
+  await D.evaluate(() => askUnlock());
+  await D.evaluate(() => { document.getElementById('pwUser').value = 'Laivung.D11'.replace('Laivung.D11', 'admin'); document.getElementById('pwIn').value = 'NewPass#2027'; document.getElementById('pwForm').requestSubmit(); });
+  await D.waitForTimeout(8000);
+  ok(await D.evaluate(u => syncCfg.url === u && isUnlocked() && !!getWk() && state.items.length === 3, url), 'inner login with account switches to its book, unlocked');
+  // outer page flow while on book B
+  const E = await ctx(b); await E.goto(B + '/so/');
+  await E.evaluate(u => { localStorage.setItem('dcatw-sync', JSON.stringify({url: u, key: ''})); localStorage.setItem('dcatw-account', JSON.stringify({id: 'ue', n: 'E', ok: 1, rem: true})); }, urlB);
+  await E.reload(); await E.waitForTimeout(2000);
+  await E.context().route('https://dcat-vn.github.io/**', r => r.abort());
+  await E.goto(B + '/'); await E.waitForTimeout(500);
+  await E.evaluate(p => { window.__go = null; document.getElementById('lUser').value = 'admin'; document.getElementById('lPw').value = p; }, 'NewPass#2027');
+  await E.evaluate(() => { const src = openApp.toString(); window.__src = src; openApp = new Function(src.slice(src.indexOf('{') + 1, src.lastIndexOf('}')).replace(/location\.href = APP/, 'window.__nav = APP')); document.getElementById('goLog').click(); });
+  await E.waitForTimeout(7000);
+  // openApp tried to go to dcat-vn.github.io (blocked here); replay its hash on localhost
+  const goMark = await E.evaluate(() => localStorage.getItem('dcatw-go')); console.log('NAV', await E.evaluate(() => String(window.__nav).slice(0, 40)));
+  ok(!!goMark, 'outer login wrote go mark');
+  await E.goto(B + '/so/#sync=' + Buffer.from(JSON.stringify({u: url, k: ''})).toString('base64').replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_'));
+  await E.waitForTimeout(6000);
+  ok(await E.evaluate(u => syncCfg.url === u && isUnlocked() && state.items.length === 3, url), 'outer login opens account book directly, unlocked, no prompt');
   console.log(fails ? fails + ' FAILED' : 'ALL OK');
   await b.close();
 })().catch(e => { console.error('ERR', e); process.exit(1); });
