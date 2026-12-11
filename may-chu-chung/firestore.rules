@@ -1,71 +1,103 @@
 rules_version = '2';
 // Máy chủ chung Firebase (dự án so-dcat) cho Sổ dụng cụ an toàn điện của các đơn vị.
-//  donvi/{ma.khoá}         đầu kho dữ liệu của một đơn vị (rev, n, ten, ma, t); id có khoá bí mật nên không đoán được
+//  donvi/{ma.khoá}         đầu kho dữ liệu của một đơn vị (rev, n, ten, ma, t; kho bảo vệ thêm k=1, g); id có khoá xem nên không đoán được
 //  donvi/{ma.khoá}/p/{i}   các đoạn JSON dữ liệu (s)
+//  donvi/{ma.khoá}/v/{id}  bản ghi mượn trả / đăng ký của người chỉ xem (s, t) - chỉ ở kho bảo vệ
+//  donvi/{ma.khoá}/c/n     đếm số lần người xem ghi (n)
+//  ghi/{ma.khoá}           khoá sửa của kho (w), không ai đọc được. Có ghi/... = kho bảo vệ: phần chính chỉ ai biết w mới ghi.
 //  tem/{ma}                tra cứu tem công khai: chỉ Mã số, Loại, Tên, Cấp điện áp, Đơn vị, BBTN, Ngày TN, Chu kỳ (csv)
 //  dn/{ma}                 tài khoản admin chính: địa chỉ kho đã mã hoá (c), công khai đọc
-//  tk/{tên đăng nhập}      danh bạ tài khoản đơn vị: địa chỉ sổ mã hoá bằng tên đăng nhập + mật khẩu (c), công khai đọc
-//  tkw/{tên đăng nhập}     giữ chỗ tên đăng nhập + khoá ghi (w), không ai đọc được
+//  tk/{tên đăng nhập}      danh bạ tài khoản đơn vị: hộp mã hoá bằng tên đăng nhập + mật khẩu (c), công khai đọc
 //  dk/{tên đăng nhập}      thông tin đăng ký cho trang quản lý của chủ hệ thống, không ai đọc được qua luật
-//  temw/{ma}               giữ chỗ mã đơn vị + khoá ghi (w), không ai đọc được
-// Không cho liệt kê (list) hay xoá: chỉ ai có đúng khoá mới đọc/ghi được kho của đơn vị đó.
+//  temw/{ma}, tkw/{tên}    giữ chỗ bằng khoá kho (cách cũ); temx/{ma}, tkx/{tên}: giữ chỗ bằng khoá sửa (có thì thay cách cũ)
+// Không cho liệt kê (list) hay xoá, trừ bản ghi người xem (v) của kho mà người hỏi đã có khoá.
 service cloud.firestore {
   match /databases/{db}/documents {
     function okMa(ma) { return ma.matches('^[a-z0-9][a-z0-9-]{1,39}$'); }
     function okId(id) { return id.matches('^[a-z0-9][a-z0-9-]{1,39}[.][A-Za-z0-9_-]{24,64}$'); }
+    function okTk(u) { return u.matches('^[a-z0-9][a-z0-9._-]{2,39}$'); }
+    function doc(c, x) { return /databases/$(db)/documents/$(c)/$(x); }
+    // Kho bảo vệ (có ghi/<id> sau lần ghi này)?
+    function prot(id) { return existsAfter(doc('ghi', id)); }
+    // Đầu kho đổi g trong lần ghi này (chỉ làm được khi biết khoá sửa)
+    function headChanged(id) {
+      return existsAfter(doc('donvi', id)) && getAfter(doc('donvi', id)).data.get('g', '') != ''
+        && (!exists(doc('donvi', id)) || getAfter(doc('donvi', id)).data.get('g', '') != get(doc('donvi', id)).data.get('g', ''));
+    }
+    // Giữ chỗ (tem, dn, tk, dk): có bản khoá sửa (x) thì phải đúng bản đó, chưa có thì theo bản khoá kho (w) như cũ
+    function holdOk(cx, cw, k, t) {
+      return existsAfter(doc(cx, k)) ? getAfter(doc(cx, k)).data.t == t : getAfter(doc(cw, k)).data.t == t;
+    }
+    function holdNew(t) { return request.resource.data.t is string && (resource == null || request.resource.data.t != resource.data.t) && t == request.resource.data.t; }
+
+    match /ghi/{id} {
+      allow create: if okId(id) && request.resource.data.keys().hasOnly(['w', 't'])
+        && request.resource.data.w is string && request.resource.data.w.size() >= 24 && request.resource.data.t is string;
+      allow update: if request.resource.data.keys().hasOnly(['w', 't']) && request.resource.data.w == resource.data.w
+        && request.resource.data.t is string;
+    }
     match /donvi/{id} {
       allow get: if okId(id);
       allow create, update: if okId(id)
-        && request.resource.data.keys().hasOnly(['rev', 'n', 'ten', 'ma', 't'])
-        && request.resource.data.rev is int && request.resource.data.n is int && request.resource.data.n <= 40;
+        && request.resource.data.keys().hasOnly(['rev', 'n', 'ten', 'ma', 't', 'k', 'g'])
+        && request.resource.data.rev is int && request.resource.data.n is int && request.resource.data.n <= 40
+        && (!prot(id)
+          || (request.resource.data.g is string && request.resource.data.get('k', 0) == 1
+            && getAfter(doc('ghi', id)).data.t == request.resource.data.g
+            && (resource == null || resource.data.get('g', '') != request.resource.data.g)));
       match /p/{i} {
         allow get: if okId(id);
         allow create, update: if okId(id) && i.matches('^[0-9]{1,2}$')
-          && request.resource.data.keys().hasOnly(['s']) && request.resource.data.s is string;
+          && request.resource.data.keys().hasOnly(['s']) && request.resource.data.s is string
+          && (!prot(id) || headChanged(id));
+      }
+      match /v/{u} {
+        allow get, list: if okId(id);
+        allow create, update: if okId(id) && u.matches('^[A-Za-z0-9_-]{1,64}$')
+          && request.resource.data.keys().hasOnly(['s', 't'])
+          && request.resource.data.s is string && request.resource.data.s.size() < 60000 && request.resource.data.t is int;
+        allow delete: if okId(id) && prot(id) && headChanged(id);
+      }
+      match /c/{x} {
+        allow get: if okId(id);
+        allow create, update: if okId(id) && x == 'n' && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n is int;
       }
     }
     match /tem/{ma} {
       allow get: if true;
       allow create, update: if okMa(ma)
         && request.resource.data.keys().hasOnly(['csv', 't', 'ten'])
-        && request.resource.data.t is string
-        && (resource == null || request.resource.data.t != resource.data.t)
-        && getAfter(/databases/$(db)/documents/temw/$(ma)).data.t == request.resource.data.t;
+        && holdNew(request.resource.data.t) && holdOk('temx', 'temw', ma, request.resource.data.t);
     }
-    // dn/{ma}: tài khoản admin chính (địa chỉ kho mã hoá bằng tài khoản + mật khẩu, c), ai cũng đọc được;
-    // chỉ ai có khoá kho (ghi cùng temw trong một lần) mới đổi được.
+    // dn/{ma}: tài khoản admin chính (địa chỉ kho mã hoá bằng tài khoản + mật khẩu, c), ai cũng đọc được.
     match /dn/{ma} {
       allow get: if true;
       allow create, update: if okMa(ma)
         && request.resource.data.keys().hasOnly(['c', 't'])
         && request.resource.data.c is string && request.resource.data.c.size() < 4000
-        && request.resource.data.t is string
-        && (resource == null || request.resource.data.t != resource.data.t)
-        && getAfter(/databases/$(db)/documents/temw/$(ma)).data.t == request.resource.data.t;
+        && holdNew(request.resource.data.t) && holdOk('temx', 'temw', ma, request.resource.data.t);
     }
     // tk/{u}: danh bạ tài khoản đơn vị (đăng nhập bằng tên + mật khẩu trên trang dcat-vn.github.io).
-    function okTk(u) { return u.matches('^[a-z0-9][a-z0-9._-]{2,39}$'); }
     match /tk/{u} {
       allow get: if true;
       allow create, update: if okTk(u)
         && request.resource.data.keys().hasOnly(['c', 't'])
         && request.resource.data.c is string && request.resource.data.c.size() < 4000
-        && request.resource.data.t is string
-        && (resource == null || request.resource.data.t != resource.data.t)
-        && getAfter(/databases/$(db)/documents/tkw/$(u)).data.t == request.resource.data.t;
+        && holdNew(request.resource.data.t) && holdOk('tkx', 'tkw', u, request.resource.data.t);
     }
-    // dk/{u}: thông tin đăng ký (tên, mã, nơi lưu…) để chủ hệ thống xem trên trang quản lý; không ai đọc qua luật
-    // (chủ dự án đọc bằng tài khoản Google). Chỉ ai giữ khoá ghi của tên đăng nhập (tkw) mới ghi được.
+    // dk/{u}: thông tin đăng ký (tên, mã, nơi lưu, địa chỉ, khoá sửa…) để chủ hệ thống xem trên trang quản lý;
+    // không ai đọc qua luật (chủ dự án đọc bằng tài khoản Google).
     match /dk/{u} {
       allow create, update: if okTk(u)
-        && request.resource.data.keys().hasOnly(['ten', 'ma', 'noi', 'pj', 'url', 't'])
+        && request.resource.data.keys().hasOnly(['ten', 'ma', 'noi', 'pj', 'url', 'wk', 't'])
         && request.resource.data.ten is string && request.resource.data.ten.size() < 200
         && request.resource.data.ma is string && request.resource.data.ma.size() < 60
         && request.resource.data.noi is string && request.resource.data.noi.size() < 4
         && request.resource.data.pj is string && request.resource.data.pj.size() < 40
         && request.resource.data.url is string && request.resource.data.url.size() < 200
+        && request.resource.data.get('wk', '') is string && request.resource.data.get('wk', '').size() < 100
         && request.resource.data.t is string
-        && getAfter(/databases/$(db)/documents/tkw/$(u)).data.t == request.resource.data.t;
+        && holdOk('tkx', 'tkw', u, request.resource.data.t);
     }
     match /tkw/{u} {
       allow create: if okTk(u) && request.resource.data.keys().hasOnly(['w', 't'])
@@ -73,7 +105,19 @@ service cloud.firestore {
       allow update: if request.resource.data.keys().hasOnly(['w', 't']) && request.resource.data.w == resource.data.w
         && request.resource.data.t is string;
     }
+    match /tkx/{u} {
+      allow create: if okTk(u) && request.resource.data.keys().hasOnly(['w', 't'])
+        && request.resource.data.w is string && request.resource.data.w.size() >= 24 && request.resource.data.t is string;
+      allow update: if request.resource.data.keys().hasOnly(['w', 't']) && request.resource.data.w == resource.data.w
+        && request.resource.data.t is string;
+    }
     match /temw/{ma} {
+      allow create: if okMa(ma) && request.resource.data.keys().hasOnly(['w', 't'])
+        && request.resource.data.w is string && request.resource.data.w.size() >= 24 && request.resource.data.t is string;
+      allow update: if request.resource.data.keys().hasOnly(['w', 't']) && request.resource.data.w == resource.data.w
+        && request.resource.data.t is string;
+    }
+    match /temx/{ma} {
       allow create: if okMa(ma) && request.resource.data.keys().hasOnly(['w', 't'])
         && request.resource.data.w is string && request.resource.data.w.size() >= 24 && request.resource.data.t is string;
       allow update: if request.resource.data.keys().hasOnly(['w', 't']) && request.resource.data.w == resource.data.w
