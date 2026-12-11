@@ -2898,7 +2898,8 @@ const FBS = (() => {
 
 async function callServer(withData){
   if(FBS.parse(syncCfg.url)){
-    const j = await FBS.call(syncCfg.url, withData ? shared() : null, syncCfg.rev);
+    const j = await FBS.call(syncCfg.url, withData ? shared() : null, syncCfg.rev, getWk());
+    syncCfg.prot = !!j.prot;
     if(j.ten) syncCfg.ten = j.ten;
     if(window.__gateReady) gateUi();
     return j;
@@ -2920,9 +2921,10 @@ async function callServer(withData){
   if(!j.ok) throw new Error((j.error || "máy chủ báo lỗi") + ".");
   return j;
 }
-function applyRemote(remote){
+function applyRemote(remote, ro){
   const before = canon(shared());
-  const merged = mergeData(remote, shared());
+  // ro: sổ đã bảo vệ, máy này chỉ xem -> phần chính lấy theo máy chủ, chỉ giữ bản ghi mượn trả / đăng ký của máy
+  const merged = ro ? mergeData(remote, {users: state.users || {}}) : mergeData(remote, shared());
   const keepLabel = state.labelCfg;
   state = {...merged, labelCfg: keepLabel};
   if(!state.types) state.types = Object.fromEntries(DEFAULT_TYPES);
@@ -2949,7 +2951,7 @@ async function syncNow(){
       let j;
       try { j = await callServer(push); } catch(e){ if(push) syncCfg.dirty = true; throw e; }
       syncCfg.rev = j.rev;
-      if(!j.same) applyRemote(j.data);
+      if(!j.same) applyRemote(j.data, j.ro);
       if(!syncCfg.dirty) break;
     }
     syncErr = ""; syncCfg.last = Date.now();
@@ -3063,24 +3065,26 @@ async function tkSync(u, p){
       try { const A = JSON.parse((await r.json()).fields.c.stringValue);
         const d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: admB64d(A.iv)}, await adminKey(u, p, admB64d(A.s), A.n, "decrypt"), admB64d(A.c))));
         if(typeof d.w === "string" && d.w.length >= 24) w = d.w;   // khoá ghi cũ của tài khoản
-        ok = d.u === syncCfg.url && d.s === state.pw.s;   // đã đúng
+        ok = d.u === syncCfg.url && d.s === state.pw.s && (d.wk || "") === getWk();   // đã đúng
       } catch(e){}
     } else if(r.status !== 404) return;
     const P = "projects/so-dcat/databases/(default)/documents";
+    // Sổ đã bảo vệ: danh bạ giữ chỗ bằng khoá sửa (tkx), hộp mang theo khoá sửa để đăng nhập trên trang chủ là sửa được
+    const wk = getWk(), hold = wk ? "/tkx/" : "/tkw/", hw = wk || w;
     if(!ok){
     const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), n = 310000;
-    const ct = new Uint8Array(await crypto.subtle.encrypt({name: "AES-GCM", iv}, await adminKey(u, p, salt, n, "encrypt"), new TextEncoder().encode(JSON.stringify({u: syncCfg.url, s: state.pw.s, w}))));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({name: "AES-GCM", iv}, await adminKey(u, p, salt, n, "encrypt"), new TextEncoder().encode(JSON.stringify(wk ? {u: syncCfg.url, s: state.pw.s, w, wk} : {u: syncCfg.url, s: state.pw.s, w}))));
     const box = {n, s: admB64e(salt), iv: admB64e(iv), c: admB64e(ct)};
     const t = admB64e(crypto.getRandomValues(new Uint8Array(9)));
     await fetch(ADMIN_FS + ":commit", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({writes: [
-      {update: {name: P + "/tkw/" + u, fields: {w: {stringValue: w}, t: {stringValue: t}}}},
+      {update: {name: P + hold + u, fields: {w: {stringValue: hw}, t: {stringValue: t}}}},
       {update: {name: P + "/tk/" + u, fields: {c: {stringValue: JSON.stringify(box)}, t: {stringValue: t}}}}]})});
     }
     // Thông tin đăng ký cho trang quản lý của chủ hệ thống (dk/<tên>; sổ ở Google riêng thì không kèm địa chỉ)
     const t2 = admB64e(crypto.getRandomValues(new Uint8Array(9))), S = v => ({stringValue: String(v || "")});
     await fetch(ADMIN_FS + ":commit", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({writes: [
-      {update: {name: P + "/tkw/" + u, fields: {w: S(w), t: S(t2)}}},
-      {update: {name: P + "/dk/" + u, fields: {ten: S(syncCfg.ten), ma: S(c.ma), noi: S(c.own ? "g" : "c"), pj: S(c.own ? c.pj : ""), url: S(c.own ? "" : syncCfg.url), t: S(t2)}}}]})});
+      {update: {name: P + hold + u, fields: {w: S(hw), t: S(t2)}}},
+      {update: {name: P + "/dk/" + u, fields: {ten: S(syncCfg.ten), ma: S(c.ma), noi: S(c.own ? "g" : "c"), pj: S(c.own ? c.pj : ""), url: S(c.own ? "" : syncCfg.url), wk: S(c.own ? "" : wk), t: S(t2)}}}]})});
   } catch(e){}
 }
 const admB64d = s => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
@@ -3125,13 +3129,24 @@ async function adminSave(u, p, url){
 }
 const UNLOCK_KEY = "dcat-unlock";
 function pwHash(pw, salt){ return sha256hex(salt + "|" + pw); }
+// Sổ đã bảo vệ (pw.v = 2): "đã đăng nhập admin" = máy giữ khoá sửa W (pw.h = sha256("wk|" + W)).
+// Sổ cũ: giữ pw.h như trước.
+let wkMemo = ["", ""];
+function wkOk(w){
+  if(!w || !state.pw || state.pw.v !== 2) return false;
+  if(wkMemo[0] !== w) wkMemo = [w, sha256hex("wk|" + w)];
+  return wkMemo[1] === state.pw.h;
+}
+function wkCands(){ const a = [window.__dcatUnlocked || ""]; try { a.push(sessionStorage.getItem(UNLOCK_KEY) || "", localStorage.getItem(UNLOCK_KEY) || ""); } catch(e){} return a; }
+// Khoá sửa của máy này ("" nếu sổ chưa bảo vệ hoặc chưa đăng nhập admin)
+function getWk(){ return state.pw && state.pw.v === 2 ? wkCands().find(wkOk) || "" : ""; }
 function isUnlocked(){
   if(!state.pw || !state.pw.h) return true;
-  if(window.__dcatUnlocked && window.__dcatUnlocked === state.pw.h) return true;
-  try { return sessionStorage.getItem(UNLOCK_KEY) === state.pw.h || localStorage.getItem(UNLOCK_KEY) === state.pw.h; } catch(e){ return false; }
+  if(state.pw.v === 2) return !!getWk();
+  return wkCands().includes(state.pw.h);
 }
-function setUnlocked(on, rem){
-  const v = on && state.pw ? state.pw.h : "";
+function setUnlocked(on, rem, wk){
+  const v = on && state.pw ? (state.pw.v === 2 ? wk || getWk() : state.pw.h) : "";
   window.__dcatUnlocked = v;
   try {
     if(v) sessionStorage.setItem(UNLOCK_KEY, v); else sessionStorage.removeItem(UNLOCK_KEY);
@@ -3149,6 +3164,19 @@ function resetForOther(){
   snap = snapOf(state); store();
 }
 function freshBeforeJoin(){ if(!state.items.length){ state.su = 0; snap = snapOf(state); store(); } }
+// Bảo vệ sổ (máy chủ Firebase): tạo khoá sửa W, mã hoá bằng tài khoản + mật khẩu admin vào pw, ghi lên máy chủ.
+// Từ đó chỉ máy đăng nhập admin mới sửa được sổ; người xem chỉ ghi được mượn trả / đăng ký.
+// Trả về W, hoặc "" nếu chưa bảo vệ được (máy chủ riêng chưa có luật mới, mất mạng…: sổ vẫn dùng như cũ).
+async function protectStore(u, p, s){
+  if(!FBS.parse(syncCfg.url) || !window.crypto || !crypto.subtle) return "";
+  try {
+    const wk = FBS.rnd(32), pw = await FBS.sealPw(u, p, wk, s || rndSalt());
+    const j = await FBS.call(syncCfg.url, {...shared(), pw, su: Date.now()}, 0, wk, true);
+    syncCfg.rev = j.rev; syncCfg.prot = true; saveSyncCfg();
+    applyRemote(j.data);
+    return state.pw && state.pw.v === 2 && state.pw.h === pw.h ? wk : "";
+  } catch(e){ return ""; }
+}
 // Đúng tài khoản + mật khẩu admin? (dữ liệu cũ chỉ có mật khẩu, không có tên tài khoản)
 function pwMatch(u, p){
   const w = state.pw; if(!w || !w.h) return false;
@@ -3167,6 +3195,8 @@ function lockUi(){
     : !has ? "Chưa đặt tài khoản admin: ai mở app cũng thêm, sửa, xoá được. Đặt tài khoản + mật khẩu để chỉ admin mới chỉnh sửa được (áp dụng cho mọi máy đã kết nối)."
     : open ? "Đã đặt tài khoản admin" + (state.pw.u ? " (" + state.pw.u + ")" : "") + ". Máy này đang đăng nhập admin. Có thể đổi mật khẩu mới hoặc bỏ."
     : "Đã đặt tài khoản admin. Bấm nút 🔒 Chỉ xem ở đầu trang để đăng nhập admin.";
+  if(has && state.pw.v === 2) $("pwInfo").textContent += " Sổ đã được bảo vệ bằng khoá sửa: người chỉ xem không sửa được sổ trên máy chủ, chỉ ghi được mượn trả và đăng ký.";
+  else if(has && FBS.parse(syncCfg.url)) $("pwInfo").textContent += " Đăng nhập admin một lần để bật bảo vệ sổ (người chỉ xem sẽ không sửa được sổ trên máy chủ).";
   $("pwSet").classList.toggle("hide", has && !open);
   $("btnPwSet").textContent = has ? (fixed ? "Đổi mật khẩu admin" : "Đổi mật khẩu") : "Đặt tài khoản admin";
   if(has && state.pw.u && !$("pwNewUser").value) $("pwNewUser").value = state.pw.u;
@@ -3206,11 +3236,22 @@ $("pwForm").addEventListener("submit", async e => {
       await syncNow();
       if(syncErr){ const m = syncErr; syncCfg = {}; syncErr = ""; saveSyncCfg(); syncUi(); return msg("Chưa kết nối được: " + m + " Kiểm tra mạng rồi thử lại."); }
     }
-    if(!(state.pw && state.pw.h) || pwMatch(u, p)){
+    let wk = "";
+    if(state.pw && state.pw.v === 2){
+      msg("Đang kiểm tra…");
+      wk = await FBS.openPw(state.pw, u, p);
+      if(!wk) return bad();
+    } else if(state.pw && state.pw.h){
+      if(!pwMatch(u, p)) return bad();
+      // Sổ cũ trên máy chủ Firebase: lần đầu admin đăng nhập thì bảo vệ sổ bằng khoá sửa
+      if(FBS.parse(syncCfg.url)){ msg("Đang bảo vệ sổ bằng khoá sửa…"); wk = await protectStore(state.pw.u || u, p, state.pw.s); }
+    }
+    {
+      setUnlocked(true, $("pwRem").checked, wk);
       if(state.pw && state.pw.h) tkSync(state.pw.u || u, p);
-      setUnlocked(true, $("pwRem").checked); $("pwDialog").hidden = true; msg("");
+      $("pwDialog").hidden = true; msg("");
       gateAdmin = false; gateVoluntary = false; gateMsg(""); lockUi(); gateUi(); render(); refreshCheck();
-    } else bad();
+    }
   } finally { pwBusy = false; }
 });
 let pwSaving = false;
@@ -3251,15 +3292,26 @@ $("btnPwSet").onclick = async () => {
   }
   { const w = weakPw(a, un); if(w){ alert(w); return; } }
   if(a !== b){ alert("Hai lần nhập mật khẩu không giống nhau."); return; }
+  if(pwSaving) return;
   const salt = rndSalt();
-  state.pw = un ? {u: un, s: salt, h: pwHash(a, salt)} : {s: salt, h: pwHash(a, salt)};
-  save(); setUnlocked(true); if(un) tkSync(un, a);
+  let wk = getWk();
+  if(FBS.parse(syncCfg.url) && window.crypto && crypto.subtle){
+    // Sổ trên máy chủ Firebase: khoá sửa mã hoá bằng mật khẩu mới (sổ chưa bảo vệ thì bảo vệ luôn)
+    pwSaving = true;
+    try {
+      if(wk){ state.pw = await FBS.sealPw(un, a, wk, salt); save(); }
+      else wk = await protectStore(un, a, salt);
+    } finally { pwSaving = false; }
+  }
+  if(!wk) state.pw = un ? {u: un, s: salt, h: pwHash(a, salt)} : {s: salt, h: pwHash(a, salt)};
+  save(); setUnlocked(true, false, wk); if(un) tkSync(un, a);
   $("pwNew").value = ""; $("pwNew2").value = "";
   lockUi(); render();
   alert("Đã đặt tài khoản admin. Các máy khác sẽ chuyển sang chế độ chỉ xem sau khi đồng bộ; đăng nhập admin để chỉnh sửa.");
 };
 $("btnPwOff").onclick = () => {
   if(!isUnlocked()) return;
+  if(state.pw && state.pw.v === 2){ alert("Sổ đã được bảo vệ bằng khoá sửa nên không bỏ tài khoản admin được. Có thể đổi tên tài khoản và mật khẩu ở trên."); return; }
   if(!confirm("Bỏ tài khoản admin? Mọi người mở app đều thêm, sửa, xoá được.")) return;
   state.pw = null; save(); setUnlocked(false); lockUi(); render();
 };
