@@ -187,10 +187,11 @@ const TK = (() => {
     if(!r.ok) throw new Error("Máy chủ tài khoản báo lỗi " + r.status + ".");
     const j = await r.json(); return JSON.parse(j.fields.c.stringValue);
   }
-  async function put(u, box, w){
+  // wk (khoá sửa của sổ đã bảo vệ): giữ chỗ tên đăng nhập bằng tkx/<tên> thay cho tkw/<tên>
+  async function put(u, box, w, wk){
     const t = rnd(9);
     const writes = [
-      {update: {name: P + "/tkw/" + u, fields: {w: {stringValue: w}, t: {stringValue: t}}}},
+      {update: {name: P + (wk ? "/tkx/" : "/tkw/") + u, fields: {w: {stringValue: wk || w}, t: {stringValue: t}}}},
       {update: {name: P + "/tk/" + u, fields: {c: {stringValue: JSON.stringify(box)}, t: {stringValue: t}}}}];
     let r; try { r = await fetch(API + ":commit", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({writes})}); }
     catch(e){ throw new Error("Không kết nối được máy chủ (kiểm tra mạng)."); }
@@ -198,11 +199,11 @@ const TK = (() => {
     if(!r.ok) throw new Error("Máy chủ tài khoản báo lỗi " + r.status + ".");
   }
   // Thông tin đăng ký cho trang quản lý của chủ hệ thống (dk/<tên>, chỉ chủ dự án so-dcat đọc được). Không bắt buộc.
-  async function info(u, w, d){
+  async function info(u, w, d, wk){
     const t = rnd(9), S = v => ({stringValue: String(v || "")});
     const writes = [
-      {update: {name: P + "/tkw/" + u, fields: {w: S(w), t: S(t)}}},
-      {update: {name: P + "/dk/" + u, fields: {ten: S(d.ten), ma: S(d.ma), noi: S(d.noi), pj: S(d.pj), url: S(d.url), t: S(t)}}}];
+      {update: {name: P + (wk ? "/tkx/" : "/tkw/") + u, fields: {w: S(wk || w), t: S(t)}}},
+      {update: {name: P + "/dk/" + u, fields: {ten: S(d.ten), ma: S(d.ma), noi: S(d.noi), pj: S(d.pj), url: S(d.url), wk: S(d.url ? wk : ""), t: S(t)}}}];
     try { await fetch(API + ":commit", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({writes})}); } catch(e){}
   }
   async function seal(u, p, data){
@@ -249,9 +250,10 @@ function keyFile(){
   return fn;
 }
 function openApp(){
-  const first = !st.opened;
   st.opened = true; save();
-  location.href = APP + (first ? "#sync=" + b64url(JSON.stringify({u: st.url, k: ""})) : "");
+  // Dấu cho sổ biết đây là tài khoản vừa đăng nhập đúng: sổ mở thẳng sổ này, không hỏi gì thêm
+  try { localStorage.setItem("dcatw-go", JSON.stringify({u: st.url, t: Date.now()})); } catch(e){}
+  location.href = APP + "#sync=" + b64url(JSON.stringify({u: st.url, k: ""}));
 }
 
 const noi = () => (document.querySelector('input[name="noi"]:checked') || {}).value || "g";
@@ -393,9 +395,13 @@ async function autoRegister(ten, ma, tok){
 async function done(ten, url, un, pw){
   // Gắn tài khoản quản lý vào sổ (state.pw của Sổ) rồi ghi danh bạ tên đăng nhập -> sổ
   const s1 = TK.rnd(9), h = await TK.sha256hex(s1 + "|" + pw);
+  // Bảo vệ sổ bằng khoá sửa ngay từ đầu (người chỉ xem không sửa được sổ). Máy chủ riêng chưa có luật mới thì như cũ.
   // Luật Firestore mới dán trên dự án riêng có thể mất 1–2 phút mới có hiệu lực ở mọi máy chủ của Google:
-  // bị từ chối thì đợi rồi thử lại.
+  // bị từ chối cả hai cách thì đợi rồi thử lại.
+  let wk = "";
   for(let n = 0; ; n++){
+    const k = FBS.rnd(32);
+    try { await FBS.call(url, {items: [], deleted: {}, pw: await FBS.sealPw(un, pw, k, s1), su: Date.now()}, 0, k, true); wk = k; break; } catch(e){}
     try { await FBS.call(url, {items: [], deleted: {}, pw: {u: un, s: s1, h}, su: Date.now()}, 0); break; }
     catch(e){
       if(!(FBS.parse(url).own && /từ chối|chưa dán luật/.test(e.message || "") && n < 30)) throw e;
@@ -404,12 +410,12 @@ async function done(ten, url, un, pw){
     }
   }
   const w = FBS.parse(url).key;
-  await TK.put(un, await TK.seal(un, pw, {u: url, s: s1, w}), w);
+  await TK.put(un, await TK.seal(un, pw, wk ? {u: url, s: s1, w, wk} : {u: url, s: s1, w}), w, wk);
   // Sổ ở máy chủ chung: lưu kèm địa chỉ để chủ hệ thống đặt lại mật khẩu khi đơn vị quên.
   // Sổ trên Google riêng của đơn vị: không lưu địa chỉ (chủ hệ thống không mở được sổ).
   const cc = FBS.parse(url);
-  await TK.info(un, w, {ten, ma: cc.ma, noi: cc.own ? "g" : "c", pj: cc.own ? cc.pj : "", url: cc.own ? "" : url});
-  try { localStorage.setItem(UNLOCK, h); } catch(e){}
+  await TK.info(un, w, {ten, ma: cc.ma, noi: cc.own ? "g" : "c", pj: cc.own ? cc.pj : "", url: cc.own ? "" : url}, wk);
+  try { localStorage.setItem(UNLOCK, wk || h); } catch(e){}
   st = {ten, url, un, at: Date.now(), opened: false}; save();
   $("oUser").textContent = un;
   const fn = keyFile(), c = FBS.parse(url);
@@ -478,7 +484,7 @@ $("fLog").onsubmit = async ev => {
     const box = TK.re.test(un) ? await TK.get(un) : null;
     const d = box && await TK.open(un, pw, box);
     if(!d || !FBS.parse(d.u)){ $("lPw").select(); return msg("mLog", "Sai tên đăng nhập hoặc mật khẩu.", "bad"); }
-    try { if(d.s) localStorage.setItem(UNLOCK, await TK.sha256hex(d.s + "|" + pw)); } catch(e){}
+    try { if(d.wk) localStorage.setItem(UNLOCK, d.wk); else if(d.s) localStorage.setItem(UNLOCK, await TK.sha256hex(d.s + "|" + pw)); } catch(e){}
     let ten = "";
     try { ten = (await FBS.call(d.u, null, 0)).ten || ""; } catch(e){}
     st = {ten: ten || FBS.parse(d.u).ma, url: d.u, un, at: Date.now(), opened: false}; save();

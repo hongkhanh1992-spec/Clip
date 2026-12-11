@@ -156,7 +156,7 @@ async function load(){
   const m = new Map();
   for(const d of tk) m.set(idOf(d), {un: idOf(d), ten: "", ma: "", noi: "", pj: "", url: "", at: d.createTime});
   for(const d of dk){ const un = idOf(d), x = m.get(un) || {un, at: d.createTime};
-    Object.assign(x, {ten: sv(d, "ten"), ma: sv(d, "ma"), noi: sv(d, "noi"), pj: sv(d, "pj"), url: sv(d, "url"), dk: true}); m.set(un, x); }
+    Object.assign(x, {ten: sv(d, "ten"), ma: sv(d, "ma"), noi: sv(d, "noi"), pj: sv(d, "pj"), url: sv(d, "url"), wk: sv(d, "wk"), dk: true}); m.set(un, x); }
   rows = [...m.values()].sort((a, b) => String(b.at).localeCompare(String(a.at)));
   msg("mList"); draw();
 }
@@ -177,7 +177,7 @@ $("tb").onclick = async e => {
     if(!confirm("Xoá tên đăng nhập \"" + un + "\" khỏi danh sách?\n\nChỉ xoá tài khoản đăng nhập trên trang chủ; sổ và dữ liệu của đơn vị vẫn giữ nguyên.")) return;
     x.disabled = true;
     try {
-      await fs("POST", ":commit", {writes: ["tk", "tkw", "dk"].map(c => ({delete: P + "/" + c + "/" + un}))});
+      await fs("POST", ":commit", {writes: ["tk", "tkw", "tkx", "dk"].map(c => ({delete: P + "/" + c + "/" + un}))});
       await load(); msg("mList", "Đã xoá tên đăng nhập " + un + ".", "ok");
     } catch(err){ msg("mList", "Chưa xoá được: " + err.message, "bad"); x.disabled = false; }
     return;
@@ -217,15 +217,23 @@ $("rGo").onclick = async () => {
   try {
     const un = cur.un, pw = tempPw();
     // 1. Đọc sổ hiện tại, giữ nguyên dữ liệu và cài đặt, chỉ thay mật khẩu admin
-    const d = (await FBS.call(url, null, 0)).data || {};
+    const r0 = await FBS.call(url, null, 0), d = r0.data || {};
     const s1 = rnd(9), h = await sha256hex(s1 + "|" + pw), pu = d.pw && d.pw.u ? d.pw.u : un;
-    await FBS.call(url, {items: [], deleted: {}, types: d.types || null, warnDays: d.warnDays || 30, qrBase: d.qrBase || "", acc: d.acc || null, pw: {u: pu, s: s1, h}, su: Date.now()}, 0);
+    // Sổ đã bảo vệ: cần khoá sửa (lưu ở dk khi đăng ký, hoặc đọc ghi/<kho> bằng quyền chủ dự án so-dcat)
+    let wk = "";
+    if(r0.prot){
+      wk = cur.wk || "";
+      if(!wk && !FBS.parse(url).own) wk = sv(await fs("GET", "/ghi/" + FBS.parse(url).id), "w");
+      if(!wk) throw new Error("sổ này đã bảo vệ bằng khoá sửa nhưng chưa có khoá sửa trong danh sách (sổ trên Google riêng của đơn vị)");
+    }
+    const pwNew = wk ? await FBS.sealPw(pu, pw, wk, s1) : {u: pu, s: s1, h};
+    await FBS.call(url, {items: [], deleted: {}, types: d.types || null, warnDays: d.warnDays || 30, qrBase: d.qrBase || "", acc: d.acc || null, pw: pwNew, su: Date.now()}, 0, wk);
     // 2. Ghi lại danh bạ đăng nhập (giữ khoá ghi cũ nếu có)
     const tw = await fs("GET", "/tkw/" + un);
     const w = sv(tw, "w") || FBS.parse(url).key, t = rnd(9);
-    const box = await seal(un, pw, {u: url, s: s1, w});
+    const box = await seal(un, pw, wk ? {u: url, s: s1, w, wk} : {u: url, s: s1, w});
     await fs("POST", ":commit", {writes: [
-      {update: {name: P + "/tkw/" + un, fields: {w: {stringValue: w}, t: {stringValue: t}}}},
+      {update: {name: P + (wk ? "/tkx/" : "/tkw/") + un, fields: {w: {stringValue: wk || w}, t: {stringValue: t}}}},
       {update: {name: P + "/tk/" + un, fields: {c: {stringValue: JSON.stringify(box)}, t: {stringValue: t}}}}]});
     $("dUn").textContent = un; $("dPw").textContent = pw; $("rDone").hidden = false;
     msg("mReset", "Đã đặt mật khẩu tạm. Máy nào đang mở sổ của đơn vị sẽ cần đăng nhập lại bằng mật khẩu này.", "ok");
