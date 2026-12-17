@@ -50,6 +50,12 @@ ol.how li{margin:4px 0}
 .tos{margin-top:12px}
 .tos p{margin:0 0 8px;font-weight:600}
 .tos .go{display:block;width:100%;text-align:center;font-size:18px;padding:14px 12px;background:#1a73e8;border-color:#1a73e8;color:#fff;border-radius:10px}
+.hd{margin-top:12px;border:2px solid #e8a33d;border-radius:12px;padding:14px;background:var(--warn-bg)}
+.hd h3{margin:0 0 6px;font-size:17px;color:var(--warn)}
+.hd p{margin:0}
+.hd ol{margin:8px 0;padding-left:24px}
+.hd ol li{margin:6px 0}
+.hd svg{display:block;width:100%;max-width:440px;height:auto;margin:10px auto 0;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.18)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -116,11 +122,35 @@ ol.how li{margin:4px 0}
   <label>Lưu dữ liệu ở đâu</label>
   <div class="opt"><label class="rad"><input type="radio" name="noi" value="g" checked> <span><b>Tài khoản Google của đơn vị</b> (khuyên dùng): dữ liệu là của đơn vị, không phụ thuộc ai. Cần một Gmail của đơn vị.</span></label>
   <label class="rad"><input type="radio" name="noi" value="c"> <span><b>Máy chủ chung</b>: không cần tài khoản, dữ liệu nằm trên máy chủ của người phát hành bộ cài.</span></label></div>
-  <div class="msg warn" id="gHint"><b>Các bước đăng ký Firestore trên Gmail của đơn vị</b> (app tự làm, bạn chỉ bấm):
-1. Bấm <b>Đăng ký</b>, chọn Gmail của đơn vị.
-2. Google báo "chưa được xác minh": bấm <b>Nâng cao</b> → <b>Đi tới dcat-vn.github.io</b>, rồi bấm <b>Cho phép</b> / <b>Tiếp tục</b>.
-3. Gmail dùng lần đầu: trang Google tự mở, đánh dấu ✓, bấm <b>AGREE AND CONTINUE</b> (chỉ 1 lần).
-4. Đợi 1–3 phút, app tự tạo Firestore và sổ. Đừng đóng trang.</div>
+  <div class="hd" id="gHint">
+    <h3>Các bước đăng ký Firestore trên Gmail của đơn vị</h3>
+    <p>App tự tạo hết, bạn chỉ cần bấm theo các bước dưới. Mất khoảng 2–3 phút.</p>
+    <ol>
+      <li>Bấm nút <b>Đăng ký</b> bên dưới, chọn <b>Gmail của đơn vị</b>.</li>
+      <li>Google báo "ứng dụng chưa được xác minh": bấm <b>Nâng cao</b> → <b>Đi tới dcat-vn.github.io</b>, rồi bấm <b>Cho phép</b> / <b>Tiếp tục</b>.</li>
+      <li>Gmail dùng lần đầu: trang Google tự mở ở thẻ mới. Ô <b>Quốc gia</b> chọn <b>Việt Nam</b>, <b>đánh dấu ✓</b> vào ô "I agree…", bấm <b>AGREE AND CONTINUE</b> (như hình). Chỉ làm 1 lần.</li>
+      <li><b>Quay lại trang này</b>: app tự tạo Firestore và sổ, không cần bấm gì thêm. Đừng đóng trang.</li>
+    </ol>
+    <svg viewBox="0 0 440 250" role="img" aria-label="Hình minh hoạ: chọn Việt Nam, đánh dấu ô đồng ý, bấm AGREE AND CONTINUE">
+      <rect width="440" height="250" fill="#fff"/>
+      <text x="22" y="34" font-size="17" font-weight="600" fill="#202124" font-family="Segoe UI,Roboto,sans-serif">Welcome …!</text>
+      <text x="22" y="68" font-size="12" fill="#5f6368" font-family="Segoe UI,Roboto,sans-serif">Country</text>
+      <rect x="22" y="76" width="250" height="34" rx="4" fill="#fff" stroke="#80868b"/>
+      <text x="32" y="98" font-size="14" fill="#202124" font-family="Segoe UI,Roboto,sans-serif">Vietnam</text>
+      <path d="M252 90l6 6 6-6" fill="none" stroke="#5f6368" stroke-width="2"/>
+      <text x="282" y="98" font-size="13" fill="#d93025" font-weight="700" font-family="Segoe UI,Roboto,sans-serif">① Chọn Việt Nam</text>
+      <rect x="22" y="128" width="20" height="20" rx="3" fill="#1a73e8"/>
+      <path d="M26 138l5 5 8-9" fill="none" stroke="#fff" stroke-width="2.6"/>
+      <circle cx="32" cy="138" r="17" fill="none" stroke="#d93025" stroke-width="3"/>
+      <text x="54" y="135" font-size="12.5" fill="#202124" font-family="Segoe UI,Roboto,sans-serif">I agree to the Google Cloud Platform</text>
+      <text x="54" y="151" font-size="12.5" fill="#202124" font-family="Segoe UI,Roboto,sans-serif">Terms of Service…</text>
+      <text x="282" y="143" font-size="13" fill="#d93025" font-weight="700" font-family="Segoe UI,Roboto,sans-serif">② Đánh dấu ✓</text>
+      <rect x="214" y="186" width="200" height="38" rx="4" fill="#1a73e8"/>
+      <text x="314" y="210" font-size="13.5" fill="#fff" font-weight="700" text-anchor="middle" font-family="Segoe UI,Roboto,sans-serif">AGREE AND CONTINUE</text>
+      <rect x="208" y="180" width="212" height="50" rx="8" fill="none" stroke="#d93025" stroke-width="3"/>
+      <text x="22" y="211" font-size="13" fill="#d93025" font-weight="700" font-family="Segoe UI,Roboto,sans-serif">③ Bấm nút này →</text>
+    </svg>
+  </div>
   <div class="msg warn" id="cHint" hidden>Máy chủ chung: không cần Gmail, bấm Đăng ký là xong.</div>
   <ol class="how steps" id="gSteps" hidden></ol>
   <div class="msg" id="mNew"></div>
