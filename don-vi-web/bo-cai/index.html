@@ -50,6 +50,15 @@ ol.how li{margin:4px 0}
 .tos{margin-top:12px}
 .tos p{margin:0 0 8px;font-weight:600}
 .tos .go{display:block;width:100%;text-align:center;font-size:18px;padding:14px 12px;background:#1a73e8;border-color:#1a73e8;color:#fff;border-radius:10px}
+details.guide{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--soft)}
+details.guide summary{cursor:pointer;font-weight:600;color:var(--accent)}
+details.guide h3{font-size:15px;margin:12px 0 6px}
+details.guide table{width:100%;border-collapse:collapse;font-size:13.5px}
+details.guide th,details.guide td{border:1px solid var(--line);padding:6px 7px;vertical-align:top;text-align:left}
+details.guide th{background:var(--card)}
+details.guide td:first-child{font-weight:600;white-space:nowrap}
+details.guide ol{padding-left:22px}
+details.guide svg{display:block;width:100%;max-width:440px;height:auto;margin:8px auto;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.18)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -116,11 +125,50 @@ ol.how li{margin:4px 0}
   <label>Lưu dữ liệu ở đâu</label>
   <div class="opt"><label class="rad"><input type="radio" name="noi" value="g" checked> <span><b>Tài khoản Google của đơn vị</b> (khuyên dùng): dữ liệu là của đơn vị, không phụ thuộc ai. Cần một Gmail của đơn vị.</span></label>
   <label class="rad"><input type="radio" name="noi" value="c"> <span><b>Máy chủ chung</b>: không cần tài khoản, dữ liệu nằm trên máy chủ của người phát hành bộ cài.</span></label></div>
+  <details class="guide" id="guide"><summary>📖 Hướng dẫn: nên chọn cách nào? Bước "Đồng ý" của Google là gì?</summary>
+    <h3>Nên chọn cách lưu nào?</h3>
+    <table>
+      <tr><th></th><th>Tài khoản Google của đơn vị</th><th>Máy chủ chung</th></tr>
+      <tr><td>Cần gì</td><td>Một Gmail của đơn vị</td><td>Không cần gì</td></tr>
+      <tr><td>Dữ liệu là của</td><td>Đơn vị (nằm trên Google của đơn vị)</td><td>Nằm trên máy chủ của người phát hành bộ cài</td></tr>
+      <tr><td>Khi đăng ký</td><td>Đăng nhập Gmail, bấm Cho phép; Gmail mới dùng lần đầu phải bấm <b>Đồng ý</b> 1 lần</td><td>Bấm Đăng ký là xong</td></tr>
+      <tr><td>Giới hạn</td><td>Riêng đơn vị, thoải mái</td><td>Dùng chung miễn phí: mọi đơn vị cùng chia khoảng 50.000 lượt đọc + 20.000 lượt ghi mỗi ngày. Quá mức thì ngừng đồng bộ tới hết ngày (không mất tiền, không mất dữ liệu)</td></tr>
+      <tr><td>Hợp với</td><td>Đơn vị lớn, nhiều máy, muốn tự giữ dữ liệu</td><td>Đơn vị nhỏ, muốn làm nhanh</td></tr>
+    </table>
+    <p class="muted">Dữ liệu sổ không nằm trong hộp thư Gmail, không làm đầy 15 GB của Gmail.</p>
+    <h3>Bước "Đồng ý điều khoản Google" (chỉ khi chọn Tài khoản Google)</h3>
+    <p>Gmail chưa từng dùng Google Cloud thì Google bắt <b>chủ Gmail tự bấm Đồng ý</b> trên trang của Google. App không bấm thay được. Mỗi Gmail chỉ làm <b>1 lần</b>, lần sau không hỏi nữa.</p>
+    <ol>
+      <li>Khi cần, app tự mở trang của Google ở thẻ mới (hoặc hiện nút xanh <b>Bấm Đồng ý điều khoản Google</b>, bấm vào). Google hỏi chọn tài khoản thì chọn đúng Gmail vừa đăng nhập.</li>
+      <li>Ô <b>Country</b> chọn <b>Vietnam</b>, <b>đánh dấu ✓</b> ô "I agree…", bấm <b>AGREE AND CONTINUE</b> (như hình).</li>
+      <li>Xong. App tự đăng ký tiếp, không cần bấm gì thêm. Có thể đóng thẻ Google.</li>
+    </ol>
+      <svg viewBox="0 0 440 250" role="img" aria-label="Hình minh hoạ: chọn Việt Nam, đánh dấu ô đồng ý, bấm AGREE AND CONTINUE">
+        <rect width="440" height="250" fill="#fff"/>
+        <text x="22" y="34" font-size="17" font-weight="600" fill="#202124" font-family="Segoe UI,Roboto,sans-serif">Welcome …!</text>
+        <text x="22" y="68" font-size="12" fill="#5f6368" font-family="Segoe UI,Roboto,sans-serif">Country</text>
+        <rect x="22" y="76" width="250" height="34" rx="4" fill="#fff" stroke="#80868b"/>
+        <text x="32" y="98" font-size="14" fill="#202124" font-family="Segoe UI,Roboto,sans-serif">Vietnam</text>
+        <path d="M252 90l6 6 6-6" fill="none" stroke="#5f6368" stroke-width="2"/>
+        <text x="282" y="98" font-size="13" fill="#d93025" font-weight="700" font-family="Segoe UI,Roboto,sans-serif">① Chọn Việt Nam</text>
+        <rect x="22" y="128" width="20" height="20" rx="3" fill="#1a73e8"/>
+        <path d="M26 138l5 5 8-9" fill="none" stroke="#fff" stroke-width="2.6"/>
+        <circle cx="32" cy="138" r="17" fill="none" stroke="#d93025" stroke-width="3"/>
+        <text x="54" y="135" font-size="12.5" fill="#202124" font-family="Segoe UI,Roboto,sans-serif">I agree to the Google Cloud Platform</text>
+        <text x="54" y="151" font-size="12.5" fill="#202124" font-family="Segoe UI,Roboto,sans-serif">Terms of Service…</text>
+        <text x="282" y="143" font-size="13" fill="#d93025" font-weight="700" font-family="Segoe UI,Roboto,sans-serif">② Đánh dấu ✓</text>
+        <rect x="214" y="186" width="200" height="38" rx="4" fill="#1a73e8"/>
+        <text x="314" y="210" font-size="13.5" fill="#fff" font-weight="700" text-anchor="middle" font-family="Segoe UI,Roboto,sans-serif">AGREE AND CONTINUE</text>
+        <rect x="208" y="180" width="212" height="50" rx="8" fill="none" stroke="#d93025" stroke-width="3"/>
+        <text x="22" y="211" font-size="13" fill="#d93025" font-weight="700" font-family="Segoe UI,Roboto,sans-serif">③ Bấm nút này →</text>
+      </svg>
+  </details>
   <ol class="how steps" id="gSteps" hidden></ol>
   <div class="msg" id="mNew"></div>
   <div class="tos" id="tosBox" hidden>
     <p id="tosTxt"></p>
     <button type="button" class="go" id="tosOpen">Bấm Đồng ý điều khoản Google ↗</button>
+    <p class="muted" style="margin-top:6px;font-weight:400"><a href="#guide" id="tosHelp">Xem hình hướng dẫn</a></p>
   </div>
   <div class="row"><button class="main big" id="go">Đăng ký</button></div>
   <p class="muted" id="gHint">Bấm Đăng ký, chọn Gmail của đơn vị và bấm Cho phép: app tự tạo dự án Firebase, cơ sở dữ liệu, luật bảo vệ và sổ trên tài khoản đó (khoảng 1–2 phút). Nếu Google báo "ứng dụng chưa được xác minh", bấm <b>Nâng cao</b> → <b>Đi tới dcat-vn.github.io</b>.</p>
@@ -769,6 +817,7 @@ function tosPoll(){
 }
 function tosBack(){ if(tos.kind && tos.opened && document.visibilityState === "visible") tosRetry(); }
 document.addEventListener("visibilitychange", tosBack);
+$("tosHelp").onclick = ev => { ev.preventDefault(); $("guide").open = true; $("guide").querySelector("svg").scrollIntoView({behavior: "smooth", block: "center"}); };
 window.addEventListener("focus", tosBack);
 async function tosRetry(){
   if(tos.busy || !tos.kind) return;
