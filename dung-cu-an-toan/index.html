@@ -1030,7 +1030,8 @@ function stamp(){
   snap = snapOf(state);
   return changed;
 }
-function store(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
+let loggedOut = false;   // vừa Đăng xuất: lần đồng bộ đang chạy dở không được ghi sổ lại vào máy
+function store(){ if(loggedOut) return; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
 function save(){
   const changed = stamp(); store();
   if(changed && typeof syncChanged === "function") syncChanged();
@@ -2584,7 +2585,7 @@ let syncCfg = (() => { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) |
 // Bản dựng riêng có thể điền sẵn địa chỉ dữ liệu chung (để trống trong mã nguồn công khai).
 const PRESET_SYNC_URL = "";
 if(PRESET_SYNC_URL && !syncCfg.url && !syncCfg.off){ syncCfg = {url: PRESET_SYNC_URL, key: "", dirty: true}; }
-function saveSyncCfg(){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg)); } catch(e){} }
+function saveSyncCfg(){ if(loggedOut) return; try { localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg)); } catch(e){} }
 let syncBusy = false, syncAgain = false, syncTimer = 0, syncErr = "";
 const shared = () => ({items: state.items, deleted: state.deleted || {}, types: state.types, warnDays: state.warnDays, qrBase: state.qrBase, pw: state.pw || null, acc: state.acc || null, users: state.users || {}, su: state.su || 0});
 const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0") + (d.toDateString() === new Date().toDateString() ? "" : " " + fmt(d)); };
@@ -3473,6 +3474,9 @@ async function homeLogout(){
   try { localStorage.removeItem(ACCT_KEY); } catch(e){}
   syncCfg = {}; syncErr = ""; saveSyncCfg();
   resetForOther();
+  clearTimeout(syncTimer); loggedOut = true;
+  // Trang chủ cũng nhớ đơn vị đã đăng nhập và tự mở lại sổ sau 1,5 giây -> quên luôn ở đó.
+  try { for(const k of ["sodcat-donvi2", "dcat-go", "dcat-unlock"]) localStorage.removeItem(k); } catch(e){}
   location.replace(HOME_LOGIN);
 }
 function goHomeLogin(){
