@@ -47,13 +47,9 @@ ol.steps li.run{font-weight:600} ol.steps li.bad{color:var(--bad)}
 ol.how{margin:8px 0 0;padding-left:22px}
 ol.how li{margin:4px 0}
 .addr{font-family:ui-monospace,Consolas,monospace;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 6px;word-break:break-all}
-.tos{margin-top:12px;border:2px solid #e8a33d;border-radius:12px;padding:14px;background:var(--warn-bg)}
-.tos h3{margin:0 0 6px;font-size:17px;color:var(--warn)}
-.tos ol{margin:8px 0;padding-left:24px}
-.tos ol li{margin:6px 0}
+.tos{margin-top:12px}
+.tos p{margin:0 0 8px;font-weight:600}
 .tos .go{display:block;width:100%;text-align:center;font-size:18px;padding:14px 12px;background:#1a73e8;border-color:#1a73e8;color:#fff;border-radius:10px}
-.tos svg{display:block;width:100%;max-width:440px;height:auto;margin:8px auto;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.18)}
-.tos .wait{font-weight:600}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -123,36 +119,8 @@ ol.how li{margin:4px 0}
   <ol class="how steps" id="gSteps" hidden></ol>
   <div class="msg" id="mNew"></div>
   <div class="tos" id="tosBox" hidden>
-    <h3>Còn 1 bước: bấm "Đồng ý" điều khoản của Google</h3>
-    <p style="margin:0">Gmail này chưa dùng Google Cloud lần nào nên Google bắt chủ Gmail tự bấm Đồng ý (app không bấm thay được). Chỉ làm 1 lần, mất khoảng 30 giây.</p>
-    <ol>
-      <li>Bấm nút xanh bên dưới. Một thẻ mới mở ra. Nếu Google hỏi chọn tài khoản, chọn <b id="tosMail">đúng Gmail vừa đăng nhập</b>.</li>
-      <li>Hiện khung như hình: ô <b>Quốc gia</b> chọn <b>Việt Nam</b>, <b>đánh dấu ✓</b> vào ô "I agree…" (Tôi đồng ý).</li>
-      <li>Bấm nút <b id="tosBtnName">AGREE AND CONTINUE</b> (Đồng ý và tiếp tục).</li>
-      <li>Đóng thẻ đó, <b>quay lại trang này</b>: app tự đăng ký tiếp, không cần bấm gì thêm.</li>
-    </ol>
-    <button type="button" class="go" id="tosOpen">① Mở trang Đồng ý của Google ↗</button>
-    <svg viewBox="0 0 440 250" role="img" aria-label="Hình minh hoạ: chọn Việt Nam, đánh dấu ô đồng ý, bấm AGREE AND CONTINUE">
-      <rect width="440" height="250" fill="#fff"/>
-      <text x="22" y="34" font-size="17" font-weight="600" fill="#202124" font-family="Segoe UI,Roboto,sans-serif" id="tosSvgT">Welcome …!</text>
-      <text x="22" y="68" font-size="12" fill="#5f6368" font-family="Segoe UI,Roboto,sans-serif">Country</text>
-      <rect x="22" y="76" width="250" height="34" rx="4" fill="#fff" stroke="#80868b"/>
-      <text x="32" y="98" font-size="14" fill="#202124" font-family="Segoe UI,Roboto,sans-serif">Vietnam</text>
-      <path d="M252 90l6 6 6-6" fill="none" stroke="#5f6368" stroke-width="2"/>
-      <text x="282" y="98" font-size="13" fill="#d93025" font-weight="700" font-family="Segoe UI,Roboto,sans-serif">② Chọn Việt Nam</text>
-      <rect x="22" y="128" width="20" height="20" rx="3" fill="#1a73e8"/>
-      <path d="M26 138l5 5 8-9" fill="none" stroke="#fff" stroke-width="2.6"/>
-      <circle cx="32" cy="138" r="17" fill="none" stroke="#d93025" stroke-width="3"/>
-      <text x="54" y="135" font-size="12.5" fill="#202124" font-family="Segoe UI,Roboto,sans-serif" id="tosSvgL1">I agree to the Google Cloud Platform</text>
-      <text x="54" y="151" font-size="12.5" fill="#202124" font-family="Segoe UI,Roboto,sans-serif" id="tosSvgL2">Terms of Service…</text>
-      <text x="282" y="143" font-size="13" fill="#d93025" font-weight="700" font-family="Segoe UI,Roboto,sans-serif">③ Đánh dấu ✓</text>
-      <rect x="214" y="186" width="200" height="38" rx="4" fill="#1a73e8"/>
-      <text x="314" y="210" font-size="13.5" fill="#fff" font-weight="700" text-anchor="middle" font-family="Segoe UI,Roboto,sans-serif" id="tosSvgB">AGREE AND CONTINUE</text>
-      <rect x="208" y="180" width="212" height="50" rx="8" fill="none" stroke="#d93025" stroke-width="3"/>
-      <text x="22" y="211" font-size="13" fill="#d93025" font-weight="700" font-family="Segoe UI,Roboto,sans-serif">④ Bấm nút này →</text>
-    </svg>
-    <p class="wait" id="tosWait"></p>
-    <div class="row" style="margin-top:6px"><button type="button" id="tosDone">Tôi đã bấm Đồng ý, đăng ký tiếp</button></div>
+    <p id="tosTxt"></p>
+    <button type="button" class="go" id="tosOpen">Bấm Đồng ý điều khoản Google ↗</button>
   </div>
   <div class="row"><button class="main big" id="go">Đăng ký</button></div>
   <p class="muted" id="gHint">Bấm Đăng ký, chọn Gmail của đơn vị và bấm Cho phép: app tự tạo dự án Firebase, cơ sở dữ liệu, luật bảo vệ và sổ trên tài khoản đó (khoảng 1–2 phút). Nếu Google báo "ứng dụng chưa được xác minh", bấm <b>Nâng cao</b> → <b>Đi tới dcat-vn.github.io</b>.</p>
@@ -638,7 +606,7 @@ function newPj(ma){
 const isTos = e => /terms of service|\bToS\b|accept.{0,20}terms/i.test((e && e.message) || "");
 function tosErr(e){
   if(isTos(e)){
-    const t = new Error("Gmail này chưa bấm Đồng ý điều khoản của Google. Làm theo khung màu cam bên dưới.");
+    const t = new Error("Gmail này cần bấm Đồng ý điều khoản Google (chỉ 1 lần).");
     t.tos = /firebase/i.test(e.message || "") ? "firebase" : "cloud"; return t;
   }
   return /quota|limit/i.test(e.message || "") && e.http !== 401 ? new Error("Tài khoản Google này đã hết số dự án được tạo. Xoá bớt dự án cũ hoặc dùng Gmail khác.") : e;
@@ -760,66 +728,60 @@ $("ma").onchange = () => { $("ma").value = cleanMa($("ma").value); };
 $("rUser").oninput = () => { $("rUser").dataset.touched = "1"; };
 $("ma").addEventListener("input", () => { if(!$("rUser").dataset.touched) $("rUser").value = $("ma").value; });
 $("ten").addEventListener("input", () => { if(!$("rUser").dataset.touched) $("rUser").value = $("ma").value; });
-// ---------- Bước đồng ý điều khoản Google: hướng dẫn + tự đăng ký tiếp khi quay lại trang ----------
-const tos = {kind: "", opened: false, busy: false, tries: 0};
+// ---------- Bước đồng ý điều khoản Google: mở trang Đồng ý, bấm xong là tự đăng ký tiếp ----------
+// Google bắt chủ Gmail tự bấm Đồng ý (app không bấm thay được). App tự mở trang đó ở thẻ mới (trình duyệt chặn thì
+// hiện 1 nút để bấm), rồi cứ vài giây thử đăng ký lại: người dùng bấm Agree xong là sổ tự tạo tiếp.
+const tos = {kind: "", opened: false, busy: false, timer: 0, until: 0};
 function tosUrl(){
   const dest = tos.kind === "firebase" ? "https://console.firebase.google.com/" : "https://console.cloud.google.com/";
   // Trang chọn tài khoản trước: máy có nhiều Gmail thì chọn đúng Gmail của đơn vị, rồi Google mở khung Đồng ý
   return "https://accounts.google.com/AccountChooser?continue=" + encodeURIComponent(dest);
 }
+function tosText(){
+  $("tosTxt").textContent = tos.opened
+    ? "Ở thẻ Google vừa mở: đánh dấu ✓ rồi bấm " + (tos.kind === "firebase" ? "Continue" : "AGREE AND CONTINUE") + ". Xong là app tự đăng ký tiếp."
+    : "Bấm nút dưới, đánh dấu ✓ rồi bấm " + (tos.kind === "firebase" ? "Continue" : "AGREE AND CONTINUE") + ". Xong là app tự đăng ký tiếp.";
+  $("tosOpen").textContent = tos.opened ? "Mở lại trang Đồng ý ↗" : "Bấm Đồng ý điều khoản Google ↗";
+}
+function tosOpen(){
+  const w = window.open(tosUrl(), "_blank");
+  if(!w) return false;
+  tos.opened = true; tosText(); tosPoll(); return true;
+}
 function tosShow(kind){
-  tos.kind = kind || "cloud"; tos.opened = false; tos.tries = 0;
-  const fb = tos.kind === "firebase";
-  $("tosBtnName").textContent = fb ? "Continue / Tiếp tục" : "AGREE AND CONTINUE";
-  $("tosSvgT").textContent = fb ? "Let's start with a name for your project" : "Welcome …!";
-  $("tosSvgL1").textContent = fb ? "I accept the Firebase terms" : "I agree to the Google Cloud Platform";
-  $("tosSvgL2").textContent = fb ? "" : "Terms of Service…";
-  $("tosSvgB").textContent = fb ? "Continue" : "AGREE AND CONTINUE";
-  $("tosOpen").textContent = fb ? "① Mở trang Đồng ý của Firebase ↗" : "① Mở trang Đồng ý của Google ↗";
-  $("tosWait").textContent = "";
-  $("tosBox").hidden = false;
-  $("go").hidden = true;
-  setTimeout(() => $("tosBox").scrollIntoView({behavior: "smooth", block: "start"}), 50);
+  tos.kind = kind || "cloud"; tos.opened = false;
+  $("tosBox").hidden = false; $("go").hidden = true;
+  tosOpen();            // tự mở nếu trình duyệt cho phép cửa sổ bật lên (đã cho phép lúc đăng nhập Google)
+  tosText();
+  setTimeout(() => $("tosBox").scrollIntoView({behavior: "smooth", block: "center"}), 50);
 }
-function tosHide(){ $("tosBox").hidden = true; $("go").hidden = false; tos.kind = ""; tos.opened = false; }
-$("tosOpen").onclick = () => {
-  tos.opened = true;
-  window.open(tosUrl(), "_blank", "noopener");
-  $("tosWait").textContent = "Đang đợi bạn bấm Đồng ý ở thẻ bên kia… Xong thì quay lại trang này.";
-};
-// Quay lại trang (đổi thẻ / bấm vào cửa sổ) sau khi đã mở trang Đồng ý: tự đăng ký tiếp từ bước đang dở
-function tosBack(){
-  if(!tos.kind || !tos.opened || tos.busy || document.visibilityState !== "visible") return;
-  tosRetry();
+function tosHide(){ $("tosBox").hidden = true; $("go").hidden = false; tos.kind = ""; tos.opened = false; clearTimeout(tos.timer); }
+$("tosOpen").onclick = () => { tosOpen(); };
+// Cứ 5 giây thử đăng ký tiếp (tối đa 15 phút), quay lại trang thì thử ngay
+function tosPoll(){
+  clearTimeout(tos.timer); tos.until = Date.now() + 15 * 60e3;
+  const tick = async () => {
+    if(!tos.kind || Date.now() > tos.until) return;
+    await tosRetry();
+    if(tos.kind) tos.timer = setTimeout(tick, 5000);
+  };
+  tos.timer = setTimeout(tick, 5000);
 }
+function tosBack(){ if(tos.kind && tos.opened && document.visibilityState === "visible") tosRetry(); }
 document.addEventListener("visibilitychange", tosBack);
 window.addEventListener("focus", tosBack);
-$("tosDone").onclick = () => tosRetry(true);
-async function tosRetry(byClick){
-  if(tos.busy) return;
+async function tosRetry(){
+  if(tos.busy || !tos.kind) return;
   // Mã đăng nhập Google còn hạn (~1 giờ) thì dùng lại, khỏi đăng nhập lần nữa
-  if(!gTok || Date.now() - gTokAt > 50 * 60e3){
-    if(byClick){ tosHide(); return $("go").click(); }
-    $("tosWait").textContent = "Bấm nút \"Tôi đã bấm Đồng ý, đăng ký tiếp\" để làm tiếp.";
-    return;
-  }
-  tos.busy = true; tos.tries++;
-  $("tosWait").textContent = "Đang kiểm tra và đăng ký tiếp…";
-  // Google cần vài giây để ghi nhận: lỗi điều khoản thì thử lại vài lần trước khi báo
-  let res = null;
-  for(let n = 0; n < 4; n++){
-    res = await runReg(gTok, true);
-    if(res !== "tos") break;
-    await sleep(4000);
-  }
-  tos.busy = false;
-  if(res === "tos") $("tosWait").textContent = "Google chưa ghi nhận bạn đã bấm Đồng ý. Bấm lại nút xanh ①, đánh dấu ✓ và bấm " + $("tosBtnName").textContent + ", rồi quay lại đây.";
+  if(!gTok || Date.now() - gTokAt > 50 * 60e3){ tosHide(); msg("mNew", "Đã Đồng ý xong thì bấm Đăng ký lần nữa.", "warn"); return; }
+  tos.busy = true;
+  try { await runReg(gTok, true); } finally { tos.busy = false; }
 }
 // Chạy đăng ký. quiet = đang tự thử lại sau bước Đồng ý (lỗi điều khoản thì giữ nguyên khung hướng dẫn)
 async function runReg(tok, quiet){
   let f; try { f = regFields(); } catch(e){ tosHide(); msg("mNew", e.message, "bad"); return "bad"; }
   const {ten, ma, un, pw} = f;
-  const b = $("go"); b.disabled = true; msg("mNew", noi() === "g" ? "Đang đăng ký, đừng đóng trang…" : "Đang tạo sổ…");
+  const b = $("go"); b.disabled = true; if(!quiet) msg("mNew", noi() === "g" ? "Đang đăng ký, đừng đóng trang…" : "Đang tạo sổ…");
   try {
     await userFree(un);
     if(noi() === "g"){ const r = await autoRegister(ten, ma, tok); tosHide(); await done(ten, r.url, un, pw); }
@@ -827,10 +789,10 @@ async function runReg(tok, quiet){
     return "ok";
   } catch(e){
     const ol = $("gSteps"), i = ol.querySelectorAll("li.ok").length;
-    if(noi() === "g" && !ol.hidden) stepUi(i, true);
+    if(noi() === "g" && !ol.hidden) stepUi(i, !e.tos);   // đang đợi bấm Đồng ý: bước vẫn "đang chạy", không tô đỏ
     if(e.tos){
       if(!quiet || !tos.kind) tosShow(e.tos); else if(e.tos !== tos.kind) tosShow(e.tos);
-      msg("mNew", e.message, "warn");
+      if(!quiet) msg("mNew", e.message, "warn");
       return "tos";
     }
     if(e.http === 401){ gTok = ""; tosHide(); msg("mNew", "Phiên đăng nhập Google đã hết hạn. Bấm Đăng ký lại.", "bad"); return "bad"; }
