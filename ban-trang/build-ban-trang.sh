@@ -144,6 +144,9 @@ h, n = re.subn(r'const ADMIN_LOGIN = [^;\n]*;', 'const ADMIN_LOGIN = null;', h)
 if n != 1: sys.exit("Không thấy ADMIN_LOGIN")
 h, n = re.subn(r'const ADMIN_MA = "[^"]*";', 'const ADMIN_MA = "";', h)
 if n != 1: sys.exit("Không thấy ADMIN_MA")
+# Web dcat-vn: máy chưa vào được sổ thì về trang chủ Đăng ký / Đăng nhập (app Windows / Android không đổi).
+h, n = re.subn(r'const HOME_LOGIN = "[^"]*";', 'const HOME_LOGIN = "https://dcat-vn.github.io/";', h)
+if n != 1: sys.exit("Không thấy HOME_LOGIN")
 # Tra cứu tem công khai trỏ vào dữ liệu của bản chính -> bản trắng tắt.
 h, n = re.subn(r'const TAG_LOOKUP_MA = "[^"]*";', 'const TAG_LOOKUP_MA = "";', h)
 if n != 1: sys.exit("Không thấy TAG_LOOKUP_MA")
