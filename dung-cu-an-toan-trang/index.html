@@ -3406,10 +3406,11 @@ function userUi(){
   $("userChip").title = on ? [a.n, a.dv, a.sdt].filter(Boolean).join(" · ") : "";
   $("userChip").classList.toggle("hide", !on);
   $("btnLogout").classList.remove("hide");
-  $("btnLogout").textContent = on ? "Đăng xuất" : "👤 Đăng nhập";
+  $("btnLogout").textContent = on || homeMode() ? "Đăng xuất" : "👤 Đăng nhập";
   meUi();
 }
 $("btnLogout").onclick = () => {
+  if(homeMode()) return homeLogout();
   const a = readAcct();
   if(!(a.ok && a.n)){ gateVoluntary = true; gateUi(); window.scrollTo(0, 0); return; }
   if(!confirm(`Đăng xuất ${a.n || ""} khỏi máy này?${a.rem !== false ? "\nLần sau bấm \"Đăng nhập lại\" là vào được, không cần quét mã." : "\nLần sau phải quét lại mã QR cho phép xem."}`)) return;
@@ -3433,7 +3434,7 @@ function meUi(){
   $("meWho").innerHTML = on
     ? `<div class="who"><span class="ava">${esc(ini(a.n))}</span><div><b>${esc(a.n)}</b><small>${esc([a.dv, a.sdt].filter(Boolean).join(" · ") || "Người xem đã đăng ký")}${admin ? " · đang đăng nhập admin" : ""}</small></div><button type="button" class="out" id="meOut">Đăng xuất</button></div>`
     : `<div class="who"><span class="ava">${admin ? "QL" : `<svg class="ico" style="width:26px;height:26px"><use href="#i-user"/></svg>`}</span><div><b>${admin ? (state.pw.u ? esc(state.pw.u) : "Admin") : "Chưa đăng nhập"}</b><small>${admin ? "Đang đăng nhập admin, chỉnh sửa được" : "Đăng nhập để hiện tên của bạn"}</small></div>${admin ? `<button type="button" class="out" id="meLock">Khoá lại</button>` : ""}</div>
-       <div class="row" style="margin-top:12px"><button type="button" class="login" id="meLogin">Đăng nhập / Đăng ký</button>${!admin && state.pw && state.pw.h ? `<button type="button" class="out" id="meUnlock" style="margin-left:0">Đăng nhập admin</button>` : ""}</div>`;
+       <div class="row" style="margin-top:12px">${homeMode() ? `<button type="button" class="out" id="meOut" style="margin-left:0">Đăng xuất</button>` : `<button type="button" class="login" id="meLogin">Đăng nhập / Đăng ký</button>`}${!admin && state.pw && state.pw.h ? `<button type="button" class="out" id="meUnlock" style="margin-left:0">Đăng nhập admin</button>` : ""}</div>`;
   const c = {bad:0, warn:0, ok:0}; state.items.forEach(it => c[info(it.date, it.cycle).st]++);
   $("meBad").textContent = c.bad; $("meWarn").textContent = c.warn; $("meAll").textContent = state.items.length;
   $("meSync").textContent = syncCfg.url ? (syncCfg.last ? "Đã đồng bộ lúc " + hhmm(syncCfg.last) : "Đã kết nối") : "Chưa kết nối";
@@ -3475,6 +3476,21 @@ let gateAdmin = false;   // đang ở bước "Tôi là người quản lý" tr�
 // Trừ khi đang mở từ tem (#qr / ?q), link đăng ký thành viên (#join) hoặc link mở sổ (#sync).
 const HOME_LOGIN = "https://dcat-vn.github.io/";
 let homeHold = /^#(join|sync|qr?)=/.test(location.hash) || /[?&]qr?=/.test(location.search);
+// Web có trang chủ đăng nhập (bản web dcat-vn, không phải app Windows / Android)
+function homeMode(){ try { return !!HOME_LOGIN && new URL(HOME_LOGIN).origin === location.origin; } catch(e){ return false; } }
+// Đăng xuất hẳn: quên sổ trên máy này (sổ vẫn nằm trên máy chủ), về trang chủ Đăng ký / Đăng nhập như lúc đầu.
+async function homeLogout(){
+  if(!confirm("Đăng xuất khỏi máy này?\nSổ trên máy sẽ được xoá khỏi trình duyệt (dữ liệu vẫn lưu trên máy chủ). Lần sau vào lại bằng nút Đăng nhập ở trang chủ.")) return;
+  if(syncCfg.url && syncCfg.dirty){
+    await syncNow();
+    if(syncErr && !confirm("Chưa gửi được thay đổi mới nhất lên máy chủ (" + syncErr + ").\nVẫn đăng xuất? Các thay đổi chưa gửi sẽ mất.")) return;
+  }
+  setUnlocked(false); sessSet("");
+  try { localStorage.removeItem(ACCT_KEY); } catch(e){}
+  syncCfg = {}; syncErr = ""; saveSyncCfg();
+  resetForOther();
+  location.replace(HOME_LOGIN);
+}
 function goHomeLogin(){
   if(!HOME_LOGIN || homeHold || gateAdmin || document.body.classList.contains("tagonly")) return false;
   try { if(new URL(HOME_LOGIN).origin !== location.origin) return false; } catch(e){ return false; }   // app Windows / Android: giữ như cũ
