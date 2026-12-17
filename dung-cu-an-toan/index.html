@@ -2215,7 +2215,7 @@ function checkHash(){
   if(/^#sync=/.test(location.hash)){
     const p = parseScanned(location.hash);
     try { history.replaceState(null, "", location.pathname + location.search); } catch(e){}
-    if(p.sync && trustedGo(p.sync.u)){ setTimeout(async () => { await goAccount(p.sync.u); lockUi(); render(); refreshCheck(); }, 300); }
+    if(p.sync && trustedGo(p.sync.u)){ setTimeout(async () => { await goAccount(p.sync.u); lockUi(); render(); refreshCheck(); homeHold = false; gateUi(); }, 300); }
     else if(p.sync && document.body.classList.contains("gated")){
       // Máy chưa vào được (thường là người quản lý mở link trên trình duyệt mới):
       // kết nối luôn, không hỏi, rồi hiện ô nhập mật khẩu quản lý.
@@ -2231,6 +2231,7 @@ function checkHash(){
     setTab("scan");
     showCheck(parseScanned(src));
   }
+  homeHold = false;   // mở từ tem: tem vẫn hiện (tagonly); bấm "Đăng nhập để xem cả sổ" là về trang chủ
 }
 window.addEventListener("hashchange", checkHash);
 // Thanh công cụ dưới (điện thoại): đo chiều cao thật để phần cuối trang không bị che
@@ -3453,9 +3454,20 @@ let gateVoluntary = false;   // tự mở màn hình đăng nhập từ mục C�
 function gateMsg(t){ $("gateMsg").textContent = t || ""; }
 const scanMsgEl = () => document.body.classList.contains("gated") ? $("gateMsg") : $("scanMsg");
 let gateAdmin = false;   // đang ở bước "Tôi là người quản lý" trên máy chưa nối dữ liệu
+// Trang Đăng ký / Đăng nhập của đơn vị (trang chủ web). Có địa chỉ (bản web dcat-vn) thì máy chưa vào được sổ
+// chuyển thẳng về trang đó, không hiện màn hình đăng nhập / quét mã QR trong sổ.
+// Trừ khi đang mở từ tem (#qr / ?q), link đăng ký thành viên (#join) hoặc link mở sổ (#sync).
+const HOME_LOGIN = "";
+let homeHold = /^#(join|sync|qr?)=/.test(location.hash) || /[?&]qr?=/.test(location.search);
+function goHomeLogin(){
+  if(!HOME_LOGIN || homeHold || gateAdmin || document.body.classList.contains("tagonly")) return false;
+  try { if(new URL(HOME_LOGIN).origin !== location.origin) return false; } catch(e){ return false; }   // app Windows / Android: giữ như cũ
+  location.replace(HOME_LOGIN); return true;
+}
 function gateUi(){
   if(gateVoluntary && viewAllowed() && readAcct().ok) gateVoluntary = false;
   const g = !viewAllowed() || gateVoluntary, was = document.body.classList.contains("gated");
+  if(g && goHomeLogin()) return;
   $("btnGateClose").classList.toggle("hide", !(gateVoluntary && viewAllowed()));
   document.body.classList.toggle("gated", g);
   const cam = $("cam"), bar = $("camBar");
