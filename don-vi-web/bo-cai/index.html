@@ -116,8 +116,12 @@ ol.how li{margin:4px 0}
   <label>Lưu dữ liệu ở đâu</label>
   <div class="opt"><label class="rad"><input type="radio" name="noi" value="g" checked> <span><b>Tài khoản Google của đơn vị</b> (khuyên dùng): dữ liệu là của đơn vị, không phụ thuộc ai. Cần một Gmail của đơn vị.</span></label>
   <label class="rad"><input type="radio" name="noi" value="c"> <span><b>Máy chủ chung</b>: không cần tài khoản, dữ liệu nằm trên máy chủ của người phát hành bộ cài.</span></label></div>
-  <div class="msg warn" id="noiNote">Tài khoản Google: Gmail dùng lần đầu phải bấm <b>Đồng ý</b> điều khoản Google 1 lần (đánh dấu ✓, bấm AGREE AND CONTINUE), xong app tự chạy tiếp.
-Máy chủ chung: không cần Gmail, bấm Đăng ký là xong.</div>
+  <div class="msg warn" id="gHint"><b>Các bước đăng ký Firestore trên Gmail của đơn vị</b> (app tự làm, bạn chỉ bấm):
+1. Bấm <b>Đăng ký</b>, chọn Gmail của đơn vị.
+2. Google báo "chưa được xác minh": bấm <b>Nâng cao</b> → <b>Đi tới dcat-vn.github.io</b>, rồi bấm <b>Cho phép</b> / <b>Tiếp tục</b>.
+3. Gmail dùng lần đầu: trang Google tự mở, đánh dấu ✓, bấm <b>AGREE AND CONTINUE</b> (chỉ 1 lần).
+4. Đợi 1–3 phút, app tự tạo Firestore và sổ. Đừng đóng trang.</div>
+  <div class="msg warn" id="cHint" hidden>Máy chủ chung: không cần Gmail, bấm Đăng ký là xong.</div>
   <ol class="how steps" id="gSteps" hidden></ol>
   <div class="msg" id="mNew"></div>
   <div class="tos" id="tosBox" hidden>
@@ -125,7 +129,6 @@ Máy chủ chung: không cần Gmail, bấm Đăng ký là xong.</div>
     <button type="button" class="go" id="tosOpen">Bấm Đồng ý điều khoản Google ↗</button>
   </div>
   <div class="row"><button class="main big" id="go">Đăng ký</button></div>
-  <p class="muted" id="gHint">Bấm Đăng ký, chọn Gmail của đơn vị và bấm Cho phép: app tự tạo dự án Firebase, cơ sở dữ liệu, luật bảo vệ và sổ trên tài khoản đó (khoảng 1–2 phút). Nếu Google báo "ứng dụng chưa được xác minh", bấm <b>Nâng cao</b> → <b>Đi tới dcat-vn.github.io</b>.</p>
   <details style="margin-top:14px" id="manBox"><summary>Đã tự tạo dự án Firebase? Nhập Project ID</summary>
     <ol class="how">
       <li>Vào <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">console.firebase.google.com</a>, đăng nhập Gmail của đơn vị, bấm <b>Tạo dự án</b> (Create a project), đặt tên (VD <b>so-dcat-dienluc-abc</b>), tắt Google Analytics, bấm Tạo.</li>
@@ -546,6 +549,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 function syncNoi(){
   const g = noi() === "g";
   $("gHint").hidden = !g || !OAUTH_CLIENT_ID;
+  $("cHint").hidden = g;
   $("manBox").hidden = !g;
   if(g && !OAUTH_CLIENT_ID) $("manBox").open = true;
 }
